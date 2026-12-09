@@ -288,7 +288,7 @@ async function loadSavedAddresses() {
         <input type="radio" name="saved_addr" value="" id="addr-new">
         <label for="addr-new" style="display:contents;cursor:pointer;">
           <div>
-            <div class="addr-select-label">\u270f\ufe0f Enter new address</div>
+            <div class="addr-select-label">Enter new address</div>
             <div class="addr-select-text">Type a different delivery address below</div>
           </div>
         </label>
@@ -443,11 +443,11 @@ async function saveCartAddress() {
   const isDefault    = document.getElementById('cartAddrDefault').checked;
 
   // Validation
-  if (!full_name) { showFsDialog('👤 Missing Name', 'Please enter the recipient full name.'); return; }
-  if (!address_line1) { showFsDialog('📍 Missing Address', 'Please enter address line 1.'); return; }
-  if (!city) { showFsDialog('🏙️ Missing City', 'Please enter the city.'); return; }
-  if (!state) { showFsDialog('🗺️ Missing State', 'Please select a state.'); return; }
-  if (!/^\d{6}$/.test(pincode)) { showFsDialog('📮 Invalid Pincode', 'Please enter a valid 6-digit pincode.'); return; }
+  if (!full_name) { showFsDialog('Missing Name', 'Please enter the recipient full name.'); return; }
+  if (!address_line1) { showFsDialog('Missing Address', 'Please enter address line 1.'); return; }
+  if (!city) { showFsDialog('Missing City', 'Please enter the city.'); return; }
+  if (!state) { showFsDialog('Missing State', 'Please select a state.'); return; }
+  if (!/^\d{6}$/.test(pincode)) { showFsDialog('Invalid Pincode', 'Please enter a valid 6-digit pincode.'); return; }
 
   const btn     = document.getElementById('cartAddrSaveBtn');
   const btnText = document.getElementById('cartAddrSaveText');
@@ -490,10 +490,10 @@ async function saveCartAddress() {
       await loadSavedAddresses();
       document.getElementById('deliveryAddress').value = filledAddress;
     } else {
-      showFsDialog('⚠️ Save Failed', data.message || 'Failed to save address.');
+      showFsDialog('Save Failed', data.message || 'Failed to save address.');
     }
   } catch (e) {
-    showFsDialog('⚠️ Network Error', 'Network error. Please try again.');
+    showFsDialog('Network Error', 'Network error. Please try again.');
   } finally {
     btn.disabled = false;
     btnText.textContent = 'Save Address';
@@ -557,10 +557,10 @@ function buildRow(item) {
   return [
     '<div class="ci-row" id="row-' + item.id + '">',
     '  <div class="ci-top">',
-    '    <div class="ci-img"><img src="' + (item.img || '') + '" alt="" loading="lazy" onerror="this.style.display=\'none\'"></div>',
+    (item.img && !/placeholder/i.test(item.img) ? '    <div class="ci-img"><img src="' + esc(item.img) + '" alt="" loading="lazy" onerror="this.parentElement.style.display=\x27none\x27"></div>' : ''),
     '    <div class="ci-meta">',
-    '      <div class="ci-name">' + item.name + '</div>',
-    '      <div class="ci-price-unit">\u20B9' + item.price + ' / ' + item.unit + '</div>',
+    '      <div class="ci-name">' + esc(item.name) + '</div>',
+    '      <div class="ci-price-unit">\u20B9' + Number(item.price) + ' / ' + esc(item.unit) + '</div>',
     '      <div class="ci-qty-desktop" id="cqty-wrap-' + item.id + '">',
     '        ' + minusOrTrash('cbtn-minus-' + item.id) + '',
     (weight
@@ -714,7 +714,7 @@ function updateMinOrderProgress(subtotal) {
   if (barFill) barFill.style.width = pct + '%';
   if (barText) {
     if (subtotal >= freeMin) {
-      barText.innerHTML = '\ud83c\udf89 <strong>Free Delivery!</strong>';
+      barText.innerHTML = '<strong>Free delivery</strong>';
     } else if (subtotal < minOrder) {
       barText.innerHTML = 'Add \u20B9' + (minOrder - subtotal).toLocaleString('en-IN') + ' more (min. \u20B9' + minOrder.toLocaleString('en-IN') + ' order)';
     } else {
@@ -791,7 +791,7 @@ function updateStickyBar() {
 // ── Submit order ──────────────────────────────────────────────
 async function submitOrder() {
   const items = Cart.get();
-  if (!items.length) { showFsDialog('🛒 Empty Cart', 'Your cart is empty.'); return; }
+  if (!items.length) { showFsDialog('Empty Cart', 'Your cart is empty.'); return; }
 
   // ── Min order check ────────────────────────────────────────
   const subtotal = Cart.subtotal();
@@ -809,7 +809,7 @@ async function submitOrder() {
   // ── Delivery type + date (auto-computed) ──────────────────
   const deliveryType = document.querySelector('input[name="deliveryType"]:checked')?.value || 'next_day';
   const deliveryDate = getDeliveryDate();
-  if (!deliveryDate) { showFsDialog('📅 Missing Date', 'Please select a delivery date.'); return; }
+  if (!deliveryDate) { showFsDialog('Missing Date', 'Please select a delivery date.'); return; }
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
   if (new Date(deliveryDate) < today) {
@@ -826,14 +826,14 @@ async function submitOrder() {
     customerName    = document.getElementById('hotelName')?.value               || '';
     customerPhone   = document.getElementById('hotelContact')?.value            || '';
     deliveryAddress = document.getElementById('deliveryAddress')?.value.trim()  || '';
-    if (!deliveryAddress) { showFsDialog('📍 Missing Address', 'Please enter your delivery address.'); return; }
+    if (!deliveryAddress) { showFsDialog('Missing Address', 'Please enter your delivery address.'); return; }
   } else {
     customerName    = document.getElementById('guestName')?.value.trim()    || '';
     customerPhone   = document.getElementById('guestPhone')?.value.trim()   || '';
     deliveryAddress = document.getElementById('guestAddress')?.value.trim() || '';
-    if (!customerName)   { showFsDialog('👤 Missing Name', 'Please enter your name.'); return; }
-    if (!customerPhone)  { showFsDialog('📞 Missing Phone', 'Please enter your phone number.'); return; }
-    if (!deliveryAddress){ showFsDialog('📍 Missing Address', 'Please enter your delivery address.'); return; }
+    if (!customerName)   { showFsDialog('Missing Name', 'Please enter your name.'); return; }
+    if (!customerPhone)  { showFsDialog('Missing Phone', 'Please enter your phone number.'); return; }
+    if (!deliveryAddress){ showFsDialog('Missing Address', 'Please enter your delivery address.'); return; }
   }
 
   // ── Delivery fee ───────────────────────────────────────────
@@ -924,7 +924,7 @@ async function confirmSubmitOrder() {
             name: obj.payload.customer_name || '',
             contact: obj.payload.customer_phone || '',
           },
-          theme: { color: '#2E7D32' },
+          theme: { color: '#2F5D3A' },
           handler: function(response) {
             resolve(response);
           },
@@ -976,7 +976,7 @@ async function confirmSubmitOrder() {
     Cart.clear();
     window._pendingOrder = null;
   } catch (err) {
-    showFsDialog('⚠️ Order Failed', err.message || 'Something went wrong. Your cart has been preserved.');
+    showFsDialog('Order Failed', err.message || 'Something went wrong. Your cart has been preserved.');
   } finally {
     if (confirmBtn) confirmBtn.textContent = 'Confirm & Place Order';
     if (spinner) spinner.style.display = 'none';
@@ -1003,7 +1003,7 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId) {
     '<div class="success-detail-row"><span class="success-detail-label">Delivery</span><span class="success-detail-value">' + dateFormatted + typeDisplay + '</span></div>',
     '<div class="success-detail-row"><span class="success-detail-label">Items</span><span class="success-detail-value">' + items.length + ' ' + (items.length === 1 ? 'vegetable' : 'vegetables') + '</span></div>',
     '<div class="success-detail-row"><span class="success-detail-label">Total</span><span class="success-detail-value" style="color:var(--green-primary)">\u20B9' + total.toLocaleString('en-IN') + '</span></div>',
-    '<div class="success-detail-row"><span class="success-detail-label">Payment</span><span class="success-detail-value">' + (payload.payment_method === 'razorpay' ? '💳 Razorpay (Paid)' : '💵 Cash on Delivery') + '</span></div>'
+    '<div class="success-detail-row"><span class="success-detail-label">Payment</span><span class="success-detail-value">' + (payload.payment_method === 'razorpay' ? 'Razorpay (Paid)' : 'Cash on Delivery') + '</span></div>'
   ];
   if (payload.delivery_address) {
     detailsHtml.push('<div class="success-detail-row"><span class="success-detail-label">Address</span><span class="success-detail-value">' + esc(payload.delivery_address) + '</span></div>');
@@ -1021,11 +1021,11 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId) {
     var actionsHtml = '';
     // Track Order button
     if (displayOrderId) {
-      actionsHtml += '<a href="track-order.php?order_id=' + encodeURIComponent(displayOrderId) + '" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;background:#F3F4F6;color:#374151;border-radius:14px;font-size:14px;font-weight:600;text-decoration:none;transition:0.2s;width:100%;box-sizing:border-box;">📍 Track This Order</a>';
+      actionsHtml += '<a href="track-order.php?order_id=' + encodeURIComponent(displayOrderId) + '" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;background:#EFE9DB;color:#3A3A32;border-radius:14px;font-size:14px;font-weight:600;text-decoration:none;transition:0.2s;width:100%;box-sizing:border-box;">Track This Order</a>';
     }
     // My Orders button for logged-in users
     if (isLoggedIn) {
-      actionsHtml += '<a href="my-account.php" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;background:transparent;color:#6B7280;border:1.5px solid #E5E7EB;border-radius:14px;font-size:13px;font-weight:600;text-decoration:none;transition:0.2s;width:100%;box-sizing:border-box;margin-top:8px;">📋 View My Orders</a>';
+      actionsHtml += '<a href="my-account.php" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;background:transparent;color:#55554A;border:1.5px solid #DDD6C6;border-radius:14px;font-size:13px;font-weight:600;text-decoration:none;transition:0.2s;width:100%;box-sizing:border-box;margin-top:8px;">View My Orders</a>';
     }
     actionsEl.innerHTML = actionsHtml;
 
@@ -1043,13 +1043,13 @@ function startRedirectCountdown() {
   let countdown = 15;
   let cancelled = false;
   const bar = document.createElement('div');
-  bar.style.cssText = 'display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#9CA3AF;margin-top:12px;animation:fadeInUp 0.4s ease;';
+  bar.style.cssText = 'display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#6E6E62;margin-top:12px;animation:fadeInUp 0.4s ease;';
   bar.innerHTML = `
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
     </svg>
-    Redirecting to your orders in <span id="successRedirectCount" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:#F3F4F6;border-radius:50%;font-size:11px;font-weight:700;color:#6B7280;">15</span>s
-    <a href="javascript:void(0)" onclick="window._cancelRedirect=true;this.parentElement.style.display='none'" style="color:#2E7D32;font-weight:600;text-decoration:none;margin-left:4px;">Stay</a>
+    Redirecting to your orders in <span id="successRedirectCount" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:#EFE9DB;border-radius:50%;font-size:11px;font-weight:700;color:#55554A;">15</span>s
+    <a href="javascript:void(0)" onclick="window._cancelRedirect=true;this.parentElement.style.display='none'" style="color:#2F5D3A;font-weight:600;text-decoration:none;margin-left:4px;">Stay</a>
   `;
 
   const container = document.getElementById('successActions');

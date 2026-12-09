@@ -194,3 +194,10 @@ Corners: 6px controls, 10px cards, pill badges. Borders instead of shadows (shad
 Invented claims to review (About page): "Before 8 AM guaranteed", "No middlemen markup", "Easy Returns, satisfaction guaranteed", "Farm Fresh". Replace with what is true.
 
 Next screens (one at a time): cart and checkout, login and sign-up, my account and order tracking, About/FAQ/support copy, admin.
+
+## 8. Phase 3: cart and checkout restyle
+
+Branch `phase3-cart-restyle`. Cart, checkout dialogs and order-success page: all emoji removed (including `\uXXXX` escapes), colours moved to the
+design palette (also in the shared CSS files), inline shadows removed, long dashes removed from copy, empty photo boxes no longer shown in the cart,
+cart item names and units escaped. Placed a real test order through the browser (guest-style address flow, saved address, confirm dialog, success page).
+Tests: 45 passing. Still to restyle: login and sign-up, my account and tracking, About/FAQ/support copy, admin.
