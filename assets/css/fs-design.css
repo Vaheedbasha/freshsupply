@@ -149,3 +149,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--fs-leaf); outli
 .policy p, .policy li { font-size: 16px; line-height: 1.7; color: var(--fs-ink-2); }
 .policy ul { padding-left: 20px; margin: 6px 0 0; }
 .policy .draft { border: 1px dashed var(--fs-saffron); border-radius: var(--fs-r-ctl); padding: 10px 14px; margin-bottom: 18px; color: var(--fs-ink); font-size: 15px; background: #FBF1E4; }
+
+/* ---- cart and checkout ---- */
+.fs-dialog-icon:empty, .success-icon:empty, [class*="-icon"]:empty:not(svg) { display: none; }
+.fs-dialog-title { font-family: var(--fs-font-head) !important; }
+.fs-dialog-btn, .qty-btn, .delivery-option, .payment-option, label.delivery-card, label.payment-card { border-radius: var(--fs-r-ctl); }
+.cart-section-card h2, .cart-section-card .section-title { font-size: 18px; }
+#submitConfirmBackdrop ~ .fs-dialog .fs-dialog-confirm { background: var(--fs-saffron); color: #fff; }

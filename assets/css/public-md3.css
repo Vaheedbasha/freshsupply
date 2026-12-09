@@ -25,7 +25,7 @@
 .form-control:focus,
 .addr-fi:focus,
 .qty-input:focus {
-  border-color: #2E7D32 !important;
+  border-color: #2F5D3A !important;
   box-shadow: 0 0 0 3px rgba(46,125,50,0.1) !important;
 }
 
@@ -61,8 +61,8 @@
   width: 52px !important;
   height: 52px !important;
   border-radius: 14px !important;
-  background: #E8F5E9 !important;
-  color: #2E7D32 !important;
+  background: #E7EEE1 !important;
+  color: #2F5D3A !important;
 }
 .fs-dialog-confirm {
   border-radius: 10px !important;
@@ -151,15 +151,15 @@
 /* ── Cart items refinement ── */
 .ci-row {
   padding: 14px 16px !important;
-  border-bottom: 1px solid #F3F4F6 !important;
+  border-bottom: 1px solid #EFE9DB !important;
 }
 .cqty-btn {
   border-radius: 8px !important;
   transition: all 0.15s !important;
 }
 .cqty-btn:hover {
-  background: #E8F5E9 !important;
-  color: #2E7D32 !important;
+  background: #E7EEE1 !important;
+  color: #2F5D3A !important;
 }
 .cqty-input {
   border-radius: 8px !important;
@@ -173,7 +173,7 @@
 
 /* ── Veggie card refinement ── */
 .veggie-card.in-cart {
-  border-color: #2E7D32 !important;
+  border-color: #2F5D3A !important;
 }
 
 /* ── Success screen refinement ── */
