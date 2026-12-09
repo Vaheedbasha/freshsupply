@@ -1,12 +1,13 @@
 <?php
 /**
- * FreshSupply — Admin Vegetables (MD3 Redesign)
+ * FreshSupply Admin Vegetables
  * Full CRUD for vegetable inventory. Full_admin only.
  * Mobile-first: cards on mobile, table on desktop.
  */
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 requireAdminLogin('full_admin');
@@ -19,49 +20,49 @@ $admin = currentAdmin();
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>FreshSupply — Vegetables</title>
+  <title>FreshSupply Admin: Vegetables</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/admin-app.css">
   <style>
     .app-content { max-width: 1200px; margin: 0 auto; padding: 24px; }
-    .card { background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-    .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 18px; color: #1F2937; }
-    .btn-green { background: #2E7D32; color: #fff; border: none; padding: 10px 18px; border-radius: 9px; font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
-    .btn-green:hover { background: #43A047; }
-    .btn-outline { background: transparent; color: #6B7280; border: 1.5px solid #D1D5DB; padding: 10px 18px; border-radius: 9px; font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; min-height: 40px; }
-    .btn-outline:hover { border-color: #4CAF50; color: #2E7D32; }
-    .btn-danger { background: #DC2626; color: #fff; border: none; padding: 10px 18px; border-radius: 9px; font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; min-height: 40px; }
-    .btn-danger:hover { background: #B91C1C; }
-    .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; font-family: 'Poppins', sans-serif; min-height: 30px; }
+    .card { background: var(--fs-surface); border-radius: 14px; padding: 24px; }
+    .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 18px; color: var(--fs-ink); }
+    .btn-green { background: var(--fs-leaf); color: var(--fs-on-leaf); border: none; padding: 10px 18px; border-radius: 9px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+    .btn-green:hover { background: var(--fs-leaf-dark); }
+    .btn-outline { background: transparent; color: var(--fs-ink-2); border: 1.5px solid var(--fs-line-strong); padding: 10px 18px; border-radius: 9px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; min-height: 40px; }
+    .btn-outline:hover { border-color: var(--fs-leaf); color: var(--fs-leaf); }
+    .btn-danger { background: var(--fs-danger); color: var(--fs-on-leaf); border: none; padding: 10px 18px; border-radius: 9px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; min-height: 40px; }
+    .btn-danger:hover { background: var(--fs-danger); }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; font-family: inherit; min-height: 30px; }
     
     .veg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .veg-table th { font-size: 11px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; border-bottom: 2px solid #E5E7EB; text-align: left; white-space: nowrap; background: #FAFAFA; }
-    .veg-table td { padding: 12px; border-bottom: 1px solid #F3F4F6; vertical-align: middle; }
-    .veg-table input, .veg-table select { padding: 6px 10px; border: 1.5px solid #E5E7EB; border-radius: 7px; font-family: 'Poppins', sans-serif; font-size: 13px; outline: none; background: #fff; transition: border-color 0.2s; min-height: 34px; }
-    .veg-table input:focus, .veg-table select:focus { border-color: #4CAF50; }
+    .veg-table th { font-size: 11px; font-weight: 700; color: var(--fs-ink-2); text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; border-bottom: 2px solid var(--fs-line); text-align: left; white-space: nowrap; background: var(--fs-surface-2); }
+    .veg-table td { padding: 12px; border-bottom: 1px solid var(--fs-surface-2); vertical-align: middle; }
+    .veg-table input, .veg-table select { padding: 6px 10px; border: 1.5px solid var(--fs-line); border-radius: 7px; font-family: inherit; font-size: 13px; outline: none; background: var(--fs-surface); transition: border-color 0.2s; min-height: 34px; }
+    .veg-table input:focus, .veg-table select:focus { border-color: var(--fs-leaf); }
     
     .veg-cards { display: none; }
-    .veg-card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #F3F4F6; }
+    .veg-card { background: var(--fs-surface); border-radius: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--fs-surface-2); }
     .veg-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-    .veg-card-img { width: 48px; height: 48px; border-radius: 10px; overflow: hidden; flex-shrink: 0; background: #E8F5E9; }
+    .veg-card-img { width: 48px; height: 48px; border-radius: 10px; overflow: hidden; flex-shrink: 0; background: var(--fs-leaf-tint); }
     .veg-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .veg-card-info { flex: 1; min-width: 0; }
-    .veg-card-name { font-size: 14px; font-weight: 700; color: #1F2937; }
-    .veg-card-meta { font-size: 12px; color: #6B7280; margin-top: 2px; }
+    .veg-card-name { font-size: 14px; font-weight: 700; color: var(--fs-ink); }
+    .veg-card-meta { font-size: 12px; color: var(--fs-ink-2); margin-top: 2px; }
     .veg-card-field { margin-bottom: 10px; }
-    .veg-card-field label { display: block; font-size: 11px; font-weight: 600; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 3px; }
-    .veg-card-field input, .veg-card-field select { width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #D1D5DB; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 13px; outline: none; background: #fff; }
-    .veg-card-field input:focus, .veg-card-field select:focus { border-color: #4CAF50; }
+    .veg-card-field label { display: block; font-size: 11px; font-weight: 600; color: var(--fs-ink-3); text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 3px; }
+    .veg-card-field input, .veg-card-field select { width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid var(--fs-line-strong); border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; background: var(--fs-surface); }
+    .veg-card-field input:focus, .veg-card-field select:focus { border-color: var(--fs-leaf); }
     .veg-card-actions { display: flex; gap: 8px; margin-top: 12px; }
     .veg-card.inactive { opacity: 0.55; }
     
-    #addVegForm { display: none; background: #F9FAFB; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #E5E7EB; }
+    #addVegForm { display: none; background: var(--fs-surface-2); border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--fs-line); }
     .add-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px 16px; }
     .add-grid .full-width { grid-column: 1/-1; }
-    .add-grid label { display: block; font-size: 12px; font-weight: 500; color: #6B7280; margin-bottom: 5px; }
-    .add-grid input, .add-grid select { width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #D1D5DB; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 13px; outline: none; }
-    .add-grid input:focus, .add-grid select:focus { border-color: #4CAF50; }
+    .add-grid label { display: block; font-size: 12px; font-weight: 500; color: var(--fs-ink-2); margin-bottom: 5px; }
+    .add-grid input, .add-grid select { width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid var(--fs-line-strong); border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; }
+    .add-grid input:focus, .add-grid select:focus { border-color: var(--fs-leaf); }
     
     @media (max-width: 768px) {
       .card { padding: 14px; border-radius: 12px; }
@@ -74,86 +75,22 @@ $admin = currentAdmin();
     @media (max-width: 480px) { .card { padding: 12px; } .veg-card { padding: 12px; } }
     @media (min-width: 769px) { .veg-cards { display: none; } .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; } }
   </style>
+  <link rel="stylesheet" href="../assets/css/fs-admin.css">
 </head>
 <body>
-
-<!-- Overlay -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
-
-<div class="app-bar">
-  <div class="app-bar-left">
-    <button class="app-bar-hamburger" onclick="toggleSidebar()" aria-label="Toggle sidebar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-      </svg>
-    </button>
-    <div class="app-bar-logo">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22V12"/><path d="M12 12C12 12 6 9 4 3c4 0 8 3 8 9z"/>
-        <path d="M12 12c0 0 6-3 8-9-4 0-8 3-8 9z"/>
-      </svg>
-    </div>
-    <div>
-      <div class="app-bar-title">Vegetables</div>
-    </div>
-  </div>
-  <div class="app-bar-actions">
-    <span style="font-size:12px;opacity:0.85;"><?= htmlspecialchars($admin['username']) ?></span>
-    <a href="?logout=1" class="app-bar-btn">Logout</a>
-  </div>
-</div>
-
-<!-- Sidebar Drawer -->
-<div class="sidebar-drawer" id="sidebarDrawer">
-  <div class="sidebar-header">
-    <div class="sidebar-avatar">👤</div>
-    <div class="sidebar-user-info">
-      <div class="sidebar-user-name"><?= htmlspecialchars($admin['username']) ?></div>
-      <div class="sidebar-user-role">Full Admin</div>
-    </div>
-  </div>
-  <nav class="sidebar-nav">
-    <a href="index.php" class="sidebar-nav-item">
-      <span class="sidebar-nav-icon">📊</span>
-      <span class="sidebar-nav-label">Dashboard</span>
-    </a>
-    <a href="orders.php" class="sidebar-nav-item">
-      <span class="sidebar-nav-icon">📋</span>
-      <span class="sidebar-nav-label">Orders</span>
-      <span class="sidebar-nav-badge" id="sidebarPendingBadge"></span>
-    </a>
-    <a href="vegetables.php" class="sidebar-nav-item active">
-      <span class="sidebar-nav-icon">🥦</span>
-      <span class="sidebar-nav-label">Vegetables</span>
-    </a>
-    <a href="settings.php" class="sidebar-nav-item">
-      <span class="sidebar-nav-icon">⚙️</span>
-      <span class="sidebar-nav-label">Settings</span>
-    </a>
-  </nav>
-  <div class="sidebar-footer">
-    <a href="?logout=1" class="sidebar-logout-btn">🚪 Logout</a>
-  </div>
-</div>
-
-<!-- Bottom Tab Bar (Mobile) -->
-<div class="tab-bar">
-  <a href="index.php" class="tab-item"><span class="tab-icon">📊</span><span class="tab-label">Dashboard</span></a>
-  <a href="orders.php" class="tab-item"><span class="tab-icon">📋</span><span class="tab-label">Orders</span></a>
-  <a href="vegetables.php" class="tab-item active"><span class="tab-icon">🥦</span><span class="tab-label">Vegetables</span></a>
-  <a href="settings.php" class="tab-item"><span class="tab-icon">⚙️</span><span class="tab-label">Settings</span></a>
-</div>
+<?php adminThemeInit(); ?>
+<?php adminChrome('vegetables', 'Vegetables', $admin, true, null); ?>
 
 <div class="app-content">
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
-      <h2 style="margin:0;">🥦 Vegetable Inventory</h2>
-      <button onclick="toggleAddForm()" class="btn-green"><span id="addFormToggleIcon">+</span> Add Vegetable</button>
+      <h2 style="margin:0;">Vegetable Inventory</h2>
+      <button onclick="toggleAddForm()" class="btn-green"><span id="addFormToggleIcon">+</span> Add vegetable</button>
     </div>
 
     <!-- Add form -->
     <div id="addVegForm">
-      <h3 style="font-size:14px;font-weight:700;margin:0 0 16px;color:#1F2937;">Add New Vegetable</h3>
+      <h3 style="font-size:14px;font-weight:700;margin:0 0 16px;color:var(--fs-ink);">Add New Vegetable</h3>
       <div class="add-grid">
         <div><label>Name *</label><input type="text" id="newVegName" placeholder="e.g. Drumstick"></div>
         <div><label>Price (₹) *</label><input type="number" id="newVegPrice" placeholder="0" min="0" step="0.5"></div>
@@ -169,7 +106,7 @@ $admin = currentAdmin();
       <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
         <button onclick="addVegetable()" class="btn-green">Add Vegetable</button>
         <button onclick="toggleAddForm()" class="btn-outline">Cancel</button>
-        <span id="addVegMsg" style="font-size:13px;color:#2E7D32;font-weight:500;"></span>
+        <span id="addVegMsg" style="font-size:13px;color:var(--fs-leaf);font-weight:500;"></span>
       </div>
     </div>
 
@@ -189,14 +126,14 @@ $admin = currentAdmin();
           </tr>
         </thead>
         <tbody id="vegTableBody">
-          <tr><td colspan="8" style="text-align:center;padding:30px;color:#9CA3AF;">Loading...</td></tr>
+          <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--fs-ink-3);">Loading...</td></tr>
         </tbody>
       </table>
     </div>
 
     <!-- Mobile Cards -->
     <div class="veg-cards" id="vegCardsContainer">
-      <div style="text-align:center;padding:30px;color:#9CA3AF;">Loading...</div>
+      <div style="text-align:center;padding:30px;color:var(--fs-ink-3);">Loading...</div>
     </div>
   </div>
 </div>
@@ -245,41 +182,85 @@ async function loadInventory() {
     renderTable();
     renderCards();
   } catch(e) {
-    document.getElementById('vegTableBody').innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;color:#E53935;">${e.message}</td></tr>`;
-    document.getElementById('vegCardsContainer').innerHTML = `<div style="text-align:center;padding:20px;color:#E53935;">${e.message}</div>`;
+    document.getElementById('vegTableBody').innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--fs-danger);">${e.message}</td></tr>`;
+    document.getElementById('vegCardsContainer').innerHTML = `<div style="text-align:center;padding:20px;color:var(--fs-danger);">${e.message}</div>`;
   }
 }
 
 function esc(s) { return (s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
+/** Same photo rule as the shop: saved image, else the photo that ships with the site, else a letter tile. */
+const BUNDLED_PHOTOS = ['cabbage', 'capsicum', 'carrot', 'cauliflower', 'onion', 'potato', 'spinach', 'tomato'];
+function vegPhotoSrc(v) {
+  if (v.image_url && !/placeholder/i.test(v.image_url)) return v.image_url;
+  const first = String(v.name || '').toLowerCase().split(/[^a-z]+/)[0];
+  return BUNDLED_PHOTOS.indexOf(first) === -1 ? '' : '../assets/images/vegetables/' + first + '.jpg';
+}
+function vegThumb(v) {
+  const src = vegPhotoSrc(v);
+  const initial = esc(String(v.name || '?').trim().charAt(0).toUpperCase());
+  return '<span class="veg-thumb' + (src ? '' : ' no-photo') + '">'
+    + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.parentElement.classList.add(&quot;no-photo&quot;);this.remove()">' : '')
+    + '<span class="veg-thumb-initial" aria-hidden="true">' + initial + '</span></span>';
+}
+const UNITS = ['Kg', 'Bunch', 'Piece', 'Gram', 'Dozen', '250g'];
+const ICON_UPLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 20h16"/></svg>';
+const ICON_TRASH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>';
+function unitOptions(sel) { return UNITS.map(u => '<option value="' + u + '"' + (sel === u ? ' selected' : '') + '>' + u + '</option>').join(''); }
+
 function renderTable() {
   const tbody = document.getElementById('vegTableBody');
-  if (!vegData.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:#9CA3AF;">No vegetables yet.</td></tr>'; return; }
-  tbody.innerHTML = vegData.map((v, i) => `<tr id="vrow-${v.id}" style="opacity:${v.is_available?'1':'0.55'};">
-    <td style="color:#9CA3AF;font-size:12px;">${i+1}</td>
-    <td><div style="width:40px;height:40px;border-radius:8px;overflow:hidden;background:#E8F5E9;">${v.image_url?`<img src="${v.image_url}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none'">`:''}</div></td>
-    <td><input type="text" value="${esc(v.name)}" id="vname-${v.id}" style="width:120px;font-weight:600;"></td>
-    <td><input type="number" value="${v.price}" id="vprice-${v.id}" min="0" step="0.5" style="width:70px;"></td>
-    <td><select id="vunit-${v.id}" style="width:70px;">${['Kg','Bunch','Piece','Gram','Dozen','250g'].map(u => `<option value="${u}" ${v.unit===u?'selected':''}>${u}</option>`).join('')}</select></td>
-    <td><button onclick="toggleVeg(${v.id})" id="vtoggle-${v.id}" class="badge" style="background:${v.is_available?'#E8F5E9':'#FEF2F2'};color:${v.is_available?'#2E7D32':'#E53935'};">${v.is_available?'✓ Active':'✗ Off'}</button></td>
-    <td><div style="display:flex;gap:5px;"><input type="text" id="vimg-${v.id}" value="${esc(v.image_url||'')}" placeholder="URL" style="width:100%;font-size:11px;"><label style="flex-shrink:0;cursor:pointer;"><input type="file" accept="image/*" id="vfile-${v.id}" onchange="uploadVegImage(${v.id}, this)" style="display:none;"><span onclick="document.getElementById('vfile-${v.id}').click()" class="btn-outline" style="padding:4px 8px;font-size:11px;">📁</span></label><span id="vupload-status-${v.id}" style="font-size:10px;color:#2E7D32;"></span></div></td>
-    <td><div style="display:flex;gap:5px;"><button onclick="saveVeg(${v.id})" class="btn-green" style="padding:5px 10px;font-size:11px;">Save</button><button onclick="deleteVeg(${v.id}, '${esc(v.name)}')" style="background:#FEF2F2;color:#E53935;border:none;padding:5px 10px;border-radius:7px;cursor:pointer;font-size:13px;">✕</button></div><div id="vsave-${v.id}" style="font-size:11px;color:#2E7D32;margin-top:3px;"></div></td>
+  if (!vegData.length) { tbody.innerHTML = '<tr><td colspan="8" class="veg-empty">No vegetables yet.</td></tr>'; return; }
+  tbody.innerHTML = vegData.map((v, i) => `<tr id="vrow-${v.id}" class="${v.is_available ? '' : 'is-off'}">
+    <td class="vt-num">${i + 1}</td>
+    <td>${vegThumb(v)}</td>
+    <td><input type="text" value="${esc(v.name)}" id="vname-${v.id}" class="vt-name" aria-label="Name"></td>
+    <td><input type="number" value="${v.price}" id="vprice-${v.id}" min="0" step="0.5" class="vt-price" aria-label="Price in rupees"></td>
+    <td><select id="vunit-${v.id}" class="vt-unit" aria-label="Unit">${unitOptions(v.unit)}</select></td>
+    <td><button type="button" onclick="toggleVeg(${v.id})" id="vtoggle-${v.id}" class="badge ${v.is_available ? 'status-confirmed' : 'status-failed'}" aria-label="${v.is_available ? 'Active, tap to turn off' : 'Off, tap to turn on'}">${v.is_available ? 'Active' : 'Off'}</button></td>
+    <td>
+      <div class="vt-img">
+        <input type="text" id="vimg-${v.id}" value="${esc(v.image_url || '')}" placeholder="Image URL" aria-label="Image URL">
+        <label class="btn-outline vt-upload" title="Upload a photo"><input type="file" accept="image/*" id="vfile-${v.id}" onchange="uploadVegImage(${v.id}, this)" hidden>${ICON_UPLOAD} Upload</label>
+      </div>
+      <span id="vupload-status-${v.id}" class="vt-msg"></span>
+    </td>
+    <td>
+      <div class="vt-actions">
+        <button type="button" onclick="saveVeg(${v.id})" class="btn-green">Save</button>
+        <button type="button" onclick="deleteVeg(${v.id}, '${esc(v.name)}')" class="btn-outline btn-icon" aria-label="Delete ${esc(v.name)}" title="Delete">${ICON_TRASH}</button>
+      </div>
+      <div id="vsave-${v.id}" class="vt-msg"></div>
+    </td>
   </tr>`).join('');
 }
 
 function renderCards() {
   const container = document.getElementById('vegCardsContainer');
-  if (!vegData.length) { container.innerHTML = '<div style="text-align:center;padding:20px;color:#9CA3AF;">No vegetables yet.</div>'; return; }
-  container.innerHTML = vegData.map((v, i) => `<div class="veg-card ${v.is_available?'':'inactive'}" id="vcard-${v.id}">
-    <div class="veg-card-header"><div class="veg-card-img">${v.image_url?`<img src="${v.image_url}" alt="" onerror="this.style.display='none'">`:''}</div><div class="veg-card-info"><div class="veg-card-name">${esc(v.name)}</div><div class="veg-card-meta">₹${v.price} / ${v.unit}</div></div><span class="badge" style="background:${v.is_available?'#E8F5E9':'#FEF2F2'};color:${v.is_available?'#2E7D32':'#E53935'};">${v.is_available?'Active':'Off'}</span></div>
-    <div class="veg-card-field"><label>Name</label><input type="text" value="${esc(v.name)}" id="cname-${v.id}"></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-      <div class="veg-card-field"><label>Price (₹)</label><input type="number" value="${v.price}" id="cprice-${v.id}" min="0" step="0.5"></div>
-      <div class="veg-card-field"><label>Unit</label><select id="cunit-${v.id}">${['Kg','Bunch','Piece','Gram','Dozen','250g'].map(u => `<option value="${u}" ${v.unit===u?'selected':''}>${u}</option>`).join('')}</select></div>
+  if (!vegData.length) { container.innerHTML = '<div class="veg-empty">No vegetables yet.</div>'; return; }
+  container.innerHTML = vegData.map(v => `<div class="veg-card ${v.is_available ? '' : 'inactive'}" id="vcard-${v.id}">
+    <div class="veg-card-header">
+      ${vegThumb(v)}
+      <div class="veg-card-info"><div class="veg-card-name">${esc(v.name)}</div><div class="veg-card-meta">&#8377;${v.price} / ${esc(v.unit)}</div></div>
+      <button type="button" onclick="toggleVeg(${v.id})" class="badge ${v.is_available ? 'status-confirmed' : 'status-failed'}">${v.is_available ? 'Active' : 'Off'}</button>
     </div>
-    <div class="veg-card-field"><label>Image URL</label><div style="display:flex;gap:6px;"><input type="text" value="${esc(v.image_url||'')}" id="cimg-${v.id}" placeholder="Image URL" style="flex:1;"><label style="flex-shrink:0;cursor:pointer;"><input type="file" accept="image/*" id="cfile-${v.id}" onchange="uploadCardVegImage(${v.id}, this)" style="display:none;"><span onclick="document.getElementById('cfile-${v.id}').click()" class="btn-outline" style="padding:0 12px;font-size:13px;display:inline-flex;align-items:center;height:40px;">📁</span></label></div><span id="cupload-status-${v.id}" style="font-size:10px;color:#2E7D32;"></span></div>
-    <div class="veg-card-actions"><button onclick="toggleVeg(${v.id})" class="btn-outline" style="flex:0.5;">${v.is_available?'Deactivate':'Activate'}</button><button onclick="saveCardVeg(${v.id})" class="btn-green">💾 Save</button><button onclick="deleteVeg(${v.id}, '${esc(v.name)}')" class="btn-danger">✕ Delete</button></div>
-    <div id="csave-${v.id}" style="font-size:11px;color:#2E7D32;margin-top:6px;text-align:center;"></div>
+    <div class="veg-card-field"><label for="cname-${v.id}">Name</label><input type="text" value="${esc(v.name)}" id="cname-${v.id}"></div>
+    <div class="veg-card-two">
+      <div class="veg-card-field"><label for="cprice-${v.id}">Price (&#8377;)</label><input type="number" value="${v.price}" id="cprice-${v.id}" min="0" step="0.5"></div>
+      <div class="veg-card-field"><label for="cunit-${v.id}">Unit</label><select id="cunit-${v.id}">${unitOptions(v.unit)}</select></div>
+    </div>
+    <div class="veg-card-field"><label for="cimg-${v.id}">Image URL</label>
+      <div class="vt-img">
+        <input type="text" value="${esc(v.image_url || '')}" id="cimg-${v.id}" placeholder="Image URL">
+        <label class="btn-outline vt-upload"><input type="file" accept="image/*" id="cfile-${v.id}" onchange="uploadCardVegImage(${v.id}, this)" hidden>${ICON_UPLOAD} Upload</label>
+      </div>
+      <span id="cupload-status-${v.id}" class="vt-msg"></span>
+    </div>
+    <div class="veg-card-actions">
+      <button type="button" onclick="saveCardVeg(${v.id})" class="btn-green">Save</button>
+      <button type="button" onclick="deleteVeg(${v.id}, '${esc(v.name)}')" class="btn-outline btn-icon" aria-label="Delete ${esc(v.name)}" title="Delete">${ICON_TRASH}</button>
+    </div>
+    <div id="csave-${v.id}" class="vt-msg"></div>
   </div>`).join('');
 }
 
@@ -288,10 +269,10 @@ function toggleAddForm() { const f=document.getElementById('addVegForm'); const 
 async function addVegetable() {
   const n=document.getElementById('newVegName').value.trim(); const p=parseFloat(document.getElementById('newVegPrice').value);
   const u=document.getElementById('newVegUnit').value; const i=document.getElementById('newVegImageUrl').value.trim();
-  const m=document.getElementById('addVegMsg'); if(!n||!p){m.style.color='#E53935';m.textContent='Name and price required.';return;}
+  const m=document.getElementById('addVegMsg'); if(!n||!p){m.style.color='var(--fs-danger)';m.textContent='Name and price required.';return;}
   try { const r=await fetch('../api/vegetables.php?action=add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,price:p,unit:u,image_url:i,is_available:1})}); const d=await r.json();
-    if(d.success){m.style.color='#2E7D32';m.textContent='✓ '+n+' added!';document.getElementById('newVegName').value='';document.getElementById('newVegPrice').value='';document.getElementById('newVegImageUrl').value='';loadInventory();setTimeout(()=>{m.textContent='';},3000);}
-    else{m.style.color='#E53935';m.textContent=d.message;} }catch(e){m.style.color='#E53935';m.textContent='Network error.';}
+    if(d.success){m.style.color='var(--fs-leaf)';m.textContent=n+' added';document.getElementById('newVegName').value='';document.getElementById('newVegPrice').value='';document.getElementById('newVegImageUrl').value='';loadInventory();setTimeout(()=>{m.textContent='';},3000);}
+    else{m.style.color='var(--fs-danger)';m.textContent=d.message;} }catch(e){m.style.color='var(--fs-danger)';m.textContent='Network error.';}
 }
 
 async function saveVeg(id) {
@@ -299,11 +280,11 @@ async function saveVeg(id) {
   const u=document.getElementById('vunit-'+id).value; const i=document.getElementById('vimg-'+id).value.trim();
   const s=document.getElementById('vsave-'+id);
   try { const r=await fetch('../api/vegetables.php?action=update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,name:n,price:p,unit:u,image_url:i})}); const d=await r.json();
-    if(d.success){s.textContent='✓ Saved';setTimeout(()=>{s.textContent='';},2000);loadInventory();}else{s.style.color='#E53935';s.textContent=d.message;} }catch(e){s.style.color='#E53935';s.textContent='Error';}
+    if(d.success){s.textContent='Saved';setTimeout(()=>{s.textContent='';},2000);loadInventory();}else{s.style.color='var(--fs-danger)';s.textContent=d.message;} }catch(e){s.style.color='var(--fs-danger)';s.textContent='Error';}
 }
 
 async function saveCardVeg(id) {
-  const csave=document.getElementById('csave-'+id); csave.textContent='Saving…';csave.style.color='#6B7280';
+  const csave=document.getElementById('csave-'+id); csave.textContent='Saving…';csave.style.color='var(--fs-ink-2)';
   document.getElementById('vname-'+id).value=document.getElementById('cname-'+id).value;
   document.getElementById('vprice-'+id).value=document.getElementById('cprice-'+id).value;
   document.getElementById('vunit-'+id).value=document.getElementById('cunit-'+id).value;
@@ -321,8 +302,8 @@ async function uploadVegImage(id, input) {
   const f=input.files[0]; const s=document.getElementById('vupload-status-'+id); if(!f)return;
   s.textContent='Uploading…'; const fd=new FormData(); fd.append('image',f); fd.append('veg_db_id',id);
   try { const r=await fetch('../api/vegetables.php?action=upload_image',{method:'POST',body:fd}); const d=await r.json();
-    if(d.success){document.getElementById('vimg-'+id).value=d.image_url;s.textContent='✓ Uploaded';loadInventory();setTimeout(()=>{s.textContent='';},3000);}
-    else{s.style.color='#E53935';s.textContent=d.message;} }catch(e){s.style.color='#E53935';s.textContent='Failed';}
+    if(d.success){document.getElementById('vimg-'+id).value=d.image_url;s.textContent='Uploaded';loadInventory();setTimeout(()=>{s.textContent='';},3000);}
+    else{s.style.color='var(--fs-danger)';s.textContent=d.message;} }catch(e){s.style.color='var(--fs-danger)';s.textContent='Failed';}
 }
 
 async function uploadCardVegImage(id, input) {
@@ -332,7 +313,7 @@ async function uploadCardVegImage(id, input) {
 
 function showAdminToast(msg) {
   let t=document.getElementById('adminToast');
-  if(!t){t=document.createElement('div');t.id='adminToast';t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1F2937;color:#fff;padding:10px 20px;border-radius:50px;font-size:13px;font-weight:500;z-index:99999;opacity:0;transition:opacity 0.2s;font-family:Poppins,sans-serif;';document.body.appendChild(t);}
+  if(!t){t=document.createElement('div');t.id='adminToast';t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--fs-ink);color:var(--fs-on-leaf);padding:10px 20px;border-radius:6px;font-size:13px;font-weight:500;z-index:99999;opacity:0;transition:opacity 0.2s;font-family:inherit;';document.body.appendChild(t);}
   t.textContent=msg;t.style.opacity='1';setTimeout(()=>t.style.opacity='0',2200);
 }
 
@@ -345,10 +326,11 @@ async function deleteVeg(id, name) {
 
 function showDeleteDialog(name, callback) {
   let backdrop=document.getElementById('fsGlobalDialogBackdrop');
-  if(backdrop&&typeof closeFsDialog==='function'){showFsDialog('🗑️ Delete Vegetable','Delete "'+name+'" permanently? This cannot be undone.',callback,'confirm');}
+  if(backdrop&&typeof closeFsDialog==='function'){showFsDialog('Delete Vegetable','Delete "'+name+'" permanently? This cannot be undone.',callback,'confirm');}
   else{if(confirm('Delete "'+name+'" permanently? This cannot be undone.'))callback();}
 }
 </script>
 
+<?php adminThemeScript(); ?>
 </body>
 </html>

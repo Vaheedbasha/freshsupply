@@ -7,6 +7,7 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/totp.php';
+require_once __DIR__ . '/chrome.php';
 requireAdminLogin();
 
 $admin = currentAdmin();
@@ -43,31 +44,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $setup = $_SESSION['mfa_setup_secret'] ?? null;
 $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 ?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FreshSupply Admin: Security</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>FreshSupply Admin: Two-factor</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/admin-app.css">
+<link rel="stylesheet" href="../assets/css/fs-admin.css">
 <style>
-body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#F4F6F4;color:#1F2937;margin:0;padding:24px}
-.card{max-width:520px;margin:0 auto;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:24px}
-h1{font-size:20px;margin:0 0 12px} p{line-height:1.5;color:#4B5563} code{background:#F3F4F6;padding:2px 6px;border-radius:6px;word-break:break-all}
-input[type=text]{padding:10px 12px;border:1px solid #D1D5DB;border-radius:8px;font-size:16px;width:160px}
-button{padding:10px 16px;border:0;border-radius:8px;background:#2E7D32;color:#fff;font-size:15px;cursor:pointer}
-.ok{color:#166534;font-weight:600}.bad{color:#B91C1C;font-weight:600}a{color:#2E7D32}
-</style></head><body><div class="card">
-<h1>Two-factor sign-in</h1>
-<?php if ($msg): ?><p class="ok"><?= $h($msg) ?></p><?php endif; ?>
-<?php if ($err): ?><p class="bad"><?= $h($err) ?></p><?php endif; ?>
+.sec-card{max-width:560px}
+.sec-card p{line-height:1.55;color:var(--fs-ink-2)}
+.sec-card code{background:var(--fs-surface-2);color:var(--fs-ink);padding:2px 6px;border-radius:6px;word-break:break-all}
+.sec-card input[type=text]{min-height:44px;padding:0 12px;font-size:16px;width:180px;max-width:100%}
+.sec-card form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sec-card button{min-height:44px;padding:0 18px}
+.sec-card .setup-key{font-size:18px;letter-spacing:1px}
+</style></head><body>
+<?php adminThemeInit(); ?>
+<?php adminChrome('security', 'Two-factor', $admin, isFullAdmin(), null); ?>
+<div class="app-content"><div class="card sec-card">
+<h2>Two-factor sign-in</h2>
+<?php if ($msg): ?><div class="app-alert app-alert-success" role="status"><?= $h($msg) ?></div><?php endif; ?>
+<?php if ($err): ?><div class="app-alert app-alert-error" role="alert"><?= $h($err) ?></div><?php endif; ?>
 <?php if ($enabled): ?>
   <p>Two-factor sign-in is <strong>on</strong> for <?= $h($admin['username']) ?>. To turn it off, enter a current code.</p>
-  <form method="post"><input type="hidden" name="act" value="disable"><input type="text" name="code" inputmode="numeric" maxlength="7" placeholder="6-digit code" autocomplete="one-time-code"> <button>Turn off</button></form>
+  <form method="post"><input type="hidden" name="act" value="disable"><input type="text" name="code" inputmode="numeric" maxlength="7" placeholder="6-digit code" aria-label="6-digit code" autocomplete="one-time-code"> <button class="btn-outline">Turn off</button></form>
 <?php elseif ($setup): ?>
   <p>1. In your authenticator app choose <em>Add account</em> and <em>Enter a setup key</em>.<br>2. Account: <code><?= $h($admin['username']) ?></code>, key (time based):</p>
-  <p><code><?= $h(chunk_split($setup, 4, ' ')) ?></code></p>
+  <p><code class="setup-key"><?= $h(chunk_split($setup, 4, ' ')) ?></code></p>
   <p>3. Type the 6-digit code the app shows:</p>
-  <form method="post"><input type="hidden" name="act" value="confirm"><input type="text" name="code" inputmode="numeric" maxlength="7" placeholder="6-digit code" autocomplete="one-time-code"> <button>Turn on</button></form>
+  <form method="post"><input type="hidden" name="act" value="confirm"><input type="text" name="code" inputmode="numeric" maxlength="7" placeholder="6-digit code" aria-label="6-digit code" autocomplete="one-time-code"> <button class="btn-green">Turn on</button></form>
 <?php else: ?>
   <p>Two-factor sign-in is <strong>off</strong>. When on, signing in needs your password and a 6-digit code from an app on your phone, so a stolen password alone is not enough.</p>
   <p>Keep a second way back in: ask whoever manages the database to clear <code>totp_secret</code> if you lose your phone.</p>
-  <form method="post"><input type="hidden" name="act" value="start"><button>Set up two-factor</button></form>
+  <form method="post"><input type="hidden" name="act" value="start"><button class="btn-green">Set up two-factor</button></form>
 <?php endif; ?>
-<p><a href="index.php">Back to dashboard</a></p>
-</div></body></html>
+<p style="margin:16px 0 0;"><a href="settings.php">Back to settings</a></p>
+</div></div>
+<?php adminThemeScript(); ?>
+</body></html>
