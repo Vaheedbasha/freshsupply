@@ -1,11 +1,12 @@
 <?php
 /**
- * FreshSupply — Admin Settings (MD3 Redesign)
+ * FreshSupply Admin Settings
  * Full control for full_admin: delivery fees, payment toggles, cutoff times, store hours.
  */
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 requireAdminLogin('full_admin');
@@ -71,110 +72,46 @@ $settingMeta = [
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>FreshSupply — Settings</title>
+  <title>FreshSupply Admin: Settings</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/admin-app.css">
   <style>
     .app-content { max-width: 900px; margin: 0 auto; padding: 24px; }
-    .card { background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 24px; }
-    .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 18px; color: #1F2937; }
-    .alert-success { background: #E8F5E9; color: #2E7D32; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; font-weight: 500; }
-    .alert-error { background: #FEF2F2; color: #E53935; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; font-weight: 500; }
+    .card { background: var(--fs-surface); border-radius: 14px; padding: 24px; margin-bottom: 24px; }
+    .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 18px; color: var(--fs-ink); }
+    .alert-success { background: var(--fs-leaf-tint); color: var(--fs-leaf); padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; font-weight: 500; }
+    .alert-error { background: var(--fs-danger-bg); color: var(--fs-danger); padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; font-weight: 500; }
     @keyframes fadeIn { from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)} }
     .form-group { margin-bottom: 16px; }
-    .form-group label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 5px; }
-    .form-group .hint { font-size: 11px; color: #9CA3AF; margin-top: 3px; }
-    .form-control { width: 100%; max-width: 400px; height: 44px; padding: 0 14px; border: 1.5px solid #D1D5DB; border-radius: 9px; font-family: 'Poppins', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; background: #fff; }
-    .form-control:focus { border-color: #4CAF50; box-shadow: 0 0 0 3px rgba(76,175,80,0.12); }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--fs-ink); margin-bottom: 5px; }
+    .form-group .hint { font-size: 11px; color: var(--fs-ink-3); margin-top: 3px; }
+    .form-control { width: 100%; max-width: 400px; height: 44px; padding: 0 14px; border: 1.5px solid var(--fs-line-strong); border-radius: 9px; font-family: inherit; font-size: 14px; outline: none; transition: border-color 0.2s; background: var(--fs-surface); }
+    .form-control:focus { border-color: var(--fs-leaf); }
     select.form-control { cursor: pointer; appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236B7280' d='M1.41 0L6 4.58 10.59 0 12 1.41l-6 6-6-6z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
     @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
-    .btn-green { background: #2E7D32; color: #fff; border: none; padding: 12px 28px; border-radius: 10px; font-family: 'Poppins', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
-    .btn-green:hover { background: #43A047; }
+    .btn-green { background: var(--fs-leaf); color: var(--fs-on-leaf); border: none; padding: 12px 28px; border-radius: 10px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+    .btn-green:hover { background: var(--fs-leaf-dark); }
     .btn-green:active { transform: scale(0.98); }
-    .section-title { font-size: 14px; font-weight: 700; color: #2E7D32; margin: 24px 0 16px; padding-bottom: 8px; border-bottom: 1px solid #E5E7EB; text-transform: uppercase; letter-spacing: 0.5px; }
+    .section-title { font-size: 14px; font-weight: 700; color: var(--fs-leaf); margin: 24px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--fs-line); text-transform: uppercase; letter-spacing: 0.5px; }
     @media (max-width: 768px) { .card { padding: 16px; } .card h2 { font-size: 14px; } .form-control { max-width: 100%; height: 46px; } }
     @media (max-width: 480px) { .card { padding: 12px; } .btn-green { width: 100%; justify-content: center; } .section-title { font-size: 13px; } }
   </style>
+  <link rel="stylesheet" href="../assets/css/fs-admin.css">
 </head>
 <body>
-
-<!-- Overlay -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
-
-<div class="app-bar">
-  <div class="app-bar-left">
-    <button class="app-bar-hamburger" onclick="toggleSidebar()" aria-label="Toggle sidebar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-      </svg>
-    </button>
-    <div class="app-bar-logo">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22V12"/><path d="M12 12C12 12 6 9 4 3c4 0 8 3 8 9z"/>
-        <path d="M12 12c0 0 6-3 8-9-4 0-8 3-8 9z"/>
-      </svg>
-    </div>
-    <div>
-      <div class="app-bar-title">Settings <span class="app-bar-role">Full Admin</span></div>
-    </div>
-  </div>
-  <div class="app-bar-actions">
-    <span style="font-size:12px;opacity:0.85;"><?= htmlspecialchars($admin['username']) ?></span>
-    <a href="?logout=1" class="app-bar-btn">Logout</a>
-  </div>
-</div>
-
-<!-- Sidebar Drawer -->
-<div class="sidebar-drawer" id="sidebarDrawer">
-  <div class="sidebar-header">
-    <div class="sidebar-avatar">👤</div>
-    <div class="sidebar-user-info">
-      <div class="sidebar-user-name"><?= htmlspecialchars($admin['username']) ?></div>
-      <div class="sidebar-user-role">Full Admin</div>
-    </div>
-  </div>
-  <nav class="sidebar-nav">
-    <a href="index.php" class="sidebar-nav-item">
-      <span class="sidebar-nav-icon">📊</span>
-      <span class="sidebar-nav-label">Dashboard</span>
-    </a>
-    <a href="orders.php" class="sidebar-nav-item">
-      <span class="sidebar-nav-icon">📋</span>
-      <span class="sidebar-nav-label">Orders</span>
-      <span class="sidebar-nav-badge" id="sidebarPendingBadge"></span>
-    </a>
-    <a href="vegetables.php" class="sidebar-nav-item">
-      <span class="sidebar-nav-icon">🥦</span>
-      <span class="sidebar-nav-label">Vegetables</span>
-    </a>
-    <a href="settings.php" class="sidebar-nav-item active">
-      <span class="sidebar-nav-icon">⚙️</span>
-      <span class="sidebar-nav-label">Settings</span>
-    </a>
-  </nav>
-  <div class="sidebar-footer">
-    <a href="?logout=1" class="sidebar-logout-btn">🚪 Logout</a>
-  </div>
-</div>
-
-<!-- Bottom Tab Bar (Mobile) -->
-<div class="tab-bar">
-  <a href="index.php" class="tab-item"><span class="tab-icon">📊</span><span class="tab-label">Dashboard</span></a>
-  <a href="orders.php" class="tab-item"><span class="tab-icon">📋</span><span class="tab-label">Orders</span></a>
-  <a href="vegetables.php" class="tab-item"><span class="tab-icon">🥦</span><span class="tab-label">Vegetables</span></a>
-  <a href="settings.php" class="tab-item active"><span class="tab-icon">⚙️</span><span class="tab-label">Settings</span></a>
-</div>
+<?php adminThemeInit(); ?>
+<?php adminChrome('settings', 'Settings', $admin, true, null); ?>
 
 <div class="app-content">
 
-  <?php if ($msg): ?><div class="app-alert app-alert-success">✓ <?= htmlspecialchars($msg) ?></div><?php endif; ?>
-  <?php if ($msgErr): ?><div class="app-alert app-alert-error">✕ <?= htmlspecialchars($msgErr) ?></div><?php endif; ?>
+  <?php if ($msg): ?><div class="app-alert app-alert-success"><?= htmlspecialchars($msg) ?></div><?php endif; ?>
+  <?php if ($msgErr): ?><div class="app-alert app-alert-error"><?= htmlspecialchars($msgErr) ?></div><?php endif; ?>
 
   <form method="POST">
     <div class="card">
-      <h2>🚚 Delivery & Orders</h2>
+      <h2>Delivery & Orders</h2>
       <div class="form-grid">
         <div class="form-group">
           <label for="s_delivery_fee"><?= $settingMeta['delivery_fee']['label'] ?></label>
@@ -203,7 +140,7 @@ $settingMeta = [
     </div>
 
     <div class="card">
-      <h2>⏰ Delivery Timing</h2>
+      <h2>Delivery Timing</h2>
       <div class="form-grid">
         <div class="form-group">
           <label for="s_same_day_cutoff_time"><?= $settingMeta['same_day_cutoff_time']['label'] ?></label>
@@ -227,7 +164,7 @@ $settingMeta = [
     </div>
 
     <div class="card">
-      <h2>💳 Payment Methods</h2>
+      <h2>Payment Methods</h2>
       <div class="form-grid">
         <div class="form-group">
           <label for="s_cod_enabled"><?= $settingMeta['cod_enabled']['label'] ?></label>
@@ -259,7 +196,7 @@ $settingMeta = [
     </div>
 
     <div class="card">
-      <h2>📞 Contact</h2>
+      <h2>Contact</h2>
       <div class="form-grid">
         <div class="form-group">
           <label for="s_supplier_phone"><?= $settingMeta['supplier_phone']['label'] ?></label>
@@ -275,7 +212,7 @@ $settingMeta = [
     </div>
 
     <div style="text-align:right;margin-bottom:20px;">
-      <button type="submit" name="save_settings" class="btn-green">💾 Save All Settings</button>
+      <button type="submit" name="save_settings" class="btn-green">Save All Settings</button>
     </div>
   </form>
 
@@ -314,5 +251,6 @@ document.addEventListener('keydown', function(e) {
 })();
 </script>
 
+<?php adminThemeScript(); ?>
 </body>
 </html>

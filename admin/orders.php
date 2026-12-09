@@ -1,6 +1,6 @@
 <?php
 /**
- * FreshSupply — Admin Orders (MD3 App UI)
+ * FreshSupply Admin Orders (MD3 App UI)
  * Order management with status pipeline. Both order_manager and full_admin can access.
  * Features: card-based accordion rows, AJAX status updates, mobile-first, auto-refresh
  */
@@ -12,6 +12,7 @@ try {
     require_once __DIR__ . '/../includes/bootstrap.php';
     require_once BASEPATH . '/includes/db.php';
     require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/chrome.php';
     requireAdminLogin('order_manager');
     if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 } catch (Exception $e) {
@@ -85,8 +86,8 @@ function pageQuery(array $extra = []): string {
 }
 
 $statusColors = [
-    'pending'=>['#FFFBEB','#F59E0B'],'confirmed'=>['#E8F5E9','#2E7D32'],'processing'=>['#E3F2FD','#1565C0'],
-    'out_for_delivery'=>['#F3E5F5','#7B1FA2'],'delivered'=>['#F3F4F6','#6B7280'],'failed'=>['#FEF2F2','#E53935'],'cancelled'=>['#FEF2F2','#E53935']
+    'pending'=>['var(--st-pending-bg)','var(--st-pending-fg)'],'confirmed'=>['var(--st-confirmed-bg)','var(--st-confirmed-fg)'],'processing'=>['var(--st-processing-bg)','var(--st-processing-fg)'],
+    'out_for_delivery'=>['var(--st-out-bg)','var(--st-out-fg)'],'delivered'=>['var(--st-delivered-bg)','var(--st-delivered-fg)'],'failed'=>['var(--st-failed-bg)','var(--st-failed-fg)'],'cancelled'=>['var(--st-failed-bg)','var(--st-failed-fg)']
 ];
 $statusOptions = ['confirmed','processing','out_for_delivery','delivered','failed'];
 ?><!DOCTYPE html>
@@ -94,89 +95,18 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>FreshSupply — Orders</title>
+  <title>FreshSupply Admin: Orders</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/admin-app.css">
   <style>
     .app-content { max-width: 1280px; margin: 0 auto; }
   </style>
+  <link rel="stylesheet" href="../assets/css/fs-admin.css">
 </head>
 <body>
-
-<!-- Overlay -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
-
-<div class="app-bar">
-  <div class="app-bar-left">
-    <button class="app-bar-hamburger" onclick="toggleSidebar()" aria-label="Toggle sidebar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-      </svg>
-    </button>
-    <div class="app-bar-logo">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22V12"/><path d="M12 12C12 12 6 9 4 3c4 0 8 3 8 9z"/>
-        <path d="M12 12c0 0 6-3 8-9-4 0-8 3-8 9z"/>
-      </svg>
-    </div>
-    <div>
-      <div class="app-bar-title">Orders <span class="app-bar-role"><?= $isFull ? 'Full Admin' : 'Manager' ?></span></div>
-    </div>
-  </div>
-  <div class="app-bar-actions">
-    <span style="font-size:12px;opacity:0.85;"><?= htmlspecialchars($admin['username']) ?></span>
-    <a href="?logout=1" class="app-bar-btn">Logout</a>
-  </div>
-</div>
-
-<!-- Sidebar Drawer -->
-<div class="sidebar-drawer" id="sidebarDrawer">
-  <div class="sidebar-header">
-    <div class="sidebar-avatar">👤</div>
-    <div class="sidebar-user-info">
-      <div class="sidebar-user-name"><?= htmlspecialchars($admin['username']) ?></div>
-      <div class="sidebar-user-role"><?= $isFull ? 'Full Admin' : 'Order Manager' ?></div>
-    </div>
-  </div>
-  <nav class="sidebar-nav">
-    <a href="index.php" class="sidebar-nav-item">
-      <span class="sidebar-nav-icon">📊</span>
-      <span class="sidebar-nav-label">Dashboard</span>
-    </a>
-    <a href="orders.php" class="sidebar-nav-item active">
-      <span class="sidebar-nav-icon">📋</span>
-      <span class="sidebar-nav-label">Orders</span>
-      <span class="sidebar-nav-badge <?= $pendingCount > 0 ? 'show' : '' ?>" id="sidebarPendingBadge"><?= $pendingCount > 0 ? $pendingCount : '' ?></span>
-    </a>
-    <?php if ($isFull): ?>
-    <a href="vegetables.php" class="sidebar-nav-item">
-      <span class="sidebar-nav-icon">🥦</span>
-      <span class="sidebar-nav-label">Vegetables</span>
-    </a>
-    <a href="settings.php" class="sidebar-nav-item">
-      <span class="sidebar-nav-icon">⚙️</span>
-      <span class="sidebar-nav-label">Settings</span>
-    </a>
-    <?php endif; ?>
-  </nav>
-  <div class="sidebar-footer">
-    <a href="?logout=1" class="sidebar-logout-btn">🚪 Logout</a>
-  </div>
-</div>
-
-<!-- Bottom Tab Bar (Mobile) -->
-<div class="tab-bar">
-  <a href="index.php" class="tab-item"><span class="tab-icon">📊</span><span class="tab-label">Dashboard</span></a>
-  <a href="orders.php" class="tab-item active">
-    <span class="tab-icon">📋</span><span class="tab-label">Orders</span>
-    <?php if ($pendingCount > 0): ?><span class="tab-badge show"><?= $pendingCount ?></span><?php endif; ?>
-  </a>
-  <?php if ($isFull): ?>
-  <a href="vegetables.php" class="tab-item"><span class="tab-icon">🥦</span><span class="tab-label">Vegetables</span></a>
-  <a href="settings.php" class="tab-item"><span class="tab-icon">⚙️</span><span class="tab-label">Settings</span></a>
-  <?php endif; ?>
-</div>
+<?php adminThemeInit(); ?>
+<?php adminChrome('orders', 'Orders', $admin, $isFull, $pendingCount); ?>
 
 <div class="app-content">
 
@@ -188,14 +118,14 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
     <div class="orders-toolbar">
       <h2>All Orders <span class="order-count"><?= number_format($totalOrders) ?> total</span></h2>
       <form class="toolbar-right" method="GET" id="filterForm" action="orders.php">
-        <input type="search" name="search" id="orderSearch" placeholder="🔍 Search ID / name / phone…" value="<?= htmlspecialchars($searchQ) ?>" autocomplete="off">
+        <input type="search" name="search" id="orderSearch" placeholder="Search ID / name / phone…" value="<?= htmlspecialchars($searchQ) ?>" autocomplete="off">
         <select name="status" id="statusFilter">
           <option value="">All Statuses</option>
           <?php foreach (['pending','confirmed','processing','out_for_delivery','delivered','cancelled','failed'] as $s): ?>
             <option value="<?= $s ?>" <?= $statusF === $s ? 'selected' : '' ?>><?= ucfirst(str_replace('_',' ',$s)) ?></option>
           <?php endforeach; ?>
         </select>
-        <button type="button" class="btn-export" onclick="exportCSV()">📥 CSV</button>
+        <button type="button" class="btn-export" onclick="exportCSV()"><?= adminIcon('download', 16) ?> CSV</button>
         <input type="hidden" name="page" value="1">
       </form>
     </div>
@@ -225,9 +155,9 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
     <!-- Order Cards -->
     <div id="ordersContainer" data-total-orders="<?= $totalOrders ?>" data-unfiltered-total="<?= $unfilteredTotal ?>">
       <?php foreach ($orders as $o):
-        $customerName = $o['hotel_name'] ?: ($o['hotel_id'] ?? '—');
-        $phone = $o['contact'] ?: '—';
-        [$bg, $col] = $statusColors[$o['status']] ?? ['#F3F4F6','#6B7280'];
+        $customerName = $o['hotel_name'] ?: ($o['hotel_id'] ?? '-');
+        $phone = $o['contact'] ?: '-';
+        [$bg, $col] = $statusColors[$o['status']] ?? ['var(--fs-surface-2)','var(--fs-ink-2)'];
         $placedIST = (new DateTime($o['created_at'], new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Asia/Kolkata'))->format('d M Y, h:i A');
         $items = json_decode($o['items'], true) ?: [];
         $itemCount = count($items);
@@ -237,11 +167,11 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
       <div class="order-card" data-order-id="<?= htmlspecialchars($o['order_id']) ?>">
         <div class="order-card-header" onclick="toggleOrderDetail(this, '<?= htmlspecialchars($o['order_id']) ?>')">
           <div class="order-card-left">
-            <button class="order-card-toggle" onclick="event.stopPropagation(); toggleOrderDetail(this.closest('.order-card-header'), '<?= htmlspecialchars($o['order_id']) ?>')">▶</button>
+            <button class="order-card-toggle" onclick="event.stopPropagation(); toggleOrderDetail(this.closest('.order-card-header'), '<?= htmlspecialchars($o['order_id']) ?>')" aria-label="Show order details"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button>
             <div>
               <div class="order-card-id">
                 <?= htmlspecialchars($o['order_id']) ?>
-                <?php if ($isEdited): ?><span class="edited-badge"> ✎ Edited</span><?php endif; ?>
+                <?php if ($isEdited): ?><span class="edited-badge"> Edited</span><?php endif; ?>
               </div>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
                 <span style="font-size:12px;color:var(--md-on-surface-variant);"><?= htmlspecialchars($customerName) ?></span>
@@ -251,7 +181,7 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
           </div>
           <div class="order-card-right">
             <span class="order-card-total">₹<?= number_format($o['total'], 0) ?></span>
-            <span style="font-size:11px;color:var(--md-outline);"><?= $itemCount ?> items</span>
+            <span style="font-size:14px;color:var(--fs-ink-2);"><?= $itemCount ?> <?= $itemCount === 1 ? "item" : "items" ?></span>
           </div>
         </div>
 
@@ -289,20 +219,20 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
                   Customer & Order Info
                 </div>
                 <div class="detail-info-grid">
-                  <div class="detail-info-item"><div class="detail-info-label">👤 Customer</div><div class="detail-info-value"><?= htmlspecialchars($customerName) ?></div></div>
-                  <div class="detail-info-item"><div class="detail-info-label">📞 Phone</div><div class="detail-info-value"><?php if ($phone && $phone !== '—'): ?><a href="tel:<?= htmlspecialchars($phone) ?>" style="color:var(--md-primary);text-decoration:none;"><?= htmlspecialchars($phone) ?></a><?php else: ?>—<?php endif; ?></div></div>
-                  <div class="detail-info-item" style="grid-column:1/-1;"><div class="detail-info-label">📍 Delivery Address</div><div class="detail-info-value"><?= htmlspecialchars($o['delivery_address'] ?? 'Not provided') ?></div></div>
-                  <div class="detail-info-item"><div class="detail-info-label">📅 Delivery Date</div><div class="detail-info-value"><?= date('l, d M Y', strtotime($o['delivery_date'])) ?></div></div>
-                  <div class="detail-info-item"><div class="detail-info-label">💳 Payment</div><div class="detail-info-value"><span class="payment-badge payment-<?= strtolower($paymentMethod) ?>"><?= htmlspecialchars($paymentMethod) ?></span></div></div>
+                  <div class="detail-info-item"><div class="detail-info-label">Customer</div><div class="detail-info-value"><?= htmlspecialchars($customerName) ?></div></div>
+                  <div class="detail-info-item"><div class="detail-info-label">Phone</div><div class="detail-info-value"><?php if ($phone && $phone !== '-'): ?><a href="tel:<?= htmlspecialchars($phone) ?>" style="color:var(--md-primary);text-decoration:none;"><?= htmlspecialchars($phone) ?></a><?php else: ?>-<?php endif; ?></div></div>
+                  <div class="detail-info-item" style="grid-column:1/-1;"><div class="detail-info-label">Delivery Address</div><div class="detail-info-value"><?= htmlspecialchars($o['delivery_address'] ?? 'Not provided') ?></div></div>
+                  <div class="detail-info-item"><div class="detail-info-label">Delivery Date</div><div class="detail-info-value"><?= date('l, d M Y', strtotime($o['delivery_date'])) ?></div></div>
+                  <div class="detail-info-item"><div class="detail-info-label">Payment</div><div class="detail-info-value"><span class="payment-badge payment-<?= strtolower($paymentMethod) ?>"><?= htmlspecialchars($paymentMethod) ?></span></div></div>
                   <?php if ($o['failure_reason']): ?>
-                  <div class="detail-info-item" style="grid-column:1/-1;"><div class="detail-info-label">⚠️ Failure Reason</div><div class="detail-info-value failure-reason"><?= htmlspecialchars($o['failure_reason']) ?></div></div>
+                  <div class="detail-info-item" style="grid-column:1/-1;"><div class="detail-info-label">Failure Reason</div><div class="detail-info-value failure-reason"><?= htmlspecialchars($o['failure_reason']) ?></div></div>
                   <?php endif; ?>
                   <?php if (!empty($o['instructions'])):
                     $displayInstructions = trim(preg_replace('/\[Payment:.*?\]\n*/', '', $o['instructions']));
                     $displayInstructions = trim(preg_replace('/\n*\[Payment:.*?\]/', '', $displayInstructions));
                   ?>
                   <?php if ($displayInstructions): ?>
-                  <div class="detail-info-item" style="grid-column:1/-1;"><div class="detail-info-label">📝 Instructions</div><div class="detail-info-value" style="font-weight:400;font-style:italic;color:var(--md-on-surface-variant);"><?= nl2br(htmlspecialchars($displayInstructions)) ?></div></div>
+                  <div class="detail-info-item" style="grid-column:1/-1;"><div class="detail-info-label">Instructions</div><div class="detail-info-value" style="font-weight:400;font-style:italic;color:var(--md-on-surface-variant);"><?= nl2br(htmlspecialchars($displayInstructions)) ?></div></div>
                   <?php endif; endif; ?>
                 </div>
 
@@ -353,7 +283,7 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
 <div class="app-toast" id="adminToast"></div>
 
 <!-- Refresh Banner -->
-<div id="refreshBanner" onclick="location.reload()">🔄 New orders detected — Click to refresh</div>
+<div id="refreshBanner" onclick="location.reload()">New orders detected. Tap to refresh</div>
 
 <script>
 // ── Sidebar Toggle ──
@@ -387,7 +317,7 @@ async function updateOrderStatus(btn, orderId) {
   const newStatus = select.value;
 
   if (newStatus === 'failed' && !failInput.value.trim()) {
-    msgEl.textContent = '⚠️ Please provide a failure reason';
+    msgEl.textContent = 'Please provide a failure reason';
     msgEl.className = 'status-msg error';
     failInput.style.display = 'block';
     failInput.focus();
@@ -406,15 +336,15 @@ async function updateOrderStatus(btn, orderId) {
     });
     const data = await res.json();
     if (data.success) {
-      msgEl.textContent = '✓ Status updated!';
+      msgEl.textContent = 'Status updated!';
       msgEl.className = 'status-msg success';
       // Update the status badge in the card header
       const card = btn.closest('.order-card');
       const badge = card.querySelector('.order-card-badge');
       const labels = { pending:'Pending', confirmed:'Confirmed', processing:'Processing', out_for_delivery:'Out for Delivery', delivered:'Delivered', cancelled:'Cancelled', failed:'Failed' };
       if (badge) {
-        const colors = { pending:['#FFFBEB','#F59E0B'], confirmed:['#E8F5E9','#2E7D32'], processing:['#E3F2FD','#1565C0'], out_for_delivery:['#F3E5F5','#7B1FA2'], delivered:['#F3F4F6','#6B7280'], failed:['#FEF2F2','#E53935'], cancelled:['#FEF2F2','#E53935'] };
-        const c = colors[newStatus] || ['#F3F4F6','#6B7280'];
+        const colors = { pending:['var(--st-pending-bg)','var(--st-pending-fg)'], confirmed:['var(--st-confirmed-bg)','var(--st-confirmed-fg)'], processing:['var(--st-processing-bg)','var(--st-processing-fg)'], out_for_delivery:['var(--st-out-bg)','var(--st-out-fg)'], delivered:['var(--st-delivered-bg)','var(--st-delivered-fg)'], failed:['var(--st-failed-bg)','var(--st-failed-fg)'], cancelled:['var(--st-failed-bg)','var(--st-failed-fg)'] };
+        const c = colors[newStatus] || ['var(--fs-surface-2)','var(--fs-ink-2)'];
         badge.textContent = labels[newStatus] || newStatus;
         badge.style.background = c[0];
         badge.style.color = c[1];
@@ -424,13 +354,13 @@ async function updateOrderStatus(btn, orderId) {
         const cancelBtn = card.querySelector('.btn-cancel-order');
         if (cancelBtn) cancelBtn.style.display = 'none';
       }
-      showToast('✓ Status updated to ' + (labels[newStatus] || newStatus));
+      showToast('Status updated to ' + (labels[newStatus] || newStatus));
     } else {
-      msgEl.textContent = '❌ ' + (data.message || 'Update failed');
+      msgEl.textContent = '' + (data.message || 'Update failed');
       msgEl.className = 'status-msg error';
     }
   } catch(e) {
-    msgEl.textContent = '❌ Request failed: ' + (e.message || 'unknown error');
+    msgEl.textContent = 'Request failed: ' + (e.message || 'unknown error');
     msgEl.className = 'status-msg error';
     console.error('Status update error:', e);
   }
@@ -458,8 +388,7 @@ function confirmAdminCancel(orderId, btn) {
   const dialog = document.createElement('div');
   dialog.className = 'fs-dialog';
   dialog.innerHTML = `
-    <div class="fs-dialog-icon">⚠️</div>
-    <div class="fs-dialog-title">Cancel Order</div>
+        <div class="fs-dialog-title">Cancel Order</div>
     <div class="fs-dialog-msg">Are you sure you want to cancel <strong>${orderId}</strong>? This action cannot be undone.</div>
     <div class="fs-dialog-actions">
       <button class="fs-dialog-btn fs-dialog-cancel" id="dlgCancel">No, Keep</button>
@@ -489,24 +418,24 @@ function confirmAdminCancel(orderId, btn) {
       if (data.success) {
         const card = btn.closest('.order-card');
         const badge = card.querySelector('.order-card-badge');
-        if (badge) { badge.textContent = 'Cancelled'; badge.style.background = '#FEF2F2'; badge.style.color = '#E53935'; }
+        if (badge) { badge.textContent = 'Cancelled'; badge.style.background = 'var(--fs-danger-bg)'; badge.style.color = 'var(--fs-danger)'; }
         btn.style.display = 'none';
-        showToast('✓ Order cancelled');
+        showToast('Order cancelled');
       } else {
-        showToast('❌ ' + (data.message || 'Cancel failed'));
+        showToast('' + (data.message || 'Cancel failed'));
       }
-    } catch(e) { showToast('❌ Cancel failed: ' + (e.message || 'unknown error')); console.error('Cancel error:', e); }
+    } catch(e) { showToast('Cancel failed: ' + (e.message || 'unknown error')); console.error('Cancel error:', e); }
   };
 }
 
 // ── CSV Export ──
 async function exportCSV() {
-  showToast('📥 Preparing CSV…');
+  showToast('Preparing CSV…');
   try {
     const res = await fetch('../api/admin-orders.php?action=export_csv');
     const data = await res.json();
     if (!data.success || !data.orders || !data.orders.length) {
-      showToast('⚠️ No orders to export');
+      showToast('No orders to export');
       return;
     }
     let csv = 'Order ID,Customer,Phone,Delivery Date,Total,Status,Placed\n';
@@ -523,8 +452,8 @@ async function exportCSV() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(link.href);
-    showToast('📥 Orders exported as CSV');
-  } catch(e) { showToast('❌ Export failed'); }
+    showToast('Orders exported as CSV');
+  } catch(e) { showToast('Export failed'); }
 }
 
 // ── Toast ──
@@ -547,7 +476,7 @@ function showToast(msg) {
       if (!data.success) return;
       if (data.total_orders > lastCount) {
         document.getElementById('refreshBanner').style.display = 'block';
-        showToast('🔄 New orders detected (' + (data.total_orders - lastCount) + ' new)');
+        showToast('New orders detected (' + (data.total_orders - lastCount) + ' new)');
       }
       lastCount = data.total_orders;
 
@@ -579,5 +508,6 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
+<?php adminThemeScript(); ?>
 </body>
 </html>

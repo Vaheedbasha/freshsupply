@@ -242,3 +242,14 @@ Tests: 45 passing. Still to restyle: login and sign-up, my account and tracking,
 **Tests.** 61 passed, 0 failed (new: theme icon, info pages, claims, dark draft notice, compact mobile CSS, no hard-coded surface colours).
 
 **Not checked:** dialogs that only show after an action (confirm order, cancel, delete address, rating) in dark mode, admin pages, real email.
+
+## 12. Phases 4 and 5: catalogue photos, service worker, admin panel
+
+- Catalogue and cart use photo cards with a letter-tile fallback; cart rows use a small 48px (44px on phones) thumbnail.
+- The service worker is network-first for pages, scripts and styles, so a deploy reaches users on the next load. Images and fonts stay cache-first. API calls are never cached.
+- Admin login and the four admin pages (Dashboard, Orders, Vegetables, Settings) plus Two-factor now share one chrome (`admin/chrome.php`) and one skin (`assets/css/fs-admin.css`) built on the same tokens as the shop, with light and dark themes and a theme button.
+- Desktop: the menu stays open beside the page. Phone: top bar, bottom tab bar and a slide-in menu with Log out.
+- Removed: emoji, gradients, shadows, Poppins, the old greens and reds, em dashes. Status colours come from tokens. Charts read their colours from the active theme and redraw on switch.
+- Vegetables: photo thumbnails, a labelled Upload button, an icon Delete button, labelled status toggle.
+- Fixed: the menu button on the Two-factor page did nothing (no `toggleSidebar`); it now lives in the shared chrome.
+- Checked in a browser: five pages, light and dark, 1280px and 375px; no horizontal scroll, text contrast at least 4.5:1, tap targets at least 36px except inline text links.

@@ -649,6 +649,41 @@ t('compact mobile: phone rules exist for page padding, headings and cards', func
     ok(strpos($css, '--fs-tap: 44px') !== false || strpos($css, 'min-height: 44px') !== false, 'no 44px tap target rule');
 });
 
+echo "\nAdmin panel (Phase 5)\n";
+$adminFiles = ['admin/index.php', 'admin/orders.php', 'admin/vegetables.php', 'admin/settings.php', 'admin/security.php', 'admin/chrome.php'];
+t('admin pages carry no emoji, arrows or em dashes', function () use ($adminFiles) {
+    foreach ($adminFiles as $f) {
+        $n = 0;
+        foreach (explode("\n", file_get_contents(BASEPATH_T . '/' . $f)) as $l) {
+            if (preg_match('/[\x{1F000}-\x{1FAFF}\x{2190}-\x{21FF}\x{2300}-\x{23FF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{2014}]/u', $l)) $n++;
+        }
+        ok($n === 0, "$f still has $n line(s) with an emoji, arrow or em dash");
+    }
+});
+t('admin pages use the shared chrome, the admin skin and the design tokens', function () use ($adminFiles) {
+    foreach (array_slice($adminFiles, 0, 5) as $f) {
+        $src = file_get_contents(BASEPATH_T . '/' . $f);
+        ok(strpos($src, 'adminChrome(') !== false, "$f must render adminChrome()");
+        ok(strpos($src, 'fs-admin.css') !== false, "$f must load fs-admin.css");
+        foreach (['Poppins', 'linear-gradient', '#2E7D32', '#4CAF50', '#E53935'] as $bad) ok(stripos($src, $bad) === false, "$f still contains $bad");
+    }
+});
+t('admin skin has dark tokens and no gradient; chrome has the theme toggle and the menu', function () {
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-admin.css');
+    ok(strpos($css, 'body.dark-mode') !== false, 'no dark tokens in fs-admin.css');
+    ok(stripos($css, 'linear-gradient') === false, 'fs-admin.css must not use gradients');
+    $chrome = file_get_contents(BASEPATH_T . '/admin/chrome.php');
+    foreach (['adminThemeToggle', 'fs_dark_mode', 'window.toggleSidebar', 'aria-label="Open menu"'] as $k) ok(strpos($chrome, $k) !== false, "chrome.php missing $k");
+});
+t('signed-in admin pages render the app bar and tab bar', function () use ($BASE) {
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    foreach (['index', 'orders', 'vegetables', 'settings', 'security'] as $p) {
+        [$s, , , $html] = $a->req('GET', '/admin/' . $p . '.php');
+        ok($s === 200, "admin $p HTTP $s");
+        ok(strpos($html, 'id="adminThemeToggle"') !== false && strpos($html, 'class="tab-bar"') !== false, "admin $p missing the app bar or tab bar");
+    }
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

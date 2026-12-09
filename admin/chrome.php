@@ -1,0 +1,164 @@
+<?php
+/**
+ * FreshSupply admin: the shared frame (top bar, side menu, phone tab bar) and the icon set.
+ * One place to change, so every admin page stays in step.
+ */
+
+/** Small line icons, drawn inline so they follow the text colour in light and dark. */
+function adminIcon(string $name, int $size = 20): string
+{
+    $paths = [
+        'dashboard' => '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+        'orders'    => '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/>',
+        'vegetables'=> '<path d="M12 22V12"/><path d="M12 12C12 12 6 9 4 3c4 0 8 3 8 9z"/><path d="M12 12c0 0 6-3 8-9-4 0-8 3-8 9z"/>',
+        'settings'  => '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="18" r="2" fill="currentColor"/>',
+        'security'  => '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+        'logout'    => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>',
+        'store'     => '<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>',
+        'moon'      => '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+        'sun'       => '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+        'menu'      => '<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
+        'user'      => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
+        'refresh'   => '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+        'download'  => '<path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 20h16"/>',
+        'search'    => '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+        'trash'     => '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>',
+        'camera'    => '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+        'alert'     => '<path d="M12 3l10 18H2z"/><line x1="12" y1="10" x2="12" y2="14"/><line x1="12" y1="17.5" x2="12" y2="17.6"/>',
+    ];
+    $p = $paths[$name] ?? '';
+    return '<svg class="ai ai-' . $name . '" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $p . '</svg>';
+}
+
+/** Links shown in the menu. Order managers only see Dashboard and Orders. */
+function adminNavItems(bool $isFull): array
+{
+    $items = [
+        ['key' => 'index',      'href' => 'index.php',      'label' => 'Dashboard', 'icon' => 'dashboard'],
+        ['key' => 'orders',     'href' => 'orders.php',     'label' => 'Orders',    'icon' => 'orders', 'badge' => true],
+    ];
+    if ($isFull) {
+        $items[] = ['key' => 'vegetables', 'href' => 'vegetables.php', 'label' => 'Vegetables', 'icon' => 'vegetables'];
+        $items[] = ['key' => 'settings',   'href' => 'settings.php',   'label' => 'Settings',   'icon' => 'settings'];
+    }
+    return $items;
+}
+
+/**
+ * Print the top bar, side menu and phone tab bar.
+ *
+ * @param string   $active       key of the current page: index, orders, vegetables, settings, security
+ * @param string   $title        page name shown in the top bar
+ * @param array    $admin        currentAdmin()
+ * @param bool     $isFull       full admin or order manager
+ * @param int|null $pendingCount pending orders to show on the Orders link (null when the page fills it in later)
+ */
+function adminChrome(string $active, string $title, array $admin, bool $isFull, ?int $pendingCount = null): void
+{
+    $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+    $role = $isFull ? 'Full admin' : 'Order manager';
+    $items = adminNavItems($isFull);
+    $badge = function (string $id, string $cls) use ($pendingCount) {
+        $show = ($pendingCount !== null && $pendingCount > 0) ? ' show' : '';
+        $txt = ($pendingCount !== null && $pendingCount > 0) ? (string)$pendingCount : '';
+        return '<span class="' . $cls . $show . '" id="' . $id . '">' . $txt . '</span>';
+    };
+    ?>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<header class="app-bar">
+  <div class="app-bar-left">
+    <button class="app-bar-hamburger" type="button" onclick="toggleSidebar()" aria-label="Open menu"><?= adminIcon('menu', 22) ?></button>
+    <div class="app-bar-logo" aria-hidden="true"><?= adminIcon('vegetables', 18) ?></div>
+    <div class="app-bar-title">FreshSupply <span class="app-bar-page"><?= $h($title) ?></span></div>
+  </div>
+  <div class="app-bar-actions">
+    <a href="../index.php" class="app-bar-btn app-bar-store" target="_blank" rel="noopener"><?= adminIcon('store', 16) ?><span>View store</span></a>
+    <button class="app-bar-btn app-bar-icon dark-toggle-btn" id="adminThemeToggle" type="button" onclick="toggleAdminTheme()" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme">
+      <span class="theme-icon-moon"><?= adminIcon('moon', 18) ?></span><span class="theme-icon-sun"><?= adminIcon('sun', 18) ?></span>
+    </button>
+    <a href="?logout=1" class="app-bar-btn app-bar-icon" aria-label="Log out" title="Log out"><?= adminIcon('logout', 18) ?></a>
+  </div>
+</header>
+
+<aside class="sidebar-drawer" id="sidebarDrawer" aria-label="Admin menu">
+  <div class="sidebar-header">
+    <div class="sidebar-avatar" aria-hidden="true"><?= adminIcon('user', 20) ?></div>
+    <div class="sidebar-user-info">
+      <div class="sidebar-user-name"><?= $h($admin['username']) ?></div>
+      <div class="sidebar-user-role"><?= $h($role) ?></div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <?php foreach ($items as $it): ?>
+    <a href="<?= $it['href'] ?>" class="sidebar-nav-item<?= $active === $it['key'] ? ' active' : '' ?>"<?= $active === $it['key'] ? ' aria-current="page"' : '' ?>>
+      <span class="sidebar-nav-icon"><?= adminIcon($it['icon'], 20) ?></span>
+      <span class="sidebar-nav-label"><?= $h($it['label']) ?></span>
+      <?= !empty($it['badge']) ? $badge('sidebarPendingBadge', 'sidebar-nav-badge') : '' ?>
+    </a>
+    <?php endforeach; ?>
+    <?php if ($isFull): ?>
+    <a href="security.php" class="sidebar-nav-item<?= $active === 'security' ? ' active' : '' ?>"<?= $active === 'security' ? ' aria-current="page"' : '' ?>>
+      <span class="sidebar-nav-icon"><?= adminIcon('security', 20) ?></span>
+      <span class="sidebar-nav-label">Two-factor</span>
+    </a>
+    <?php endif; ?>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="?logout=1" class="sidebar-logout-btn"><?= adminIcon('logout', 18) ?> Log out</a>
+  </div>
+</aside>
+
+<nav class="tab-bar" aria-label="Admin sections">
+  <?php foreach ($items as $it): ?>
+  <a href="<?= $it['href'] ?>" class="tab-item<?= $active === $it['key'] ? ' active' : '' ?>"<?= $active === $it['key'] ? ' aria-current="page"' : '' ?>>
+    <span class="tab-icon"><?= adminIcon($it['icon'], 22) ?></span>
+    <span class="tab-label"><?= $h($it['label']) ?></span>
+    <?= !empty($it['badge']) ? $badge('navPendingBadge', 'tab-badge') : '' ?>
+  </a>
+  <?php endforeach; ?>
+</nav>
+    <?php
+}
+
+/** Theme script for the admin: runs once the page body exists. Put it right after <body>. */
+function adminThemeInit(): void
+{
+    ?>
+<script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>
+    <?php
+}
+
+/** Toggle button behaviour. Put it once near the end of the page. */
+function adminThemeScript(): void
+{
+    ?>
+<script>
+function syncAdminThemeButton(){
+  var dark=document.body.classList.contains('dark-mode');
+  var b=document.getElementById('adminThemeToggle');
+  if(b){b.setAttribute('aria-pressed',dark?'true':'false');b.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');}
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#1F3A27':'#2F5D3A');
+}
+function toggleAdminTheme(){
+  document.body.classList.toggle('dark-mode');
+  try{localStorage.setItem('fs_dark_mode',document.body.classList.contains('dark-mode')?'1':'0');}catch(e){}
+  syncAdminThemeButton();
+  if(typeof window.onAdminThemeChange==='function')window.onAdminThemeChange();
+}
+syncAdminThemeButton();
+if(typeof window.toggleSidebar!=='function'){
+  window.toggleSidebar=function(){
+    document.getElementById('sidebarDrawer').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('show');
+  };
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){
+      document.getElementById('sidebarDrawer').classList.remove('open');
+      document.getElementById('sidebarOverlay').classList.remove('show');
+    }
+  });
+}
+</script>
+    <?php
+}
