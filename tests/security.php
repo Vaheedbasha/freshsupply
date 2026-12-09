@@ -424,11 +424,17 @@ t('terms, refund and privacy pages exist and every public page links to them', f
     [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
     foreach (['terms.php', 'refund-policy.php', 'privacy-policy.php', 'customer-support.php'] as $l) ok(strpos($home, 'href="' . $l . '"') !== false, "footer is missing a link to $l");
 });
-t('design system file is loaded and the catalog shows no placeholder pictures', function () use ($BASE) {
+t('design system file is loaded and the catalog uses image cards', function () use ($BASE) {
     [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
     ok(strpos($home, 'assets/css/fs-design.css') !== false, 'fs-design.css is not loaded');
     $js = file_get_contents(BASEPATH_T . '/assets/js/app.js');
-    ok(strpos($js, 'function hasPhoto') !== false && strpos($js, 'hasPhoto(veg) ?') !== false, 'catalog still renders a picture slot for every vegetable');
+    ok(substr_count($js, '${photoHtml(veg, unavail)}') === 2, 'mobile and desktop cards must both render the photo block');
+    ok(strpos($js, 'function vegPhoto') !== false && strpos($js, 'no-photo') !== false, 'cards need a photo lookup and a letter-tile fallback');
+    foreach (['cabbage', 'capsicum', 'carrot', 'cauliflower', 'onion', 'potato', 'spinach', 'tomato'] as $v) {
+        ok(is_file(BASEPATH_T . '/assets/images/vegetables/' . $v . '.jpg'), "bundled photo missing: $v.jpg");
+    }
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
+    ok(strpos($css, '.veg-photo') !== false && strpos($css, 'div#veggieListDesktop') !== false, 'image card CSS (including the desktop grid override) is missing');
 });
 t('no emoji in the ordering page markup or its script', function () {
     $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u';

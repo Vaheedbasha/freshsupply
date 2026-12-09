@@ -138,7 +138,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--fs-leaf); outli
 
 /* text-first catalog: a picture slot exists only for vegetables that have a real photo */
 .veg-unavail-text { font-size: 12px; font-weight: 600; color: var(--fs-danger); margin-left: 6px; }
-.veggie-list-desktop { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 .d-veg-row .d-veg-name, .veggie-card .veggie-name { overflow-wrap: anywhere; }
 .summary-proceed-btn { background: var(--fs-saffron) !important; color: #fff !important; border-radius: var(--fs-r-ctl) !important; box-shadow: none !important; }
 .summary-proceed-btn:hover { background: var(--fs-saffron-dark) !important; }
@@ -450,3 +449,29 @@ body.dark-mode .sticky-cart-count { background: rgba(20,32,26,0.15) !important; 
   .ci-bottom .cqty-btn { width: 34px !important; height: 34px !important; font-size: 16px !important; }
   .ci-bottom .cqty-input { width: 48px !important; height: 34px !important; font-size: 13px !important; }
 }
+
+/* ---- image cards: photo on top, name and price, stepper underneath ---- */
+.veggie-list, .veggie-list-desktop { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; align-content: start; }
+.veggie-list .veggie-loading, .veggie-list-desktop .veggie-loading { grid-column: 1 / -1; }
+.veggie-card, .d-veg-row { flex-direction: column !important; align-items: stretch !important; gap: 8px !important; padding: 8px !important; min-height: 0 !important; }
+.veggie-card .veggie-info, .d-veg-row .d-veg-info { flex: none; padding: 0 2px; display: flex; flex-direction: column; gap: 2px; }
+.veggie-card .veggie-name, .d-veg-row .d-veg-name { font-size: 15px; font-weight: 600; }
+.veggie-card .qty-control, .d-veg-row .qty-control { width: 100%; justify-content: space-between; margin: 0; }
+.veggie-card .qty-input, .d-veg-row .qty-input { flex: 1; min-width: 0; width: auto; }
+.veg-photo { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: #fff; border: 1px solid var(--fs-line); }
+.veg-photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.veg-photo.no-photo { background: var(--fs-leaf-tint); display: flex; align-items: center; justify-content: center; }
+.veg-photo .veg-initial { display: none; font-family: 'Fraunces', serif; font-size: 40px; font-weight: 600; color: var(--fs-leaf); }
+.veg-photo.no-photo .veg-initial { display: block; }
+.veg-photo-badge { position: absolute; left: 6px; bottom: 6px; background: var(--fs-surface); color: var(--fs-danger); border: 1px solid var(--fs-line); border-radius: 4px; font-size: 12px; font-weight: 600; padding: 1px 6px; }
+.veggie-unavailable .veg-photo img { opacity: .5; }
+body.dark-mode .veg-photo { background: #fff; border-color: var(--fs-line); }
+body.dark-mode .veg-photo.no-photo { background: var(--fs-leaf-tint); }
+body.dark-mode .veg-photo .veg-initial { color: var(--fs-leaf); }
+@media (max-width: 575px) { .veg-photo { aspect-ratio: 16 / 10; } .veggie-card, .d-veg-row { padding: 6px !important; gap: 6px !important; } .veggie-card .veggie-name { font-size: 14px; } }
+.veggie-list-desktop { grid-auto-rows: max-content; }
+.veg-photo, .veggie-card .veggie-info, .d-veg-row .d-veg-info, .veggie-card .qty-control, .d-veg-row .qty-control { flex-shrink: 0; }
+.d-veg-row .d-veg-info { align-items: flex-start; text-align: left; }
+.d-veg-row .d-veg-name, .d-veg-row .d-veg-price { text-align: left; }
+.veg-photo { aspect-ratio: 16 / 10; }
+@media (min-width: 768px) { .veggie-list-desktop, div#veggieListDesktop { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 12px !important; } .veg-photo .veg-initial { font-size: 32px; } }
