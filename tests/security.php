@@ -269,6 +269,152 @@ t('admin API still refuses anonymous callers', function () use ($BASE) {
     ok($s === 403 || $s === 401, "got HTTP $s");
 });
 
+// ───────────────────────── Phase 2 hardening tests ─────────────────────────
+function ensureAdmin(PDO $pdo, string $user, string $pass, ?string $totp = null): void {
+    try { $pdo->exec('ALTER TABLE admins ADD COLUMN totp_secret VARCHAR(64) NULL'); } catch (Throwable $e) { /* exists */ }
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute([$user]);
+    $pdo->prepare("INSERT INTO admins (username,password_hash,role,is_active,totp_secret) VALUES (?,?,'full_admin',1,?)")
+        ->execute([$user, password_hash($pass, PASSWORD_BCRYPT), $totp]);
+}
+function adminLogin(string $BASE, string $user, string $pass): Client {
+    $c = (new Client($BASE))->withCsrf();
+    $c->req('POST', '/admin/login.php', http_build_query(['username' => $user, 'password' => $pass]), ['Content-Type: application/x-www-form-urlencoded'], false);
+    return $c;
+}
+function publicUser(PDO $pdo, string $email, string $pass): int {
+    $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute([$email]);
+    $pdo->prepare("INSERT INTO public_users (name,email,phone,password,email_verified,is_active) VALUES ('Sec User',?, '9000000" . random_int(100, 999) . "',?,1,1)")
+        ->execute([$email, password_hash($pass, PASSWORD_BCRYPT)]);
+    return (int)$pdo->lastInsertId();
+}
+$PNG = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+
+echo "\nInjection, uploads and object access (Phase 2)\n";
+t('stored XSS: hostile order fields are escaped in the admin orders page', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $payload = '<img src=x onerror=alert(1)>';
+    $c = (new Client($BASE))->withCsrf();
+    [, , $j] = $c->req('POST', '/api/place-order.php', order(['customer_name' => $payload, 'delivery_address' => $payload, 'instructions' => $payload]));
+    ok(!empty($j['success']), 'setup order failed: ' . json_encode($j));
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    [$s, , , $html] = $a->req('GET', '/admin/orders.php');
+    ok($s === 200, "admin orders page HTTP $s (admin login failed?)");
+    ok(strpos($html, $payload) === false, 'raw <img onerror> payload reached the admin page unescaped');
+});
+t('upload: a PHP file disguised as an image is refused', function () use ($BASE, $pdo) {
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    $tmp = tempnam(sys_get_temp_dir(), 'up'); file_put_contents($tmp, '<?php echo "pwned"; ?>');
+    [$s, , $j] = $a->req('POST', '/api/vegetables.php?action=upload_image', ['image' => new CURLFile($tmp, 'image/png', 'evil.php')], [], false);
+    @unlink($tmp);
+    ok(is_array($j) && empty($j['success']), 'fake image was accepted: ' . json_encode($j));
+});
+t('upload: a real image is stored under a random safe name', function () use ($BASE, $pdo, $PNG) {
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    $tmp = tempnam(sys_get_temp_dir(), 'up'); file_put_contents($tmp, $PNG);
+    [$s, , $j] = $a->req('POST', '/api/vegetables.php?action=upload_image', ['image' => new CURLFile($tmp, 'image/png', 'x.php.png')], [], false);
+    @unlink($tmp);
+    ok(is_array($j) && !empty($j['success']), 'valid image refused: ' . json_encode($j));
+    ok(preg_match('#^assets/images/vegetables/[a-f0-9]{16,}\.png$#', $j['image_url']) === 1, 'unsafe stored name: ' . $j['image_url']);
+    @unlink(BASEPATH_T . '/' . $j['image_url']);
+});
+t('upload folder refuses to run scripts', function () {
+    $f = BASEPATH_T . '/assets/images/vegetables/.htaccess';
+    ok(is_file($f) && stripos(file_get_contents($f), 'php') !== false, 'assets/images/vegetables/.htaccess missing');
+});
+t('reviews: you cannot review through someone else\'s order', function () use ($BASE, $pdo, $tomato) {
+    $pa = publicUser($pdo, 'rev_a@example.test', 'Review#Pass1'); $pb = publicUser($pdo, 'rev_b@example.test', 'Review#Pass1');
+    $b = (new Client($BASE))->withCsrf();
+    $b->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => 'rev_b@example.test', 'password' => 'Review#Pass1']), ['Content-Type: application/x-www-form-urlencoded'], false);
+    [, , $j] = $b->req('POST', '/api/place-order.php', order());
+    ok(!empty($j['success']), 'setup order failed: ' . json_encode($j));
+    $pdo->prepare("UPDATE orders SET status='delivered' WHERE order_id=?")->execute([$j['order_id']]);
+    $rev = ['veg_id' => $tomato['veg_id'], 'order_id' => $j['order_id'], 'rating' => 5, 'review' => 'good'];
+    [, , $own] = $b->req('POST', '/api/user-features.php?action=submit_review', $rev);
+    ok(!empty($own['success']), 'owner could not review own order: ' . json_encode($own));
+    $a = (new Client($BASE))->withCsrf();
+    $a->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => 'rev_a@example.test', 'password' => 'Review#Pass1']), ['Content-Type: application/x-www-form-urlencoded'], false);
+    [, , $x] = $a->req('POST', '/api/user-features.php?action=submit_review', $rev);
+    ok(is_array($x) && empty($x['success']), 'user A reviewed through user B\'s order: ' . json_encode($x));
+    [, , $y] = $a->req('POST', '/api/user-features.php?action=submit_review', ['veg_id' => $tomato['veg_id'], 'order_id' => 'ORD-DOESNOTEXIST', 'rating' => 1, 'review' => 'x']);
+    ok(is_array($y) && empty($y['success']), 'review accepted for a non-existent order');
+});
+t('track-order lookups are rate limited', function () use ($BASE) {
+    $c = new Client($BASE); $last = 0;
+    for ($i = 0; $i < 16; $i++) { [$last] = $c->req('GET', '/track-order.php?order_id=ORD-' . str_pad((string)$i, 8, '0') . '&phone=9000000000'); }
+    ok($last === 429, "expected 429 after repeated guesses, got $last");
+});
+
+echo "\nMulti-factor sign-in for admins\n";
+t('admin with 2FA is not signed in by password alone', function () use ($BASE, $pdo) {
+    require_once BASEPATH_T . '/includes/totp.php';
+    ensureAdmin($pdo, 'sectest_mfa', 'Sec#Test-12345', fs_totp_new_secret());
+    $c = adminLogin($BASE, 'sectest_mfa', 'Sec#Test-12345');
+    [$s] = $c->req('GET', '/admin/index.php'); ok($s === 302, "dashboard reachable after password only (HTTP $s)");
+    [$s] = $c->req('GET', '/api/admin-orders.php'); ok($s === 403, "admin API reachable after password only (HTTP $s)");
+});
+t('admin 2FA: wrong code refused, right code accepted', function () use ($BASE, $pdo) {
+    require_once BASEPATH_T . '/includes/totp.php';
+    $secret = fs_totp_new_secret(); ensureAdmin($pdo, 'sectest_mfa', 'Sec#Test-12345', $secret);
+    $c = adminLogin($BASE, 'sectest_mfa', 'Sec#Test-12345');
+    $post = fn($code) => $c->req('POST', '/admin/login.php', http_build_query(['totp_code' => $code]), ['Content-Type: application/x-www-form-urlencoded'], false);
+    $post('000000'); [$s] = $c->req('GET', '/admin/index.php'); ok($s === 302, 'wrong code let the admin in');
+    $post(fs_totp_code($secret)); [$s] = $c->req('GET', '/admin/index.php'); ok($s === 200, "right code did not sign in (HTTP $s)");
+});
+t('TOTP matches the RFC 6238 test vector', function () {
+    require_once BASEPATH_T . '/includes/totp.php';
+    ok(fs_totp_code('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59) === '287082', 'wrong code for RFC vector: ' . fs_totp_code('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59));
+});
+t('admin 2FA codes are rate limited', function () use ($BASE, $pdo) {
+    require_once BASEPATH_T . '/includes/totp.php';
+    ensureAdmin($pdo, 'sectest_mfa', 'Sec#Test-12345', fs_totp_new_secret());
+    $c = adminLogin($BASE, 'sectest_mfa', 'Sec#Test-12345'); $s = 0;
+    for ($i = 0; $i < 14; $i++) { [$s] = $c->req('POST', '/admin/login.php', http_build_query(['totp_code' => '1234' . str_pad((string)$i, 2, '0', STR_PAD_LEFT)]), ['Content-Type: application/x-www-form-urlencoded'], false); }
+    ok($s === 429, "expected 429, got $s");
+});
+
+echo "\nSource hygiene\n";
+t('no request data or passwords written to logs', function () {
+    foreach (['api', 'includes', 'admin'] as $d) foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(BASEPATH_T . "/$d")) as $f) {
+        if (substr((string)$f, -4) !== '.php') continue;
+        $src = file_get_contents((string)$f);
+        ok(!preg_match('/error_log\([^;]*\$_(GET|POST|REQUEST)/', $src), "$f logs raw request data");
+        ok(!preg_match('/error_log\([^;]*passw/i', $src), "$f logs a password-like value");
+    }
+});
+t('every external script/stylesheet has an integrity hash', function () {
+    $bad = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(BASEPATH_T)) as $f) {
+        $p = (string)$f; if (substr($p, -4) !== '.php' || strpos($p, 'vendor') !== false || strpos($p, 'tests') !== false) continue;
+        preg_match_all('#<(?:script|link)\b[^>]*(?:src|href)="https://(?:cdn\.jsdelivr\.net)[^>]*>#i', file_get_contents($p), $m);
+        foreach ($m[0] as $tag) if (stripos($tag, 'integrity=') === false) $bad[] = basename($p) . ': ' . substr($tag, 0, 70);
+    }
+    ok(!$bad, 'missing integrity: ' . implode(' | ', array_slice($bad, 0, 3)));
+});
+t('order lookup pages escape user data before putting it in HTML', function () {
+    $src = file_get_contents(BASEPATH_T . '/order-success.php');
+    foreach (['o.hotel_name', 'o.contact', 'o.delivery_address'] as $f) ok(!preg_match('/\$\{\s*' . preg_quote($f, '/') . '\b/', $src), "order-success.php prints $f without escaping");
+    $app = file_get_contents(BASEPATH_T . '/assets/js/app.js');
+    ok(!preg_match('/\$\{\s*veg\.name\s*\}/', $app), 'app.js prints veg.name without escaping');
+});
+
+t('admin settings page never prints the Razorpay secret', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $old = $pdo->query("SELECT setting_value FROM admin_settings WHERE setting_key='razorpay_key_secret'")->fetchColumn();
+    $pdo->prepare("REPLACE INTO admin_settings (setting_key, setting_value) VALUES ('razorpay_key_secret','TOPSECRET_VALUE_123')")->execute();
+    try {
+        [, , , $html] = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345')->req('GET', '/admin/settings.php');
+        ok(strpos($html, 'TOPSECRET_VALUE_123') === false, 'secret is visible in the settings page HTML');
+    } finally {
+        if ($old === false) $pdo->exec("DELETE FROM admin_settings WHERE setting_key='razorpay_key_secret'");
+        else $pdo->prepare("REPLACE INTO admin_settings (setting_key, setting_value) VALUES ('razorpay_key_secret',?)")->execute([$old]);
+    }
+});
+t('service worker does not cache API answers or non-GET requests', function () {
+    $sw = file_get_contents(BASEPATH_T . '/service-worker.js');
+    ok(preg_match("#includes\('/api/'\)#", $sw) === 1 && strpos($sw, "return;") !== false, 'no API bypass found');
+    ok(!preg_match("#/api/.{0,400}cache\.put#s", $sw), 'service worker still caches /api/ responses');
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

@@ -20,7 +20,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <link rel="manifest" href="<?= htmlspecialchars(assetUrl('manifest.json', true)) ?>">
   <link rel="apple-touch-icon" href="<?= htmlspecialchars(assetUrl('assets/images/vegetables/placeholder.svg', true)) ?>">
   <title>FreshSupply — <?= htmlspecialchars($pageTitle ?? 'Order') ?></title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
   <link rel="stylesheet" href="<?= htmlspecialchars($styleCss) ?>">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/ordering.css', true)) ?>">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/components.css', true)) ?>">
@@ -46,7 +46,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <?php include __DIR__ . '/header.php'; ?>
   <?= $pageBody ?? '' ?>
   <?php include __DIR__ . '/footer.php'; ?>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/cart.js', true)) ?>"></script>
   <?php foreach (($pageScripts ?? []) as $src): ?>
     <script src="<?= htmlspecialchars(assetUrl($src, true)) ?>"></script>

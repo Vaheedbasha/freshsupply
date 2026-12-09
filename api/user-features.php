@@ -253,6 +253,17 @@ if ($method === 'POST' && $action === 'submit_review') {
     }
 
     try {
+        // The order must be yours, already confirmed/delivered, and must contain this vegetable.
+        $own = db()->prepare('SELECT items_text FROM orders WHERE order_id = ? AND hotel_id = ? AND status IN ("delivered","confirmed") LIMIT 1');
+        $own->execute([$orderId, publicOrderKey($userId)]);
+        $ownRow = $own->fetch();
+        $vn = db()->prepare('SELECT name FROM vegetables WHERE veg_id = ? LIMIT 1');
+        $vn->execute([$vegId]);
+        $vegName = (string)$vn->fetchColumn();
+        if (!$ownRow || $vegName === '' || stripos($ownRow['items_text'], $vegName) === false) {
+            echo json_encode(['success' => false, 'message' => 'You can only review items from your own delivered orders.']);
+            exit;
+        }
         // Check if already reviewed this vegetable in this order
         $stmt = db()->prepare(
             'SELECT id FROM vegetable_reviews WHERE user_id=? AND veg_id=? AND order_id=?'

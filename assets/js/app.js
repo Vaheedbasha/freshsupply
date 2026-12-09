@@ -1,3 +1,8 @@
+/** Escape text before it goes into an HTML template string. */
+function escHtml(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 /**
  * FreshSupply — app.js
  * Ordering page logic.
@@ -208,15 +213,15 @@ function mobileCard(veg) {
     <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''}"
          id="m-card-${veg.veg_id}">
       <div class="veggie-img-wrap" style="position:relative;">
-        <img src="${imgSrc}" alt="${veg.name}" loading="lazy"
+        <img src="${escHtml(imgSrc)}" alt="${escHtml(veg.name)}" loading="lazy"
              onerror="this.src='${IMG_FALLBACK}'">
         ${unavail ? '<div class="veggie-unavail-badge">Unavailable</div>' : ''}
       </div>
       <div class="veggie-info">
-        <div class="veggie-name">${veg.name}</div>
+        <div class="veggie-name">${escHtml(veg.name)}</div>
         <div class="veggie-price">
           <strong>&#8377;${parseFloat(veg.price).toLocaleString('en-IN')}</strong>
-          <span class="veggie-unit">/ ${veg.unit}</span>
+          <span class="veggie-unit">/ ${escHtml(veg.unit)}</span>
         </div>
       </div>
       <div class="qty-control">
@@ -224,22 +229,22 @@ function mobileCard(veg) {
                 id="m-minus-${veg.veg_id}"
                 onclick="${weight ? `cycleQty('${veg.veg_id}',-1,'m')` : `updateQty('${veg.veg_id}',-1,'m')`}"
                 ${qty === 0 || unavail ? 'disabled' : ''}
-                aria-label="Decrease quantity of ${veg.name}">&#8722;</button>
+                aria-label="Decrease quantity of ${escHtml(veg.name)}">&#8722;</button>
         ${weight
           ? `<input class="qty-input qty-weight-input" type="text" readonly
                    value="${weightLabel(qty)}" id="m-qty-${veg.veg_id}"
-                   aria-label="Quantity of ${veg.name}"
+                   aria-label="Quantity of ${escHtml(veg.name)}"
                    ${unavail ? 'disabled' : ''}>`
           : `<input class="qty-input" type="number" min="0" max="999"
                    value="${qty}" id="m-qty-${veg.veg_id}"
-                   aria-label="Quantity of ${veg.name}"
+                   aria-label="Quantity of ${escHtml(veg.name)}"
                    ${unavail ? 'disabled' : ''}
                    oninput="handleQtyInput('${veg.veg_id}',this.value,'m')">`
         }
         <button class="qty-btn plus"
                 onclick="${weight ? `cycleQty('${veg.veg_id}',1,'m')` : `updateQty('${veg.veg_id}',1,'m')`}"
                 ${unavail ? 'disabled' : ''}
-                aria-label="Increase quantity of ${veg.name}">+</button>
+                aria-label="Increase quantity of ${escHtml(veg.name)}">+</button>
       </div>
     </div>`;
 }
@@ -276,15 +281,15 @@ function desktopRow(veg) {
     <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''}"
          id="d-card-${veg.veg_id}">
       <div class="d-veg-img" style="position:relative;">
-        <img src="${imgSrc}" alt="${veg.name}" loading="lazy"
+        <img src="${escHtml(imgSrc)}" alt="${escHtml(veg.name)}" loading="lazy"
              onerror="this.src='${IMG_FALLBACK}'">
         ${unavail ? '<div class="d-unavail-overlay">Unavailable</div>' : ''}
       </div>
       <div class="d-veg-info">
-        <span class="d-veg-name">${veg.name}</span>
+        <span class="d-veg-name">${escHtml(veg.name)}</span>
         <span class="d-veg-price">
           &#8377;${parseFloat(veg.price).toLocaleString('en-IN')}
-          <em>/ ${veg.unit}</em>
+          <em>/ ${escHtml(veg.unit)}</em>
         </span>
       </div>
       <div class="qty-control d-qty">
@@ -292,22 +297,22 @@ function desktopRow(veg) {
                 id="d-minus-${veg.veg_id}"
                 onclick="${weight ? `cycleQty('${veg.veg_id}',-1,'d')` : `updateQty('${veg.veg_id}',-1,'d')`}"
                 ${qty === 0 || unavail ? 'disabled' : ''}
-                aria-label="Decrease quantity of ${veg.name}">&#8722;</button>
+                aria-label="Decrease quantity of ${escHtml(veg.name)}">&#8722;</button>
         ${weight
           ? `<input class="qty-input qty-weight-input" type="text" readonly
                    value="${weightLabel(qty)}" id="d-qty-${veg.veg_id}"
-                   aria-label="Quantity of ${veg.name}"
+                   aria-label="Quantity of ${escHtml(veg.name)}"
                    ${unavail ? 'disabled' : ''}>`
           : `<input class="qty-input" type="number" min="0" max="999"
                    value="${qty}" id="d-qty-${veg.veg_id}"
-                   aria-label="Quantity of ${veg.name}"
+                   aria-label="Quantity of ${escHtml(veg.name)}"
                    ${unavail ? 'disabled' : ''}
                    oninput="handleQtyInput('${veg.veg_id}',this.value,'d')">`
         }
         <button class="qty-btn plus"
                 onclick="${weight ? `cycleQty('${veg.veg_id}',1,'d')` : `updateQty('${veg.veg_id}',1,'d')`}"
                 ${unavail ? 'disabled' : ''}
-                aria-label="Increase quantity of ${veg.name}">+</button>
+                aria-label="Increase quantity of ${escHtml(veg.name)}">+</button>
       </div>
     </div>`;
 }
@@ -439,7 +444,7 @@ function updateSummaryPanel() {
              onerror="this.style.display='none'">
       </div>
       <div class="summary-item-info">
-        <span class="summary-item-name">${item.name}</span>
+        <span class="summary-item-name">${escHtml(item.name)}</span>
         <span class="summary-item-qty">${displayQty(item.qty, item.unit)}</span>
       </div>
       <span class="summary-item-price">

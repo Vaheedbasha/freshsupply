@@ -308,6 +308,7 @@ function copyOrderId(e) {
 async function showInlineTrack() {
   const resultDiv = document.getElementById('inlineTrackResult');
   resultDiv.style.display = 'block';
+  const escHtml = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   resultDiv.innerHTML = '<div style="text-align:center;padding:10px;color:#6B7280;">Loading order status...</div>';
 
   try {
@@ -333,19 +334,19 @@ async function showInlineTrack() {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <div style="background:#F9FAFB;border-radius:10px;padding:12px;">
             <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.3px;">👤 Customer</div>
-            <div style="font-size:13px;font-weight:600;color:#1F2937;margin-top:2px;">${o.hotel_name || o.hotel_id || '—'}</div>
+            <div style="font-size:13px;font-weight:600;color:#1F2937;margin-top:2px;">${escHtml(o.hotel_name || o.hotel_id) || '—'}</div>
           </div>
           <div style="background:#F9FAFB;border-radius:10px;padding:12px;">
             <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.3px;">📞 Phone</div>
-            <div style="font-size:13px;font-weight:600;color:#1F2937;margin-top:2px;">${o.contact || '—'}</div>
+            <div style="font-size:13px;font-weight:600;color:#1F2937;margin-top:2px;">${escHtml(o.contact) || '—'}</div>
           </div>
           <div style="background:#F9FAFB;border-radius:10px;padding:12px;grid-column:1/-1;">
             <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.3px;">📍 Delivery Address</div>
-            <div style="font-size:13px;font-weight:600;color:#1F2937;margin-top:2px;">${o.delivery_address || 'Not provided'}</div>
+            <div style="font-size:13px;font-weight:600;color:#1F2937;margin-top:2px;">${escHtml(o.delivery_address) || 'Not provided'}</div>
           </div>
           <div style="background:#F9FAFB;border-radius:10px;padding:12px;">
             <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.3px;">📅 Delivery</div>
-            <div style="font-size:13px;font-weight:600;color:#1F2937;margin-top:2px;">${o.delivery_date || '—'}</div>
+            <div style="font-size:13px;font-weight:600;color:#1F2937;margin-top:2px;">${escHtml(o.delivery_date) || '—'}</div>
           </div>
           <div style="background:#F9FAFB;border-radius:10px;padding:12px;">
             <div style="font-size:10px;font-weight:600;color:#9CA3AF;text-transform:uppercase;letter-spacing:0.3px;">💰 Total</div>
