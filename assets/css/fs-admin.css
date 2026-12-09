@@ -15,8 +15,8 @@
   --fs-ink: #2A2A24;
   --fs-ink-2: #55554A;
   --fs-ink-3: #6E6E62;
-  --fs-line: #DDD6C6;
-  --fs-line-strong: #C4BBA6;
+  --fs-line: #BDB49C;
+  --fs-line-strong: #8A8470;
   --fs-danger: #A5281B;
   --fs-danger-bg: #FBEAE7;
   --fs-warn-fg: #8A4A07;
@@ -76,8 +76,8 @@ body.dark-mode {
   --fs-ink: #EDE7D8;
   --fs-ink-2: #C9C1AE;
   --fs-ink-3: #A39B88;
-  --fs-line: #3A382F;
-  --fs-line-strong: #52503F;
+  --fs-line: #5C5A4A;
+  --fs-line-strong: #7C7966;
   --fs-danger: #F0877B;
   --fs-danger-bg: #3A2320;
   --fs-warn-fg: #E6B572;
@@ -326,3 +326,10 @@ body {
 @media (max-width: 1023px) {
   .sidebar-drawer, .sidebar-overlay { display: none !important; }
 }
+
+/* Chips and pills carry a border in their own text colour so they never melt into the card. */
+.badge, .status-badge, .payment-badge, .edited-badge, .order-card-badge { border: 1px solid currentColor !important; }
+.payment-badge { background: var(--fs-surface-2) !important; color: var(--fs-ink) !important; }
+.btn-cancel-order { border: 1px solid var(--fs-danger) !important; color: var(--fs-danger) !important; background: transparent !important; }
+.status-select, #orderSearch, .order-card, .stat-card { border-color: var(--fs-line-strong) !important; }
+.order-card, .stat-card, .card, .veg-card { border-color: var(--fs-line) !important; }
