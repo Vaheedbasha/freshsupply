@@ -209,3 +209,23 @@ Tests: 45 passing. Still to restyle: login and sign-up, my account and tracking,
 - Checked in the browser at 1280 and 375 widths: login, sign-up, sign-up success, wrong-password error, invalid reset link. A real sign-up through the form created an account and showed the verification notice.
 - Tests: 3 new (no emoji/dash, palette and fonts, design file loaded). 48 passed, 0 failed.
 - Not covered: the email text itself, the forgot-password success state, the logged-in redirect, Razorpay.
+
+## 10. Phase 3c: dark theme, My Account and order tracking
+
+**Why this phase started with the dark theme.** Phases 2 and 3 were only checked in light mode. In dark mode the order page showed cream cards with pale text (names almost unreadable), a cream search bar, white quantity boxes and a washed-out header, because the design file used new `--fs-*` colours and the old dark theme only changed the old variable names. This was live.
+
+**Dark theme (assets/css/fs-design.css).** A warm charcoal palette (page #1A1914, surface #23221C, ink #EDE7D8) defined in the same tokens as the light theme, so every page that uses tokens follows it. Greens are lightened so green text reads on dark; filled green buttons use dark text. Standalone pages (login, reset) now read the saved `fs_dark_mode` setting too (they ignored it before).
+
+**Status badges.** Five rainbow colours (amber, blue, purple, grey, red, with emoji icons) replaced by one muted set: saffron tint for pending, leaf tints for confirmed and processing, a deeper saffron for out for delivery, neutral for delivered, red for failed or cancelled. They are CSS tokens (`--st-*-fg/bg`) with light and dark values, so inline badges follow the theme.
+
+**My Account and tracking.** Hub tile emoji removed (rows are text and a chevron), dialog titles, toasts, rating faces and step icons de-emoji'd, profile banner gradient replaced by a flat colour, shadows removed, Poppins removed, inline colours moved to theme tokens. The plain text star is kept as the rating control.
+
+**Method.** Each page was checked in the browser at light and dark, desktop and phone width, with a script that lists every visible text element under 3.5:1 contrast and every light box on a dark page. Dark pages checked: order page, cart, login, sign-up, reset, My Account (hub, orders, profile, addresses, support, about), tracking.
+
+**Bugs my own scripted edit caused, found by opening the pages (not by the test suite) and now covered by tests:**
+- A removed check-mark escape left `'\'` and broke all of the My Account page script (test: `node --check` on the page scripts).
+- It also collapsed the space in two SQL fragments, so the hub quietly showed 0 / 0 / 0 (test: place orders as a logged-in user and read the hub counts).
+
+**Tests.** 54 passed, 0 failed (6 new: dark tokens defined, dark contrast of the token pairs, auth pages follow the saved theme, no emoji/dash/old colours on account and tracking, JavaScript parses, hub counts are real).
+
+**Not checked:** the confirm-order, cancel-order, delete-address and rating dialogs in dark mode (they only show after an action), the About/FAQ/support pages and admin in dark mode, the profile save flow, the cancel-order action, and real email.

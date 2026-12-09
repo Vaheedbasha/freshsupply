@@ -1,6 +1,6 @@
 <?php
 /**
- * FreshSupply — Track Order
+ * FreshSupply, Track Order
  * Guests can look up their order by Order ID + Phone number.
  * Shows current order status, items, and delivery details.
  */
@@ -15,13 +15,13 @@ $inputOrderId = trim($_GET['order_id'] ?? ($_POST['order_id'] ?? ''));
 $inputPhone   = trim($_GET['phone'] ?? ($_POST['phone'] ?? ''));
 
 $statusColors = [
-    'pending'           => ['bg' => '#FFFBEB', 'text' => '#F59E0B', 'icon' => '⏳'],
-    'confirmed'         => ['bg' => '#E8F5E9', 'text' => '#2E7D32', 'icon' => '✅'],
-    'processing'        => ['bg' => '#E3F2FD', 'text' => '#1565C0', 'icon' => '🔄'],
-    'out_for_delivery'  => ['bg' => '#F3E5F5', 'text' => '#7B1FA2', 'icon' => '🚚'],
-    'delivered'         => ['bg' => '#F3F4F6', 'text' => '#6B7280', 'icon' => '📦'],
-    'failed'            => ['bg' => '#FEF2F2', 'text' => '#E53935', 'icon' => '❌'],
-    'cancelled'         => ['bg' => '#FEF2F2', 'text' => '#E53935', 'icon' => '✕'],
+    'pending'           => ['bg' => 'var(--st-pending-bg)', 'text' => 'var(--st-pending-fg)', 'icon' => ''],
+    'confirmed'         => ['bg' => 'var(--st-confirmed-bg)', 'text' => 'var(--st-confirmed-fg)', 'icon' => ''],
+    'processing'        => ['bg' => 'var(--st-processing-bg)', 'text' => 'var(--st-processing-fg)', 'icon' => ''],
+    'out_for_delivery'  => ['bg' => 'var(--st-out-bg)', 'text' => 'var(--st-out-fg)', 'icon' => ''],
+    'delivered'         => ['bg' => 'var(--st-delivered-bg)', 'text' => 'var(--st-delivered-fg)', 'icon' => ''],
+    'failed'            => ['bg' => 'var(--st-failed-bg)', 'text' => 'var(--st-failed-fg)', 'icon' => ''],
+    'cancelled'         => ['bg' => 'var(--st-failed-bg)', 'text' => 'var(--st-failed-fg)', 'icon' => ''],
 ];
 
 $statusPipeline = [
@@ -52,24 +52,24 @@ ob_start();
 ?>
 <main class="page-wrapper" id="main-content" tabindex="-1">
 
-  <h2 style="font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">📍 Track Order</h2>
+  <h2 style="font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Track Order</h2>
   <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;">Enter your Order ID and Phone number to track your delivery.</p>
 
   <?php if ($error): ?>
-    <div style="background:#FEF2F2;color:#E53935;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:500;margin-bottom:16px;"><?= htmlspecialchars($error) ?></div>
+    <div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:12px 16px;border-radius:10px;font-size:13px;font-weight:500;margin-bottom:16px;"><?= htmlspecialchars($error) ?></div>
   <?php endif; ?>
 
   <!-- Search form -->
-  <form method="POST" style="background:var(--card-bg);border-radius:16px;padding:20px;box-shadow:var(--shadow-card);max-width:480px;">
+  <form method="POST" style="background:var(--card-bg);border-radius:16px;padding:20px;max-width:480px;">
     <div style="margin-bottom:14px;">
       <label style="display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:5px;">Order ID</label>
-      <input type="text" name="order_id" value="<?= htmlspecialchars($inputOrderId) ?>" placeholder="e.g. ORD-XXXXXXXX" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
+      <input type="text" name="order_id" value="<?= htmlspecialchars($inputOrderId) ?>" placeholder="e.g. ORD-XXXXXXXX" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:inherit;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
     </div>
     <div style="margin-bottom:16px;">
       <label style="display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:5px;">Phone Number</label>
-      <input type="tel" name="phone" value="<?= htmlspecialchars($inputPhone) ?>" placeholder="10-digit mobile number" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
+      <input type="tel" name="phone" value="<?= htmlspecialchars($inputPhone) ?>" placeholder="10-digit mobile number" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:inherit;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
     </div>
-    <button type="submit" style="width:100%;height:48px;background:var(--green-primary);color:#fff;border:none;border-radius:12px;font-family:'Poppins',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:0.2s;">Track Order</button>
+    <button type="submit" class="btn-green" style="width:100%;height:48px;border:none;font-size:16px;font-weight:600;cursor:pointer;">Track Order</button>
   </form>
 
   <?php if ($order): 
@@ -78,7 +78,7 @@ ob_start();
     $itemsList = json_decode($order['items'] ?? '[]', true) ?: [];
     $currentStep = $statusPipeline[$status] ?? 0;
   ?>
-  <div style="margin-top:24px;background:var(--card-bg);border-radius:16px;padding:24px;box-shadow:var(--shadow-card);max-width:600px;">
+  <div style="margin-top:24px;background:var(--card-bg);border-radius:16px;padding:24px;max-width:600px;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
       <div>
         <div style="font-size:12px;color:var(--text-muted);">Order ID</div>
@@ -104,13 +104,13 @@ ob_start();
             $isFailed = $status === 'failed' || $status === 'cancelled';
         ?>
         <div style="flex:1;text-align:center;">
-          <div style="width:32px;height:32px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;<?= $isFailed ? 'background:#FEF2F2;color:#E53935;' : ($done ? 'background:var(--green-primary);color:#fff;' : 'background:#F3F4F6;color:#9CA3AF;') ?>">
-            <?= $isFailed ? '✕' : ($done ? '✓' : ($i+1)) ?>
+          <div style="width:32px;height:32px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;<?= $isFailed ? 'background:var(--fs-danger-bg);color:var(--fs-danger);' : ($done ? 'background:var(--green-primary);color:#fff;' : 'background:var(--fs-surface-2);color:var(--fs-ink-3);') ?>">
+            <?= $isFailed ? '' : ($done ? '' : ($i+1)) ?>
           </div>
           <div style="font-size:10px;color:<?= $done && !$isFailed ? 'var(--green-primary)' : 'var(--text-muted)' ?>;font-weight:500;"><?= $step[1] ?></div>
         </div>
         <?php if ($i < count($steps) - 1): ?>
-        <div style="flex:0.5;height:2px;background:<?= ($done && !$isFailed) || ($status === 'failed' && $i < $currentStep - 1) ? 'var(--green-primary)' : '#E5E7EB' ?>;margin-bottom:18px;"></div>
+        <div style="flex:0.5;height:2px;background:<?= ($done && !$isFailed) || ($status === 'failed' && $i < $currentStep - 1) ? 'var(--green-primary)' : 'var(--fs-line)' ?>;margin-bottom:18px;"></div>
         <?php endif; ?>
         <?php endforeach; ?>
       </div>
@@ -120,7 +120,7 @@ ob_start();
     <div style="border-top:1px solid var(--border);padding-top:16px;">
       <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;">
         <span style="color:var(--text-secondary);">Customer</span>
-        <span style="font-weight:600;color:var(--text-primary);"><?= htmlspecialchars($order['hotel_name'] ?: '—') ?></span>
+        <span style="font-weight:600;color:var(--text-primary);"><?= htmlspecialchars($order['hotel_name'] ?: '-') ?></span>
       </div>
       <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;">
         <span style="color:var(--text-secondary);">Delivery Date</span>
@@ -172,7 +172,7 @@ ob_start();
     <?php endif; ?>
 
     <?php if ($order['failure_reason']): ?>
-    <div style="background:#FEF2F2;color:#E53935;padding:10px 14px;border-radius:10px;font-size:12px;margin-top:14px;">
+    <div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:10px 14px;border-radius:10px;font-size:12px;margin-top:14px;">
       <strong>Reason:</strong> <?= htmlspecialchars($order['failure_reason']) ?>
     </div>
     <?php endif; ?>
