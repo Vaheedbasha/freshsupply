@@ -229,3 +229,16 @@ Tests: 45 passing. Still to restyle: login and sign-up, my account and tracking,
 **Tests.** 54 passed, 0 failed (6 new: dark tokens defined, dark contrast of the token pairs, auth pages follow the saved theme, no emoji/dash/old colours on account and tracking, JavaScript parses, hub counts are real).
 
 **Not checked:** the confirm-order, cancel-order, delete-address and rating dialogs in dark mode (they only show after an action), the About/FAQ/support pages and admin in dark mode, the profile save flow, the cancel-order action, and real email.
+
+## 11. Phase 3d: info pages, theme icon, compact mobile
+
+**Changed.**
+- Theme toggle is now a sun/moon icon button (aria-pressed and label update; saved theme applied before first paint, so no flash).
+- About, FAQ and Customer Support rewritten in the design system. About states only facts the code backs (ordering steps, minimum order, delivery fee and free threshold, Cash on Delivery, contact). Removed unverifiable claims ("since 2024", "before 8 AM guaranteed", "no middlemen", "satisfaction guaranteed", "within 24 hours"). FAQ and support: no emoji.
+- Dark-mode gaps fixed: Terms/Refund draft notice, FAQ contact button, dim login line, floating cart bar, saved-address picker, delivery accordion header.
+- 43 hard-coded light surface backgrounds in the public stylesheets now use theme tokens, so dark mode follows by itself.
+- Phone pass (375px, measured on every public page in light and dark): no horizontal overflow, text no smaller than 12px, tap targets at least 36px, no text under 3.5:1 contrast, tighter padding and header (56px).
+
+**Tests.** 61 passed, 0 failed (new: theme icon, info pages, claims, dark draft notice, compact mobile CSS, no hard-coded surface colours).
+
+**Not checked:** dialogs that only show after an action (confirm order, cancel, delete address, rating) in dark mode, admin pages, real email.

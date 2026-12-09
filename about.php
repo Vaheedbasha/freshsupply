@@ -1,79 +1,48 @@
 <?php
 /**
- * FreshSupply — About Us
+ * FreshSupply, About Us
+ * Only states things the site itself does (prices, cutoff, fees, payment).
+ * Owner: add your own story here when you are ready, in your own words.
  */
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/store.php';
 
 $pageTitle = "About Us";
+$freeFrom  = number_format((int)getStoreSetting('free_delivery_threshold', '500'));
 ob_start();
 ?>
 <main class="page-wrapper" id="main-content" tabindex="-1">
-  <div style="max-width:720px;margin:0 auto;">
-    <div style="text-align:center;margin-bottom:32px;">
-      <div style="width:72px;height:72px;background:var(--green-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;">
-        🥬
+  <div class="info-page">
+    <header class="info-head">
+      <h1>About FreshSupply</h1>
+      <p>FreshSupply takes vegetable orders online for hotels, restaurants and households.</p>
+    </header>
+
+    <section class="info-card">
+      <h2>How ordering works</h2>
+      <p>Pick vegetables and quantities on the order page, review your cart, and place the order. You can order as a guest or with an account. Logged-in customers can see past orders and reorder.</p>
+      <p>Orders placed before <?= htmlspecialchars(getStoreSetting('same_day_cutoff_time', '11:00')) ?> AM are delivered the next day. See the <a href="faq.php">FAQ</a> for the rest.</p>
+    </section>
+
+    <section class="info-card">
+      <h2>Prices, delivery and payment</h2>
+      <ul class="info-list">
+        <li>Prices on the order page are the current prices.</li>
+        <li>Minimum order: &#8377;<?= (int)getMinOrderValue() ?>.</li>
+        <li>Delivery charge: &#8377;<?= (int)TRANSPORT_FEE ?> below &#8377;<?= $freeFrom ?>, free above.</li>
+        <li>Payment: Cash on Delivery.</li>
+      </ul>
+    </section>
+
+    <section class="info-card">
+      <h2>Contact</h2>
+      <p>Questions about an order or your account? Call or message us.</p>
+      <div class="info-actions">
+        <a class="btn-fill" href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>">Call <?= htmlspecialchars(SUPPLIER_PHONE) ?></a>
+        <a class="btn-line" href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="btn-line" href="customer-support.php">Send a message</a>
       </div>
-      <h1 style="font-size:26px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">About FreshSupply</h1>
-      <p style="font-size:14px;color:var(--text-secondary);max-width:500px;margin:0 auto;line-height:1.7;">
-        Your trusted partner for fresh, high-quality vegetable delivery since 2024.
-      </p>
-    </div>
-
-    <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);margin-bottom:20px;">
-      <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">🌿 Our Story</h2>
-      <p style="font-size:14px;color:var(--text-secondary);line-height:1.8;">
-        FreshSupply was born from a simple idea: make farm-fresh vegetables accessible to every household with just a few taps. 
-        We connect local farmers and suppliers directly to your kitchen, eliminating middlemen and ensuring you get the 
-        freshest produce at the best prices.
-      </p>
-    </div>
-
-    <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);margin-bottom:20px;">
-      <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">🎯 Our Mission</h2>
-      <p style="font-size:14px;color:var(--text-secondary);line-height:1.8;">
-        To revolutionize the way India buys vegetables — making it convenient, transparent, and reliable. 
-        We're committed to reducing food waste, supporting local farmers, and delivering freshness to your doorstep every single day.
-      </p>
-    </div>
-
-    <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);margin-bottom:20px;">
-      <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:16px;">✨ Why Choose FreshSupply?</h2>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-        <div style="background:var(--bg);border-radius:12px;padding:16px;text-align:center;">
-          <div style="font-size:24px;margin-bottom:6px;">🥦</div>
-          <div style="font-size:13px;font-weight:600;color:var(--text-primary);">Farm Fresh</div>
-          <div style="font-size:11px;color:var(--text-muted);">Direct from suppliers</div>
-        </div>
-        <div style="background:var(--bg);border-radius:12px;padding:16px;text-align:center;">
-          <div style="font-size:24px;margin-bottom:6px;">🚚</div>
-          <div style="font-size:13px;font-weight:600;color:var(--text-primary);">Timely Delivery</div>
-          <div style="font-size:11px;color:var(--text-muted);">Before 8 AM guaranteed</div>
-        </div>
-        <div style="background:var(--bg);border-radius:12px;padding:16px;text-align:center;">
-          <div style="font-size:24px;margin-bottom:6px;">💰</div>
-          <div style="font-size:13px;font-weight:600;color:var(--text-primary);">Best Prices</div>
-          <div style="font-size:11px;color:var(--text-muted);">No middlemen markup</div>
-        </div>
-        <div style="background:var(--bg);border-radius:12px;padding:16px;text-align:center;">
-          <div style="font-size:24px;margin-bottom:6px;">💚</div>
-          <div style="font-size:13px;font-weight:600;color:var(--text-primary);">Easy Returns</div>
-          <div style="font-size:11px;color:var(--text-muted);">Satisfaction guaranteed</div>
-        </div>
-      </div>
-    </div>
-
-    <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);">
-      <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">📞 Get in Touch</h2>
-      <p style="font-size:14px;color:var(--text-secondary);line-height:1.8;">
-        Have questions or feedback? We'd love to hear from you!
-      </p>
-      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
-        <a href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:var(--green-light);color:var(--green-primary);border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;">📞 <?= SUPPLIER_PHONE ?></a>
-        <a href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:#E8F5E9;color:#1A7D2E;border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;">💬 WhatsApp</a>
-        <a href="customer-support.php" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:var(--bg);color:var(--text-secondary);border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;">✉️ Feedback Form</a>
-      </div>
-    </div>
+    </section>
   </div>
 </main>
 <?php

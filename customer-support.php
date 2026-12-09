@@ -1,6 +1,6 @@
 <?php
 /**
- * FreshSupply — Customer Support
+ * FreshSupply, Customer Support
  * Call, WhatsApp, and Feedback form (sends to email + Google Sheets)
  */
 require_once __DIR__ . '/includes/bootstrap.php';
@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_feedback'])) {
                 'source' => 'customer_support',
             ]);
             
-            $msg = 'Thank you! Your feedback has been submitted successfully. We will get back to you soon.';
+            $msg = 'Thank you. Your message has been received.';
             $msgType = 'success';
         } catch (Exception $e) {
             $msg = 'Could not submit feedback. Please try again or contact us directly.';
@@ -93,79 +93,69 @@ function pushToFeedbackSheets(array $payload): void {
 ob_start();
 ?>
 <main class="page-wrapper" id="main-content" tabindex="-1">
-  <div style="max-width:720px;margin:0 auto;">
-    <div style="text-align:center;margin-bottom:32px;">
-      <div style="width:72px;height:72px;background:var(--green-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;">
-        💬
-      </div>
-      <h1 style="font-size:26px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">Customer Support</h1>
-      <p style="font-size:14px;color:var(--text-secondary);">We're here to help! Reach out anytime.</p>
-    </div>
+  <div class="info-page">
+    <header class="info-head">
+      <h1>Customer support</h1>
+      <p>Call, message us on WhatsApp, or send a note below.</p>
+    </header>
 
     <?php if ($msg): ?>
-    <div style="padding:12px 16px;border-radius:10px;font-size:13px;font-weight:500;margin-bottom:16px;<?= $msgType === 'success' ? 'background:#E8F5E9;color:#2E7D32;' : 'background:#FEF2F2;color:#E53935;' ?>">
+    <div class="info-notice <?= $msgType === 'success' ? 'is-ok' : 'is-error' ?>" role="status">
       <?= htmlspecialchars($msg) ?>
     </div>
     <?php endif; ?>
 
-    <!-- Quick Contact Options -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px;">
-      <a href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;transition:0.2s;border:1.5px solid transparent;">
-        <div style="font-size:36px;margin-bottom:8px;">📞</div>
-        <div style="font-size:14px;font-weight:700;color:var(--text-primary);">Call Us</div>
-        <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;"><?= SUPPLIER_PHONE ?></div>
+    <div class="contact-grid">
+      <a class="contact-tile" href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>">
+        <span class="contact-tile-title">Call</span>
+        <span class="contact-tile-sub"><?= htmlspecialchars(SUPPLIER_PHONE) ?></span>
       </a>
-      <a href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;transition:0.2s;border:1.5px solid transparent;">
-        <div style="font-size:36px;margin-bottom:8px;">💬</div>
-        <div style="font-size:14px;font-weight:700;color:var(--text-primary);">WhatsApp</div>
-        <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">Chat with us</div>
+      <a class="contact-tile" href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" target="_blank" rel="noopener">
+        <span class="contact-tile-title">WhatsApp</span>
+        <span class="contact-tile-sub">Chat with us</span>
       </a>
     </div>
 
-    <!-- Feedback Form -->
-    <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);">
-      <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">✉️ Send us Feedback</h2>
-      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;">We value your feedback and will respond within 24 hours.</p>
+    <section class="info-card">
+      <h2>Send a message</h2>
+      <p class="info-sub">Tell us what happened and include your Order ID if you have one.</p>
 
-      <form method="POST" action="customer-support.php">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-          <div class="form-group" style="margin-bottom:0;">
+      <form method="POST" action="customer-support.php" class="support-form">
+        <div class="form-row-2">
+          <div class="form-group">
             <label class="form-label" for="fb_name">Name *</label>
-            <input type="text" class="form-control" id="fb_name" name="fb_name" required maxlength="100" placeholder="Your full name">
+            <input type="text" class="form-control" id="fb_name" name="fb_name" required maxlength="100" autocomplete="name" placeholder="Your full name">
           </div>
-          <div class="form-group" style="margin-bottom:0;">
+          <div class="form-group">
             <label class="form-label" for="fb_email">Email *</label>
-            <input type="email" class="form-control" id="fb_email" name="fb_email" required maxlength="200" placeholder="your@email.com">
+            <input type="email" class="form-control" id="fb_email" name="fb_email" required maxlength="200" autocomplete="email" placeholder="your@email.com">
           </div>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="fb_phone">Phone (optional)</label>
-          <input type="tel" class="form-control" id="fb_phone" name="fb_phone" maxlength="15" placeholder="10-digit mobile number">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="fb_subject">Subject</label>
-          <select class="form-control" id="fb_subject" name="fb_subject" style="cursor:pointer;">
-            <option value="">Select a topic</option>
-            <option value="Order Issue">📦 Order Issue</option>
-            <option value="Delivery Problem">🚚 Delivery Problem</option>
-            <option value="Quality Concern">🥦 Quality Concern</option>
-            <option value="Account Issue">👤 Account Issue</option>
-            <option value="Suggestion">💡 Suggestion</option>
-            <option value="General Inquiry">❓ General Inquiry</option>
-          </select>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="fb_phone">Phone (optional)</label>
+            <input type="tel" class="form-control" id="fb_phone" name="fb_phone" maxlength="15" autocomplete="tel" inputmode="numeric" placeholder="10-digit mobile number">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fb_subject">Topic</label>
+            <select class="form-control" id="fb_subject" name="fb_subject">
+              <option value="">Select a topic</option>
+              <option value="Order Issue">Order issue</option>
+              <option value="Delivery Problem">Delivery problem</option>
+              <option value="Quality Concern">Quality concern</option>
+              <option value="Account Issue">Account issue</option>
+              <option value="Suggestion">Suggestion</option>
+              <option value="General Inquiry">General question</option>
+            </select>
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label" for="fb_message">Message *</label>
-          <textarea class="form-control" id="fb_message" name="fb_message" required style="height:120px;" placeholder="Describe your issue or feedback in detail..."></textarea>
+          <textarea class="form-control" id="fb_message" name="fb_message" required rows="4" placeholder="What can we help with?"></textarea>
         </div>
-        <button type="submit" name="submit_feedback" class="submit-btn" style="height:48px;font-size:14px;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>
-          </svg>
-          Send Feedback
-        </button>
+        <button type="submit" name="submit_feedback" class="btn-fill btn-block">Send message</button>
       </form>
-    </div>
+    </section>
   </div>
 </main>
 
