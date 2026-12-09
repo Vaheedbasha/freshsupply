@@ -8,7 +8,8 @@ an admin panel, and email notifications.
 1. Copy `includes/config.example.php` to `includes/config.php` and fill in your own
    database, SMTP and admin settings. **Never commit `config.php`.**
 2. Import your database schema (not included in this repo).
-3. Run `composer install` to fetch PHPMailer into `vendor/`.
+3. PHPMailer 6.9.3 is bundled in `vendor/phpmailer` and loaded by `includes/autoload.php`,
+   so no Composer step is needed.
 4. For SMTP, use an app password or a transactional email service (for example a
    Hostinger mailbox, Brevo or Resend). Do not reuse a personal account password.
 5. Create a Google Apps Script web app from `docs/apps-script.gs` and set
