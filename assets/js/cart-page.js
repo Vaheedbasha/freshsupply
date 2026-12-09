@@ -897,15 +897,13 @@ async function confirmSubmitOrder() {
   try {
     if (isRazorpay) {
       // ── Razorpay flow: create order first, then pay, then place order ──
-      const totalPaise = Math.round(obj.total * 100); // Convert to paise
 
       // Step 1: Create Razorpay order
       const createRes = await fetch(fsUrl('api/razorpay.php?action=create_order'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: totalPaise,
-          receipt: 'order_' + Date.now(),
+          items: obj.payload.items.map(function(i) { return { id: i.id, qty: i.qty }; }),
         }),
       });
       const createData = await createRes.json();
@@ -958,6 +956,7 @@ async function confirmSubmitOrder() {
       // Step 4: Place the order with payment reference
       obj.payload.payment_id = paymentResult.razorpay_payment_id;
       obj.payload.razorpay_order_id = paymentResult.razorpay_order_id;
+      obj.payload.razorpay_signature = paymentResult.razorpay_signature;
     }
 
     // ── Place order ──────────────────────────────────────────

@@ -3,7 +3,7 @@
  * FreshSupply — api/public-auth.php
  */
 header('Content-Type: application/json');
-require_once dirname(__DIR__) . '/includes/config.php';
+require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/mailer.php';
@@ -11,13 +11,29 @@ require_once BASEPATH . '/includes/mailer.php';
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
 
+// ── Rate limits: slow down guessing, email bombing and fake sign-ups ──
+if ($method === 'POST') {
+    $ip    = fs_client_ip();
+    $email = strtolower(trim((string)($_POST['email'] ?? '')));
+    $limited = false;
+    if ($action === 'public_login') {
+        $limited = !fs_rate_limit('login_ip', $ip, 20, 900) || !fs_rate_limit('login_acct', $ip . '|' . $email, 8, 900);
+    } elseif ($action === 'register') {
+        $limited = !fs_rate_limit('register', $ip, 6, 3600);
+    } elseif ($action === 'forgot_password' || $action === 'resend_verify') {
+        $limited = !fs_rate_limit('mail_ip', $ip, 8, 3600) || !fs_rate_limit('mail_acct', $email, 4, 3600);
+    } elseif ($action === 'reset_password') {
+        $limited = !fs_rate_limit('reset', $ip, 10, 3600);
+    }
+    if ($limited) {
+        fs_too_many(900);
+    }
+}
+
 // ── Site URL — built from config, never from appBaseUrl() ──────
 // appBaseUrl() returns the web path prefix (e.g. '' or '/subdir')
 // We build the full URL once here so every redirect is correct
-$scheme  = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-$host    = $_SERVER['HTTP_HOST'] ?? 'lavenderblush-barracuda-324357.hostingersite.com';
-$base    = appBaseUrl(); // returns '' on Hostinger root install
-$siteUrl = $scheme . '://' . $host . $base; // e.g. https://lavenderblush-barracuda-324357.hostingersite.com
+$siteUrl = fs_site_url(); // from APP_URL; never built from the Host header
 
 // ── REGISTER ──────────────────────────────────────────────────
 if ($action === 'register' && $method === 'POST') {
@@ -33,8 +49,8 @@ if ($action === 'register' && $method === 'POST') {
         exit(json_encode(['success' => false, 'message' => 'Invalid email address.']));
     if (strlen($phone) < 10)
         exit(json_encode(['success' => false, 'message' => 'Enter a valid 10-digit phone number.']));
-    if (strlen($password) < 6)
-        exit(json_encode(['success' => false, 'message' => 'Password must be at least 6 characters.']));
+    if (strlen($password) < 8)
+        exit(json_encode(['success' => false, 'message' => 'Password must be at least 8 characters.']));
     if ($password !== $confirm)
         exit(json_encode(['success' => false, 'message' => 'Passwords do not match.']));
 
@@ -53,7 +69,7 @@ if ($action === 'register' && $method === 'POST') {
         db()->prepare(
             'INSERT INTO public_users (name,email,phone,password,email_verified,verify_token,token_expires)
              VALUES (?,?,?,?,0,?,?)'
-        )->execute([$name, $email, $phone, $hash, $token, $expires]);
+        )->execute([$name, $email, $phone, $hash, hash('sha256', $token), $expires]);
 
         // Build verify URL
         $verifyUrl = $siteUrl . '/api/public-auth.php?action=verify&token=' . urlencode($token);
@@ -78,7 +94,7 @@ if ($action === 'register' && $method === 'POST') {
             date('Y-m-d H:i:s')
             . " | TO: {$email}"
             . " | SMTP: " . ($result['success'] ? 'YES' : 'NO')
-            . " | VERIFY_URL: {$verifyUrl}"
+            . (defined('MAIL_LOG_LINKS') && MAIL_LOG_LINKS ? " | VERIFY_URL: {$verifyUrl}" : '')
             . "\n",
             FILE_APPEND
         );
@@ -91,7 +107,7 @@ if ($action === 'register' && $method === 'POST') {
     } catch (Exception $e) {
         file_put_contents(BASEPATH . '/mail-log.txt',
             date('Y-m-d H:i:s') . " | EXCEPTION: " . $e->getMessage() . "\n", FILE_APPEND);
-        echo json_encode(['success' => false, 'message' => 'Registration failed: ' . $e->getMessage()]);
+        echo json_encode(['success' => false, 'message' => 'Registration failed. Please try again.']);
     }
     exit;
 }
@@ -114,7 +130,7 @@ if ($action === 'verify' && $method === 'GET') {
             'SELECT * FROM public_users
              WHERE verify_token = ? AND token_expires > ? AND email_verified = 0 LIMIT 1'
         );
-        $stmt->execute([$token, $now]);
+        $stmt->execute([hash('sha256', $token), $now]);
         $user = $stmt->fetch();
 
         if (!$user) {
@@ -190,7 +206,7 @@ if ($action === 'resend_verify' && $method === 'POST') {
         $token   = bin2hex(random_bytes(32));
         $expires = (new DateTime('+24 hours', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d H:i:s');
         db()->prepare('UPDATE public_users SET verify_token=?,token_expires=? WHERE id=?')
-            ->execute([$token, $expires, $user['id']]);
+            ->execute([hash('sha256', $token), $expires, $user['id']]);
 
         $verifyUrl = $siteUrl . '/api/public-auth.php?action=verify&token=' . urlencode($token);
 
@@ -228,7 +244,7 @@ if ($action === 'forgot_password' && $method === 'POST') {
             $token   = bin2hex(random_bytes(32));
             $expires = (new DateTime('+1 hour', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d H:i:s');
             db()->prepare('UPDATE public_users SET reset_token=?, reset_token_expires=? WHERE id=?')
-                ->execute([$token, $expires, $user['id']]);
+                ->execute([hash('sha256', $token), $expires, $user['id']]);
 
             $resetUrl  = $siteUrl . '/reset-password.php?token=' . urlencode($token) . '&email=' . urlencode($email);
 
@@ -251,7 +267,7 @@ if ($action === 'forgot_password' && $method === 'POST') {
                 date('Y-m-d H:i:s')
                 . " | FORGOT_PW TO: {$email}"
                 . " | SMTP: " . ($result['success'] ? 'YES' : 'NO')
-                . " | RESET_URL: {$resetUrl}"
+                . (defined('MAIL_LOG_LINKS') && MAIL_LOG_LINKS ? " | RESET_URL: {$resetUrl}" : '')
                 . "\n",
                 FILE_APPEND
             );
@@ -282,8 +298,8 @@ if ($action === 'reset_password' && $method === 'POST') {
 
     if (!$token || !$email || !$password || !$confirm)
         exit(json_encode(['success' => false, 'message' => 'All fields are required.']));
-    if (strlen($password) < 6)
-        exit(json_encode(['success' => false, 'message' => 'Password must be at least 6 characters.']));
+    if (strlen($password) < 8)
+        exit(json_encode(['success' => false, 'message' => 'Password must be at least 8 characters.']));
     if ($password !== $confirm)
         exit(json_encode(['success' => false, 'message' => 'Passwords do not match.']));
 
@@ -293,7 +309,7 @@ if ($action === 'reset_password' && $method === 'POST') {
             'SELECT id FROM public_users
              WHERE email=? AND reset_token=? AND reset_token_expires > ? AND is_active=1 LIMIT 1'
         );
-        $stmt->execute([$email, $token, $now]);
+        $stmt->execute([$email, hash('sha256', $token), $now]);
         $user = $stmt->fetch();
 
         if (!$user) {

@@ -11,7 +11,7 @@
  * POST ?action=upload_image   — admin only (file upload)
  */
 header('Content-Type: application/json');
-require_once dirname(__DIR__) . '/includes/config.php';
+require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 
