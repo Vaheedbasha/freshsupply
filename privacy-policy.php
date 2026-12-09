@@ -2,7 +2,7 @@
 /**
  * FreshSupply — Privacy Policy
  */
-require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/store.php';
 
 $pageTitle = "Privacy Policy";

@@ -2,7 +2,7 @@
 /**
  * FreshSupply — auth.php
  */
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/bootstrap.php';
 
 // ── PUBLIC USER ───────────────────────────────────────────────
 function isPublicLoggedIn(): bool {
@@ -168,7 +168,12 @@ function requireAdminLogin(string $minimumRole = 'order_manager'): void {
  * Used only for backward compatibility while migrating to admins table.
  */
 function loginAdminLegacy(string $password): bool {
-    if ($password === ADMIN_PASSWORD) {
+    // Off by default: a password that lives in config.php is a weak spot. To keep it for a
+    // while, add define('ALLOW_LEGACY_ADMIN', true); to includes/config.php.
+    if (!defined('ALLOW_LEGACY_ADMIN') || ALLOW_LEGACY_ADMIN !== true) {
+        return false;
+    }
+    if (hash_equals((string)ADMIN_PASSWORD, $password)) {
         session_regenerate_id(true);
         $_SESSION['admin_auth']     = true;
         $_SESSION['admin_id']       = 0;

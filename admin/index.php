@@ -4,7 +4,7 @@
  * Role-based access: order_manager (orders only) vs full_admin (everything)
  * Features: stat cards, charts, quick actions, recent orders, auto-refresh
  */
-require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 

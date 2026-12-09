@@ -3,7 +3,7 @@
  * FreshSupply — Admin Settings (MD3 Redesign)
  * Full control for full_admin: delivery fees, payment toggles, cutoff times, store hours.
  */
-require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 

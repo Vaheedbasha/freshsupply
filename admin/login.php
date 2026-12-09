@@ -4,7 +4,7 @@
  * Authenticates against the `admins` table with password_hash().
  * Falls back to legacy ADMIN_PASSWORD for migration.
  */
-require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 
@@ -20,6 +20,10 @@ $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
+
+    if (!fs_rate_limit('admin_login', fs_client_ip(), 10, 900)) {
+        fs_too_many(900);
+    }
 
     if ($username && $password) {
         if (loginAdmin($username, $password)) {
@@ -231,11 +235,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           Sign In
         </button>
       </form>
-
-      <div class="login-hint">
-        Default: <strong>admin</strong> / <strong>admin@freshsupply2024</strong>
-      </div>
-    </div>
+</div>
     <div class="login-footer">
       <a href="../index.php">← Back to Store</a>
     </div>

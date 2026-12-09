@@ -3,7 +3,7 @@
  * FreshSupply — Customer Support
  * Call, WhatsApp, and Feedback form (sends to email + Google Sheets)
  */
-require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/store.php';
@@ -110,12 +110,12 @@ ob_start();
 
     <!-- Quick Contact Options -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px;">
-      <a href="tel:<?= SUPPLIER_PHONE ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;transition:0.2s;border:1.5px solid transparent;">
+      <a href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;transition:0.2s;border:1.5px solid transparent;">
         <div style="font-size:36px;margin-bottom:8px;">📞</div>
         <div style="font-size:14px;font-weight:700;color:var(--text-primary);">Call Us</div>
         <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;"><?= SUPPLIER_PHONE ?></div>
       </a>
-      <a href="https://wa.me/<?= SUPPLIER_WHATSAPP ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;transition:0.2s;border:1.5px solid transparent;">
+      <a href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;transition:0.2s;border:1.5px solid transparent;">
         <div style="font-size:36px;margin-bottom:8px;">💬</div>
         <div style="font-size:14px;font-weight:700;color:var(--text-primary);">WhatsApp</div>
         <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">Chat with us</div>
