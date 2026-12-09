@@ -20,7 +20,7 @@ define('ADMIN_PASSWORD', 'CHANGE_ME'); // Legacy fallback — migrate to admins 
 // Supplier contact — loaded from admin_settings DB with fallback
 define('SUPPLIER_PHONE_DEFAULT', 'CHANGE_ME');
 define('SUPPLIER_WHATSAPP_DEFAULT', 'CHANGE_ME');
-define('GOOGLE_SCRIPT_URL', 'CHANGE_ME');
+define('GOOGLE_SCRIPT_URL', 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL');
 define('APP_NAME',          'FreshSupply');
 
 // ── SMTP / Email (Gmail SMTP) ──────────────────────────────────

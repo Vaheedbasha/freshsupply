@@ -12,7 +12,7 @@ an admin panel, and email notifications.
 4. For SMTP, use an app password or a transactional email service (for example a
    Hostinger mailbox, Brevo or Resend). Do not reuse a personal account password.
 5. Create a Google Apps Script web app from `docs/apps-script.gs` and set
-   `GOOGLE_SCRIPT_URL` in `api/submit.php`.
+   `GOOGLE_SCRIPT_URL` in `includes/config.php`.
 
 ## Notes
 
