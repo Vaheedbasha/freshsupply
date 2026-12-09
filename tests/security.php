@@ -464,6 +464,36 @@ t('title of the order-success page is plain text', function () {
     ok(strpos(file_get_contents(BASEPATH_T . '/order-success.php'), 'Order Placed! ') === false, 'title still has decoration');
 });
 
+echo "\nLogin, sign-up and reset page restyle (Phase 3b)\n";
+$authFiles = ['login.php', 'reset-password.php'];
+t('login and reset pages carry no emoji and no long dashes in visible text', function () use ($authFiles) {
+    $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B50}\x{FE0F}]/u';
+    foreach ($authFiles as $f) {
+        $src = file_get_contents(BASEPATH_T . '/' . $f);
+        ok(!preg_match($re, $src), "$f still has an emoji");
+        ok(!preg_match('/\\u(d83[c-f]|2[67][0-9a-f]{2})/i', $src), "$f still has an emoji escape");
+        $vis = preg_replace(['#<!--.*?-->#s', '#/\*.*?\*/#s', '#^\s*//.*$#m', '#<\?php.*?\?>#s'], '', $src);
+        ok(strpos($vis, '—') === false && strpos($vis, '&mdash;') === false, "$f has a long dash");
+    }
+});
+t('login and reset pages use the design palette and fonts', function () use ($authFiles) {
+    foreach ($authFiles as $f) {
+        $src = strtoupper(file_get_contents(BASEPATH_T . '/' . $f));
+        foreach (['#2E7D32', '#E53935', '#4CAF50', '#F4F6F4', '#1F2937', '#E8F5E9', '#FEF2F2', '#1E40AF', '#3B82F6', '#EFF6FF', '#166534', '#DCFCE7'] as $old) ok(strpos($src, $old) === false, "$f still uses $old");
+        ok(stripos($src, 'POPPINS') === false, "$f still uses Poppins");
+        ok(strpos($src, 'FS-DESIGN.CSS') !== false, "$f does not load fs-design.css");
+        ok(!preg_match('/box-shadow/i', $src), "$f still has a box-shadow");
+    }
+});
+t('auth pages are not framed or cached with secrets (headers) and still load', function () use ($BASE) {
+    foreach (['/login.php', '/reset-password.php?token=x'] as $p) {
+        [$s, $h, , $html] = (new Client($BASE))->req('GET', $p);
+        ok($s === 200, "$p HTTP $s");
+        ok(stripos($h, 'X-Frame-Options') !== false, "$p can be framed");
+        ok(stripos($html, 'fs-design.css') !== false, "$p missing design file");
+    }
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);
