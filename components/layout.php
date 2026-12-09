@@ -39,6 +39,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
   </script>
 </head>
 <body>
+<script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>
   <!-- Skip to main content link for keyboard users -->
   <a href="#main-content" class="skip-to-content" id="skipLink">
     Skip to main content
@@ -102,20 +103,25 @@ $styleCss = assetUrl('assets/css/style.css', true);
     if (btn) btn.style.display = 'none';
   };
   
-  // ── Dark Mode Toggle ─────────────────────────────────────────
+  // ── Theme toggle (icon button; the icon swap is CSS, this only keeps state) ──
+  function syncThemeButton() {
+    const isDark = document.body.classList.contains('dark-mode');
+    const btn = document.getElementById('themeToggle');
+    if (btn) {
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isDark ? '#1F3A27' : '#2F5D3A');
+  }
   function toggleDarkMode() {
     document.body.classList.toggle('dark-mode');
-    const isDark = document.body.classList.contains('dark-mode');
-    localStorage.setItem('fs_dark_mode', isDark ? '1' : '0');
-    const icon = document.getElementById('darkModeIcon');
-    if (icon) icon.textContent = isDark ? 'Light' : 'Dark';
+    try { localStorage.setItem('fs_dark_mode', document.body.classList.contains('dark-mode') ? '1' : '0'); } catch (e) {}
+    syncThemeButton();
   }
   (function() {
-    if (localStorage.getItem('fs_dark_mode') === '1') {
-      document.body.classList.add('dark-mode');
-      const icon = document.getElementById('darkModeIcon');
-      if (icon) icon.textContent = 'Light';
-    }
+    try { if (localStorage.getItem('fs_dark_mode') === '1') document.body.classList.add('dark-mode'); } catch (e) {}
+    syncThemeButton();
   })();
   </script>
 </body>

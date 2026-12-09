@@ -259,7 +259,7 @@ img {
 }
 
 .header-call-btn {
-  background: #E7EEE1;
+  background: var(--fs-leaf-tint);
   color: var(--green-primary);
 }
 .header-call-btn:hover { background: var(--green-primary); color: #fff; }
@@ -268,7 +268,7 @@ img {
 
 /* Mobile WhatsApp icon button */
 .header-wa-btn {
-  background: #E7EEE1;
+  background: var(--fs-leaf-tint);
   color: #25D366;
 }
 .header-wa-btn svg { fill: #25D366; }
@@ -283,7 +283,7 @@ img {
   gap: 8px;
   height: 38px;
   padding: 0 14px;
-  background: #E7EEE1;
+  background: var(--fs-leaf-tint);
   color: #2F5D3A;
   border-radius: 10px;
   font-size: 13px;
@@ -519,7 +519,7 @@ img {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: #EFE9DB;
+  background: var(--fs-surface-2);
   border: none;
   font-size: 18px;
   font-weight: 600;
@@ -822,7 +822,7 @@ img {
   color: var(--text-muted);
   border-color: var(--border);
 }
-.cqty-del-always:hover { color: #A5281B; border-color: #A5281B; background: #FBEAE7; }
+.cqty-del-always:hover { color: #A5281B; border-color: #A5281B; background: var(--fs-danger-bg); }
 .cqty-del-always svg   { stroke: currentColor; }
 
 /* Minus button — normal state */
@@ -835,7 +835,7 @@ img {
 .cqty-del {
   color: #A5281B;
   border-color: #EBC4BE;
-  background: #FBEAE7;
+  background: var(--fs-danger-bg);
 }
 .cqty-del:hover { background: #A5281B; color: #fff; border-color: #A5281B; }
 .cqty-del svg   { stroke: currentColor; }
@@ -879,7 +879,7 @@ img {
   cursor: pointer; padding: 5px; border-radius: 6px;
   transition: var(--transition); display: flex; align-items: center;
 }
-.cart-remove-btn:hover { color: #A5281B; background: #FBEAE7; }
+.cart-remove-btn:hover { color: #A5281B; background: var(--fs-danger-bg); }
 
 /* Bill Summary */
 .bill-row {
@@ -1454,7 +1454,7 @@ div#veggieListDesktop {
 
 .d-veg-row:hover {
   box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  background: #FFFDF8;
+  background: var(--fs-surface);
 }
 
 .d-veg-row.in-cart {
@@ -1585,7 +1585,7 @@ div#veggieListDesktop {
   padding: 8px 0;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
-  background: #FAF6EC;
+  background: var(--fs-surface);
 }
 .summary-items::-webkit-scrollbar { width: 3px; }
 .summary-items::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
@@ -2366,13 +2366,13 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 }
 .profile-msg-success {
   display: block;
-  background: #E7EEE1;
+  background: var(--fs-leaf-tint);
   color: #2F5D3A;
   border: 1px solid #C9D9C0;
 }
 .profile-msg-error {
   display: block;
-  background: #FBEAE7;
+  background: var(--fs-danger-bg);
   color: #A5281B;
   border: 1px solid #EBC4BE;
 }
@@ -2453,7 +2453,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 .inline-addr-form .btn-save:hover { background: var(--green-mid); }
 
 /* Delete confirmation dialog */
-#deleteAddrDialog .fs-dialog-icon { background: #FBEAE7; }
+#deleteAddrDialog .fs-dialog-icon { background: var(--fs-danger-bg); }
 
 /* Inline address form grid */
 .inline-addr-grid {
@@ -2707,7 +2707,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #FBEAE7;
+  background: var(--fs-danger-bg);
   color: #A5281B;
   display: flex;
   align-items: center;
@@ -2835,7 +2835,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: #EFE9DB;
+  background: var(--fs-surface-2);
   color: var(--text-secondary);
   display: flex;
   align-items: center;
@@ -2844,7 +2844,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   transition: var(--transition);
   flex-shrink: 0;
 }
-.header-logout-btn:hover { background: #FBEAE7; color: #A5281B; }
+.header-logout-btn:hover { background: var(--fs-danger-bg); color: #A5281B; }
 .header-logout-btn:hover svg { stroke: #A5281B; }
 
 .header-login-btn {
@@ -3136,7 +3136,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 }
 
 .edit-close-btn {
-  background: #EFE9DB;
+  background: var(--fs-surface-2);
   border: none;
   border-radius: 8px;
   width: 32px;
@@ -3149,7 +3149,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   transition: var(--transition);
   flex-shrink: 0;
 }
-.edit-close-btn:hover { background: #FBEAE7; color: #A5281B; }
+.edit-close-btn:hover { background: var(--fs-danger-bg); color: #A5281B; }
 
 .edit-dialog-body {
   flex: 1;
@@ -3395,7 +3395,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   gap: 6px;
   height: 38px;
   padding: 0 14px;
-  background: #FBEAE7;
+  background: var(--fs-danger-bg);
   color: #A5281B;
   border: 1.5px solid #EBC4BE;
   border-radius: 10px;
@@ -3417,7 +3417,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 /* Cancelled order card — muted appearance */
 .dash-order-cancelled {
   opacity: 0.62;
-  background: #FAF6EC;
+  background: var(--fs-surface);
 }
 .dash-order-cancelled .dash-order-id {
   text-decoration: line-through;

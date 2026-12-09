@@ -224,9 +224,9 @@ ob_start();
             
             <div style="flex:1;">
               <div class="hotel-verified-name" style="font-size:14px;"><?= htmlspecialchars($publicUser['name']) ?></div>
-              <div class="hotel-verified-id" style="font-size:11px;color:var(--text-muted);"><?= htmlspecialchars($publicUser['email']) ?></div>
+              <div class="hotel-verified-id" style="font-size:12px;color:var(--text-muted);"><?= htmlspecialchars($publicUser['email']) ?></div>
             </div>
-            <span style="font-size:11px;background:#E7EEE1;color:#2F5D3A;padding:3px 10px;border-radius:20px;font-weight:600;">Verified</span>
+            <span style="font-size:12px;background:var(--fs-leaf-tint);color:var(--fs-leaf);padding:3px 10px;border-radius:20px;font-weight:600;">Verified</span>
           </div>
           <input type="hidden" id="sessionVerified" value="1">
           <input type="hidden" id="customerType"    value="public">
@@ -423,14 +423,14 @@ ob_start();
               <input type="radio" name="deliveryType" value="same_day" id="dtypeSame"
                      style="display:none;" disabled>
               <div style="font-weight:600;font-size:14px;">Same Day</div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="dtypeSameLabelText">Order before cutoff</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="dtypeSameLabelText">Order before cutoff</div>
             </label>
             <label class="delivery-type-option" id="dtypeNextLabel"
                    style="flex:1;padding:12px;border:1.5px solid var(--green-primary);border-radius:10px;cursor:pointer;text-align:center;transition:0.2s;background:var(--green-light);">
               <input type="radio" name="deliveryType" value="next_day" id="dtypeNext" checked
                      style="display:none;">
               <div style="font-weight:600;font-size:14px;color:var(--green-primary);">Next Day</div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Tomorrow delivery</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Tomorrow delivery</div>
             </label>
           </div>
         </div>
@@ -472,14 +472,14 @@ ob_start();
               <input type="radio" name="paymentMethod" value="cod" id="payCOD" checked
                      style="display:none;">
               <div style="font-weight:600;font-size:14px;color:var(--green-primary);">Cash on Delivery</div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Pay when delivered</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Pay when delivered</div>
             </label>
             <label class="payment-option" id="payRazorpayLabel"
                    style="flex:1;padding:12px;border:1.5px solid var(--border-input);border-radius:10px;cursor:pointer;text-align:center;transition:0.2s;opacity:0.5;">
               <input type="radio" name="paymentMethod" value="razorpay" id="payRazorpay"
                      style="display:none;" disabled>
               <div style="font-weight:600;font-size:14px;">Razorpay</div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="razorpayStatusText">Pay online</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="razorpayStatusText">Pay online</div>
             </label>
           </div>
           <div id="razorpayNotice" style="display:none;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:12px;color:#166534;">
