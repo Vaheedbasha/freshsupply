@@ -8,16 +8,9 @@ header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST');
 
-// Google Apps Script Web App URL
-// ─────────────────────────────────────────────────────────────────────────────
-// REPLACE the value below with your deployed Google Apps Script Web App URL.
-// Steps:
-//   1. Open Google Sheets → Extensions → Apps Script
-//   2. Paste the code from docs/apps-script.gs
-//   3. Deploy → New deployment → Web app → Execute as: Me → Access: Anyone
-//   4. Copy the deployment URL and paste it here
-// ─────────────────────────────────────────────────────────────────────────────
-define('GOOGLE_SCRIPT_URL', 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL');
+// GOOGLE_SCRIPT_URL (your deployed Apps Script web app URL, see docs/apps-script.gs)
+// is defined in includes/config.php so it never has to be committed.
+require_once __DIR__ . '/../includes/config.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   http_response_code(405);
