@@ -437,6 +437,33 @@ t('no emoji in the ordering page markup or its script', function () {
     }
 });
 
+echo "\nCart and checkout restyle (Phase 3)\n";
+$cartFiles = ['cart.php', 'assets/js/cart-page.js', 'order-success.php'];
+t('cart, checkout and order-success carry no emoji', function () use ($cartFiles) {
+    $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B50}\x{FE0F}]/u';
+    foreach ($cartFiles as $f) {
+        $n = 0; foreach (explode("\n", file_get_contents(BASEPATH_T . '/' . $f)) as $l) if (preg_match($re, $l) || preg_match('/\\\\u(d83[c-f]|2[67][0-9a-f]{2}|fe0f)/i', $l)) $n++; // also catches \uXXXX escapes
+        ok($n === 0, "$f still has $n line(s) with an emoji");
+    }
+});
+t('cart, checkout and order-success use the design palette, not the old greens and reds', function () use ($cartFiles) {
+    foreach ($cartFiles as $f) {
+        $src = strtoupper(file_get_contents(BASEPATH_T . '/' . $f));
+        foreach (['#2E7D32', '#E53935', '#4CAF50', '#F4F6F4', '#1F2937', '#E8F5E9', '#FEF2F2'] as $old) ok(strpos($src, $old) === false, "$f still uses $old");
+    }
+});
+t('no inline shadows and no long dashes in checkout copy', function () use ($cartFiles) {
+    foreach ($cartFiles as $f) {
+        $src = file_get_contents(BASEPATH_T . '/' . $f);
+        ok(!preg_match('/style="[^"]*box-shadow/i', $src), "$f has an inline box-shadow");
+        $vis = preg_replace(['#<!--.*?-->#s', '#/\*.*?\*/#s', '#^\s*(//|\*).*$#m', '#<\?php.*?\?>#s'], '', $src);
+        ok(strpos($vis, '—') === false && strpos($vis, '&mdash;') === false, "$f has a long dash in visible copy");
+    }
+});
+t('title of the order-success page is plain text', function () {
+    ok(strpos(file_get_contents(BASEPATH_T . '/order-success.php'), 'Order Placed! ') === false, 'title still has decoration');
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

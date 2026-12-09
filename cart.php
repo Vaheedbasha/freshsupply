@@ -39,9 +39,9 @@ ob_start();
 <!-- ── Submit Confirmation Dialog ── -->
 <div class="fs-dialog-backdrop" id="submitConfirmBackdrop" onclick="closeSubmitConfirm()"></div>
 <div class="fs-dialog" id="submitConfirmDialog">
-  <div class="fs-dialog-icon" style="background:#E8F5E9;">
+  <div class="fs-dialog-icon" style="background:#E7EEE1;">
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
-         stroke="#2E7D32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+         stroke="#2F5D3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
       <polyline points="22 4 12 14.01 9 11.01"/>
     </svg>
@@ -49,28 +49,28 @@ ob_start();
   <h3 class="fs-dialog-title">Place this order?</h3>
   <p class="fs-dialog-msg" id="submitConfirmMsg">Review your order before submitting. This action cannot be undone.</p>
   <div class="fs-dialog-summary" id="submitConfirmSummary"
-       style="background:#F9FAFB;border-radius:12px;padding:14px;margin:0 0 16px;font-size:13px;">
+       style="background:#F7F2E8;border-radius:12px;padding:14px;margin:0 0 16px;font-size:13px;">
     <div style="display:flex;justify-content:space-between;padding:4px 0;">
-      <span style="color:#6B7280;">Items</span>
+      <span style="color:#55554A;">Items</span>
       <span style="font-weight:600;" id="confirmItemCount">0</span>
     </div>
     <div style="display:flex;justify-content:space-between;padding:4px 0;">
-      <span style="color:#6B7280;">Delivery</span>
-      <span style="font-weight:600;" id="confirmDeliveryDate">—</span>
+      <span style="color:#55554A;">Delivery</span>
+      <span style="font-weight:600;" id="confirmDeliveryDate">-</span>
     </div>
-    <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #E5E7EB;padding-top:8px;margin-top:4px;">
-      <span style="color:#6B7280;">Payment</span>
+    <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #DDD6C6;padding-top:8px;margin-top:4px;">
+      <span style="color:#55554A;">Payment</span>
       <span style="font-weight:600;">Cash on Delivery</span>
     </div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid #E5E7EB;margin-top:4px;">
-      <span style="font-weight:700;color:#1F2937;">Total Payable</span>
-      <span style="font-weight:700;color:#2E7D32;font-size:16px;" id="confirmTotal">₹0</span>
+    <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid #DDD6C6;margin-top:4px;">
+      <span style="font-weight:700;color:#2A2A24;">Total Payable</span>
+      <span style="font-weight:700;color:#2F5D3A;font-size:16px;" id="confirmTotal">₹0</span>
     </div>
   </div>
   <div class="fs-dialog-actions">
     <button class="fs-dialog-btn fs-dialog-cancel" onclick="closeSubmitConfirm()">Review Again</button>
     <button class="fs-dialog-btn fs-dialog-confirm" onclick="confirmSubmitOrder()"
-            style="background:#2E7D32;">
+            style="background:#2F5D3A;">
       <span id="confirmSubmitText">Confirm &amp; Place Order</span>
       <div class="spinner" id="confirmSubmitSpinner" style="width:16px;height:16px;border-width:2px;display:none;"></div>
     </button>
@@ -80,9 +80,9 @@ ob_start();
 <!-- ── Min Order Dialog ── -->
 <div class="fs-dialog-backdrop" id="minOrderBackdrop" onclick="closeMinOrderDialog()"></div>
 <div class="fs-dialog" id="minOrderDialog">
-  <div class="fs-dialog-icon" style="background:#FEF2F2;">
+  <div class="fs-dialog-icon" style="background:#FBEAE7;">
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
-         stroke="#E53935" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+         stroke="#A5281B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="10"/>
       <line x1="12" y1="8" x2="12" y2="12"/>
       <line x1="12" y1="16" x2="12.01" y2="16"/>
@@ -90,15 +90,15 @@ ob_start();
   </div>
   <h3 class="fs-dialog-title">Minimum Order Not Met</h3>
   <p class="fs-dialog-msg">Your current subtotal is <strong id="minOrderCurrent">₹0</strong>. The minimum order value is <strong id="minOrderRequired">₹0</strong>.</p>
-  <div style="background:#F9FAFB;border-radius:12px;padding:12px;margin:0 0 18px;font-size:13px;">
+  <div style="background:#F7F2E8;border-radius:12px;padding:12px;margin:0 0 18px;font-size:13px;">
     <div style="display:flex;justify-content:space-between;padding:4px 0;">
-      <span style="color:#6B7280;">Shortfall</span>
-      <span style="font-weight:700;color:#E53935;" id="minOrderShortfall">₹0</span>
+      <span style="color:#55554A;">Shortfall</span>
+      <span style="font-weight:700;color:#A5281B;" id="minOrderShortfall">₹0</span>
     </div>
   </div>
   <div class="fs-dialog-actions">
     <button class="fs-dialog-btn fs-dialog-confirm" onclick="closeMinOrderDialog()"
-            style="background:#2E7D32;">Add More Items</button>
+            style="background:#2F5D3A;">Add More Items</button>
   </div>
 </div>
 
@@ -198,7 +198,7 @@ ob_start();
             <span id="billTransportPrice">&#8377;<?= TRANSPORT_FEE ?></span>
           </div>
           <div class="bill-row" id="freeDeliveryRow" style="display:none;">
-            <span style="color:var(--green-primary);font-weight:600;">🎉 Free Delivery</span>
+            <span style="color:var(--green-primary);font-weight:600;">Free Delivery</span>
             <span style="color:var(--green-primary);font-weight:700;">&#8377;0</span>
           </div>
           <div class="bill-row total"><span>Total Payable</span><span id="billTotal">&#8377;0</span></div>
@@ -226,7 +226,7 @@ ob_start();
               <div class="hotel-verified-name" style="font-size:14px;"><?= htmlspecialchars($publicUser['name']) ?></div>
               <div class="hotel-verified-id" style="font-size:11px;color:var(--text-muted);"><?= htmlspecialchars($publicUser['email']) ?></div>
             </div>
-            <span style="font-size:11px;background:#E8F5E9;color:#2E7D32;padding:3px 10px;border-radius:20px;font-weight:600;">✓ Verified</span>
+            <span style="font-size:11px;background:#E7EEE1;color:#2F5D3A;padding:3px 10px;border-radius:20px;font-weight:600;">Verified</span>
           </div>
           <input type="hidden" id="sessionVerified" value="1">
           <input type="hidden" id="customerType"    value="public">
@@ -276,9 +276,9 @@ ob_start();
                   <div class="addr-fg">
                     <label class="addr-fl">Label</label>
                     <select class="addr-fi" id="cartAddrLabel">
-                      <option value="Home">🏠 Home</option>
-                      <option value="Office">🏢 Office</option>
-                      <option value="Other">📍 Other</option>
+                      <option value="Home">Home</option>
+                      <option value="Office">Office</option>
+                      <option value="Other">Other</option>
                     </select>
                   </div>
                   <div class="addr-fg">
@@ -422,14 +422,14 @@ ob_start();
                    style="flex:1;padding:12px;border:1.5px solid var(--border-input);border-radius:10px;cursor:pointer;text-align:center;transition:0.2s;opacity:0.4;">
               <input type="radio" name="deliveryType" value="same_day" id="dtypeSame"
                      style="display:none;" disabled>
-              <div style="font-weight:600;font-size:14px;">⚡ Same Day</div>
+              <div style="font-weight:600;font-size:14px;">Same Day</div>
               <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="dtypeSameLabelText">Order before cutoff</div>
             </label>
             <label class="delivery-type-option" id="dtypeNextLabel"
                    style="flex:1;padding:12px;border:1.5px solid var(--green-primary);border-radius:10px;cursor:pointer;text-align:center;transition:0.2s;background:var(--green-light);">
               <input type="radio" name="deliveryType" value="next_day" id="dtypeNext" checked
                      style="display:none;">
-              <div style="font-weight:600;font-size:14px;color:var(--green-primary);">🌅 Next Day</div>
+              <div style="font-weight:600;font-size:14px;color:var(--green-primary);">Next Day</div>
               <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Tomorrow delivery</div>
             </label>
           </div>
@@ -451,7 +451,7 @@ ob_start();
           <div class="form-group">
             <label class="form-label" for="orderInstructions" style="display:none">Special Instructions</label>
             <textarea class="form-control" id="orderInstructions"
-                      placeholder="Optional — e.g. Need fresh tomatoes only. Deliver before 8 AM."></textarea>
+                      placeholder="Optional. For example: fresh tomatoes only, deliver before 8 AM."></textarea>
           </div>
         </div>
 
@@ -471,19 +471,19 @@ ob_start();
                    style="flex:1;padding:12px;border:2px solid var(--green-primary);border-radius:10px;cursor:pointer;text-align:center;transition:0.2s;background:var(--green-light);">
               <input type="radio" name="paymentMethod" value="cod" id="payCOD" checked
                      style="display:none;">
-              <div style="font-weight:600;font-size:14px;color:var(--green-primary);">💵 Cash on Delivery</div>
+              <div style="font-weight:600;font-size:14px;color:var(--green-primary);">Cash on Delivery</div>
               <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Pay when delivered</div>
             </label>
             <label class="payment-option" id="payRazorpayLabel"
                    style="flex:1;padding:12px;border:1.5px solid var(--border-input);border-radius:10px;cursor:pointer;text-align:center;transition:0.2s;opacity:0.5;">
               <input type="radio" name="paymentMethod" value="razorpay" id="payRazorpay"
                      style="display:none;" disabled>
-              <div style="font-weight:600;font-size:14px;">🔒 Razorpay</div>
+              <div style="font-weight:600;font-size:14px;">Razorpay</div>
               <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="razorpayStatusText">Pay online</div>
             </label>
           </div>
           <div id="razorpayNotice" style="display:none;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:12px;color:#166534;">
-            💳 You will be redirected to Razorpay secure checkout to complete payment.
+            You will be redirected to Razorpay secure checkout to complete payment.
           </div>
         </div>
 
