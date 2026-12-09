@@ -320,6 +320,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-design.css', true)) ?>">
 </head>
 <body>
+  <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>
 
 <div class="auth-card">
 

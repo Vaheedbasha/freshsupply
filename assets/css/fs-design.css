@@ -27,6 +27,16 @@
   --fs-line: #DDD6C6;
   --fs-line-strong: #C4BBA6;
   --fs-danger: #A5281B;
+  --fs-danger-bg: #FBEAE7;
+  --fs-surface-2: #EFE9DB;
+  --fs-header: #2F5D3A;
+  /* order status badges: muted, readable in both themes */
+  --st-pending-fg: #8A4A07;   --st-pending-bg: #F6E7D0;
+  --st-confirmed-fg: #2F5D3A; --st-confirmed-bg: #E7EEE1;
+  --st-processing-fg: #234A2D; --st-processing-bg: #D4E2CC;
+  --st-out-fg: #6B3604;       --st-out-bg: #EFD3A8;
+  --st-delivered-fg: #55554A; --st-delivered-bg: #EFE9DB;
+  --st-failed-fg: #A5281B;    --st-failed-bg: #FBEAE7;
   /* scale */
   --fs-r-ctl: 6px;
   --fs-r-card: 10px;
@@ -175,3 +185,125 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--fs-leaf); outli
 .forgot-link { font-size: 14px; color: var(--fs-leaf); }
 .reset-card { border-radius: var(--fs-r-card) !important; }
 .reset-card input, .reset-card button, .reset-card a.btn, .reset-card .btn { border-radius: var(--fs-r-ctl) !important; }
+
+/* ============================================================
+   Dark theme (body.dark-mode, toggled by the header button and saved in
+   localStorage as fs_dark_mode). Warm charcoal, not green-black.
+   Green is lightened so green text reads on dark; filled green buttons
+   get dark text instead of white.
+   ============================================================ */
+body.dark-mode {
+  --fs-leaf: #86B58F;
+  --fs-leaf-dark: #A3C9AB;
+  --fs-leaf-tint: #26382B;
+  --fs-saffron: #C8711F;
+  --fs-saffron-dark: #B05F12;
+  --fs-page: #1A1914;
+  --fs-surface: #23221C;
+  --fs-ink: #EDE7D8;
+  --fs-ink-2: #C9C1AE;
+  --fs-ink-3: #A39B88;
+  --fs-line: #3A382F;
+  --fs-line-strong: #52503F;
+  --fs-danger: #F08A7C;
+  --fs-header: #1F3A27;
+  --fs-danger-bg: #3A1F1B;
+  --fs-surface-2: #2C2A22;
+  --st-pending-fg: #F0C58A;   --st-pending-bg: #3D2E17;
+  --st-confirmed-fg: #A3C9AB; --st-confirmed-bg: #26382B;
+  --st-processing-fg: #B7D4BD; --st-processing-bg: #2F4A36;
+  --st-out-fg: #F3CE96;       --st-out-bg: #4A3416;
+  --st-delivered-fg: #C9C1AE; --st-delivered-bg: #34322A;
+  --st-failed-fg: #F3B1A7;    --st-failed-bg: #3A1F1B;
+  --green-primary: var(--fs-leaf);
+  --green-soft: #6FA37A;
+  --green-mid: #5E9069;
+  --green-light: var(--fs-leaf-tint);
+  --bg: var(--fs-page);
+  --card-bg: var(--fs-surface);
+  --text-primary: var(--fs-ink);
+  --text-secondary: var(--fs-ink-2);
+  --text-muted: var(--fs-ink-3);
+  --border: var(--fs-line);
+  --border-input: var(--fs-line-strong);
+  --toast-bg: #EDE7D8;
+  --toast-text: #1A1914;
+  --badge-bg: #B5392B;
+  --skeleton: #2F2D25;
+  --overlay: rgba(0,0,0,0.6);
+  color-scheme: dark;
+}
+body.dark-mode { background: var(--fs-page); color: var(--fs-ink); }
+body.dark-mode .app-header { background: var(--fs-header); border-bottom-color: #2C4A35; }
+body.dark-mode .app-header .logo-text, body.dark-mode .app-header .logo-text span, body.dark-mode .app-header .header-title { color: #fff !important; }
+body.dark-mode .app-header .logo-icon { background: #2F5D3A; }
+/* filled green buttons: dark text on light green */
+body.dark-mode .btn-green, body.dark-mode .refresh-prices-btn, body.dark-mode .auth-btn,
+body.dark-mode .qty-btn.plus, body.dark-mode .qty-plus { background: var(--fs-leaf) !important; color: #14201A !important; }
+body.dark-mode .btn-green:hover, body.dark-mode .refresh-prices-btn:hover, body.dark-mode .auth-btn:hover { background: var(--fs-leaf-dark) !important; }
+body.dark-mode .summary-proceed-btn, body.dark-mode #submitConfirmBackdrop ~ .fs-dialog .fs-dialog-confirm { background: var(--fs-saffron) !important; color: #14110A !important; }
+body.dark-mode input, body.dark-mode select, body.dark-mode textarea { background: #1A1914; color: var(--fs-ink); border-color: var(--fs-line-strong); }
+body.dark-mode input::placeholder, body.dark-mode textarea::placeholder { color: var(--fs-ink-3); }
+body.dark-mode .fs-dialog, body.dark-mode .modal-content, body.dark-mode .dropdown-menu { background: var(--fs-surface); color: var(--fs-ink); }
+body.dark-mode .fs-dialog, body.dark-mode .toast { box-shadow: none !important; border: 1px solid var(--fs-line-strong); }
+body.dark-mode .site-footer { background: transparent; border-top-color: var(--fs-line); }
+body.dark-mode .site-footer a { color: var(--fs-ink-2); }
+body.dark-mode .bottom-nav { background: var(--fs-surface); }
+body.dark-mode .app-header { background: var(--fs-header) !important; border-bottom-color: #2C4A35 !important; }
+body.dark-mode .qty-input, body.dark-mode .qty-weight-input { background: #1A1914 !important; color: var(--fs-ink) !important; border-color: var(--fs-line-strong) !important; }
+body.dark-mode .qty-btn.minus { background: #34322A !important; color: var(--fs-ink) !important; }
+body.dark-mode .summary-items { background: var(--fs-surface) !important; }
+body.dark-mode .header-whatsapp-btn, body.dark-mode .header-wa-btn, body.dark-mode .header-call-btn, body.dark-mode .header-action-btn { background: #2C4A35 !important; color: #EDE7D8 !important; }
+body.dark-mode .header-whatsapp-btn span, body.dark-mode .header-whatsapp-btn * { color: #EDE7D8; }
+body.dark-mode .header-login-btn { background: #2C4A35 !important; color: #EDE7D8 !important; border: 1px solid #4C7A58; }
+/* standalone pages (login, sign-up, reset) in dark mode */
+body.dark-mode .auth-card, body.dark-mode .reset-card { background: var(--fs-surface) !important; border-color: var(--fs-line) !important; }
+body.dark-mode .auth-logo-text, body.dark-mode .reset-card h1, body.dark-mode .reset-card h2, body.dark-mode .auth-card h1, body.dark-mode .auth-card h2, body.dark-mode .auth-card h3 { color: var(--fs-ink) !important; }
+body.dark-mode .auth-label, body.dark-mode .auth-remember, body.dark-mode .auth-help, body.dark-mode .reset-card label { color: var(--fs-ink-2) !important; }
+body.dark-mode .auth-input, body.dark-mode .reset-card input { background: #1A1914 !important; color: var(--fs-ink) !important; border-color: var(--fs-line-strong) !important; }
+body.dark-mode .auth-guest-btn, body.dark-mode .auth-eye-btn { background: transparent !important; color: var(--fs-ink-2) !important; border-color: var(--fs-line-strong) !important; }
+body.dark-mode .auth-link-btn, body.dark-mode .forgot-link { color: var(--fs-leaf) !important; background: transparent !important; }
+body.dark-mode .auth-error { background: #3A1F1B !important; border-color: #6B3029 !important; color: #F3B1A7 !important; }
+body.dark-mode .verify-notice, body.dark-mode .reg-success, body.dark-mode .forgot-success { background: var(--fs-leaf-tint) !important; border-color: var(--fs-line-strong) !important; }
+body.dark-mode .verify-notice *, body.dark-mode .reg-success *, body.dark-mode .forgot-success * { color: var(--fs-ink) !important; }
+body.dark-mode .auth-divider { color: var(--fs-ink-3); }
+body.dark-mode .reset-card .btn, body.dark-mode .reset-card button[type=submit], body.dark-mode .reset-card a { background: var(--fs-leaf); color: #14201A !important; }
+body.dark-mode .reset-logo-text { color: var(--fs-ink) !important; }
+body.dark-mode .reset-logo-text span { color: var(--fs-leaf) !important; }
+body.dark-mode .reset-logo-icon { background: #2F5D3A !important; }
+body.dark-mode .reset-subtitle, body.dark-mode .invalid-state p { color: var(--fs-ink-2) !important; font-size: 14px; }
+body.dark-mode .invalid-state .icon { background: #3A1F1B !important; }
+body.dark-mode .invalid-state h3 { color: var(--fs-danger) !important; }
+body.dark-mode .auth-help, body.dark-mode .auth-help p { color: var(--fs-ink-2) !important; }
+body.dark-mode .auth-help a { color: var(--fs-leaf) !important; }
+body.dark-mode .reset-card a.auth-btn, body.dark-mode .invalid-state a { background: var(--fs-leaf) !important; color: #14201A !important; }
+.invalid-state p, .auth-help { font-size: 14px; }
+/* cart, dialogs and forms in dark mode */
+body.dark-mode .form-control, body.dark-mode .pf-input, body.dark-mode .edit-input, body.dark-mode .edit-select,
+body.dark-mode .cqty-input, body.dark-mode .cqty-weight-input { background: #1A1914 !important; color: var(--fs-ink) !important; border-color: var(--fs-line-strong) !important; }
+body.dark-mode .fs-dialog-summary, body.dark-mode .mop-bar, body.dark-mode .success-details, body.dark-mode .summary-bill { background: #1F1E19 !important; color: var(--fs-ink) !important; border-color: var(--fs-line) !important; }
+body.dark-mode .fs-dialog-summary *, body.dark-mode .mop-bar * { color: var(--fs-ink) !important; }
+body.dark-mode .fs-dialog-icon { background: var(--fs-leaf-tint) !important; color: var(--fs-leaf) !important; }
+body.dark-mode .fs-dialog-title, body.dark-mode .fs-dialog h3 { color: var(--fs-ink) !important; }
+body.dark-mode .fs-dialog-msg, body.dark-mode .fs-dialog p { color: var(--fs-ink-2) !important; }
+body.dark-mode .fs-dialog-btn:not(.fs-dialog-confirm) { background: #34322A; color: var(--fs-ink); border-color: var(--fs-line-strong); }
+body.dark-mode .cart-badge, body.dark-mode .nav-badge, body.dark-mode .bottom-nav-badge, body.dark-mode .badge { background: #B5392B !important; color: #fff !important; }
+body.dark-mode .delivery-option, body.dark-mode .payment-option, body.dark-mode label.delivery-card, body.dark-mode label.payment-card { background: var(--fs-surface); border-color: var(--fs-line-strong); color: var(--fs-ink); }
+body.dark-mode .delivery-option.selected, body.dark-mode .delivery-option.active, body.dark-mode .payment-option.selected { background: var(--fs-leaf-tint); border-color: var(--fs-leaf); }
+/* account pages in dark mode */
+body.dark-mode .header-user-pill, body.dark-mode .header-user-pill.active, body.dark-mode .header-logout-btn { background: #2C4A35 !important; color: #EDE7D8 !important; border: 1px solid #4C7A58; }
+body.dark-mode .acc-avatar { background: var(--fs-leaf-tint) !important; color: var(--fs-ink) !important; border: 1px solid var(--fs-line-strong); }
+body.dark-mode .dash-new-order-btn, body.dark-mode .btn-save, body.dark-mode .acc-save-btn, body.dark-mode .pf-save-btn { background: var(--fs-leaf) !important; color: #14201A !important; }
+body.dark-mode .dash-new-order-btn *, body.dark-mode .btn-save *, body.dark-mode .acc-save-btn *, body.dark-mode .pf-save-btn * { color: #14201A !important; }
+body.dark-mode .fs-dialog-confirm { background: var(--fs-leaf); color: #14201A; }
+body.dark-mode .fs-dialog-confirm.danger, body.dark-mode #deleteAddrBackdrop ~ .fs-dialog .fs-dialog-confirm, body.dark-mode #cancelOrderBackdrop ~ .fs-dialog .fs-dialog-confirm { background: #C4503F !important; color: #1A0B08 !important; }
+body.dark-mode .acc-hub-card, body.dark-mode .dash-order-card, body.dark-mode .profile-card, body.dark-mode .addr-card { border-color: var(--fs-line) !important; }
+body.dark-mode .acc-hub-card:hover { background: var(--fs-surface-2); }
+body.dark-mode .rate-star { text-shadow: none; }
+body.dark-mode #deleteAddrConfirmBtn, body.dark-mode #cancelConfirmBtn { color: #1A0B08 !important; }
+body.dark-mode #cancelConfirmBtn { background: #C4503F !important; }
+body.dark-mode #pfSaveText, body.dark-mode #pfSaveText + *, body.dark-mode button:has(#pfSaveText) { color: #14201A !important; }
+body.dark-mode button:has(#pfSaveText) { background: var(--fs-leaf) !important; }
+/* base style for the shared green action button on public pages */
+.btn-green { background: var(--fs-leaf-base, #2F5D3A); color: #fff; border-radius: var(--fs-r-ctl); font-weight: 600; cursor: pointer; }
+body.dark-mode .btn-green { background: var(--fs-leaf) !important; color: #14201A !important; }

@@ -1,5 +1,5 @@
 /**
- * FreshSupply — dashboard.js
+ * FreshSupply, dashboard.js
  * Account page: Orders, Profile, Saved Addresses.
  * Config injected via window.FRESH_CONFIG.
  * 
@@ -15,13 +15,13 @@ const TRANSPORT = (window.FRESH_CONFIG && window.FRESH_CONFIG.transport !== unde
 const STATUS_ORDER = ['pending', 'confirmed', 'processing', 'out_for_delivery', 'delivered'];
 
 const STATUS_META = {
-  pending:          { label: 'Pending',          color: '#F59E0B', bg: '#FFFBEB', icon: '⏳' },
-  confirmed:        { label: 'Confirmed',        color: '#2E7D32', bg: '#E8F5E9', icon: '✅' },
-  processing:       { label: 'Processing',       color: '#1565C0', bg: '#E3F2FD', icon: '🔄' },
-  out_for_delivery: { label: 'Out for Delivery', color: '#7B1FA2', bg: '#F3E5F5', icon: '🚚' },
-  delivered:        { label: 'Delivered',        color: '#6B7280', bg: '#F3F4F6', icon: '📦' },
-  failed:           { label: 'Failed',           color: '#E53935', bg: '#FEF2F2', icon: '❌' },
-  cancelled:        { label: 'Cancelled',        color: '#E53935', bg: '#FEF2F2', icon: '✕' },
+  pending:          { label: 'Pending',          color: 'var(--st-pending-fg)', bg: 'var(--st-pending-bg)', icon: '' },
+  confirmed:        { label: 'Confirmed',        color: 'var(--st-confirmed-fg)', bg: 'var(--st-confirmed-bg)', icon: '' },
+  processing:       { label: 'Processing',       color: 'var(--st-processing-fg)', bg: 'var(--st-processing-bg)', icon: '' },
+  out_for_delivery: { label: 'Out for Delivery', color: 'var(--st-out-fg)', bg: 'var(--st-out-bg)', icon: '' },
+  delivered:        { label: 'Delivered',        color: 'var(--st-delivered-fg)', bg: 'var(--st-delivered-bg)', icon: '' },
+  failed:           { label: 'Failed',           color: 'var(--st-failed-fg)', bg: 'var(--st-failed-bg)', icon: '' },
+  cancelled:        { label: 'Cancelled',        color: 'var(--st-failed-fg)', bg: 'var(--st-failed-bg)', icon: '' },
 };
 
 let ADDRESSES = [];
@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.history.replaceState({}, '', url);
     // Show a toast notification
     setTimeout(() => {
-      showToast('🎉 New order ' + newOrderId + ' placed successfully!');
+      showToast('New order ' + newOrderId + ' placed successfully!');
       // Navigate to the orders page
       if (typeof accNav === 'function') accNav('orders');
       // Scroll to the new order card after a brief delay
@@ -144,13 +144,13 @@ function renderOrders(orders) {
 function buildProgressBar(status) {
   if (status === 'cancelled') {
     return `<div class="dash-progress-status-line dash-progress-cancelled">
-      <span class="dash-progress-icon">✕</span>
+      <span class="dash-progress-icon"></span>
       <span class="dash-progress-status-text">Order Cancelled</span>
     </div>`;
   }
   if (status === 'failed') {
     return `<div class="dash-progress-status-line dash-progress-failed">
-      <span class="dash-progress-icon">❌</span>
+      <span class="dash-progress-icon"></span>
       <span class="dash-progress-status-text">Order Failed</span>
     </div>`;
   }
@@ -225,7 +225,7 @@ function orderCard(order) {
   const isPending = order.status === 'pending';
 
   const cancelBtn = isCancelled
-    ? `<span class="dash-no-edit" style="color:#E53935;">
+    ? `<span class="dash-no-edit" style="color:var(--fs-danger);">
          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
            <circle cx="12" cy="12" r="10"/>
@@ -246,7 +246,7 @@ function orderCard(order) {
            </div>`
         : (isPending && !order.cancellable
             ? `<span class="dash-no-edit" style="color:var(--text-muted);font-size:12px;">
-                 ⏱ 30-min window expired
+                 30-min window expired
                </span>`
             : ''));
 
@@ -254,7 +254,7 @@ function orderCard(order) {
   
   // ── Rate button (appears for delivered orders) ──
   const rateBtn = isDelivered
-    ? `<button class="dash-reorder-btn" onclick="openRateDialog('${esc(order.order_id)}')" style="margin-top:6px;background:#FFFBEB;color:#F59E0B;border-color:#FDE68A;">
+    ? `<button class="dash-reorder-btn" onclick="openRateDialog('${esc(order.order_id)}')" style="margin-top:6px;background:#F6E7D0;color:#B85C0A;border-color:#E6C99A;">
          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
          </svg>
@@ -434,10 +434,10 @@ async function doCancelOrder() {
 
     if (data.success) { showToast('Order cancelled.'); loadOrders(); }
     else if (data.contact_required) showContactAlert();
-    else showFsDialog('⚠️ Cannot Cancel', data.message || 'Could not cancel order.');
+    else showFsDialog('Cannot Cancel', data.message || 'Could not cancel order.');
   } catch (err) {
     closeCancelDialog();
-    showFsDialog('⚠️ Network Error', 'Network error. Please try again.');
+    showFsDialog('Network Error', 'Network error. Please try again.');
   } finally {
     btn.textContent = origTxt;
     btn.disabled    = false;
@@ -537,7 +537,7 @@ function renderAddresses() {
         </svg>
         <p>No saved addresses</p>
         <span>Save an address for faster checkout</span>
-        <button class="dash-new-order-btn" style="margin-top:14px;border:none;font-family:Poppins,sans-serif;"
+        <button class="dash-new-order-btn" style="margin-top:14px;border:none;font-family:inherit;"
                 onclick="showAddressForm()">
           + Add Address
         </button>
@@ -548,7 +548,7 @@ function renderAddresses() {
   container.innerHTML = `
     <div class="panel-header">
       <span>${ADDRESSES.length} saved ${ADDRESSES.length === 1 ? 'address' : 'addresses'}</span>
-      <button class="dash-new-order-btn" style="border:none;font-family:Poppins,sans-serif;"
+      <button class="dash-new-order-btn" style="border:none;font-family:inherit;"
               onclick="showAddressForm()">+ Add</button>
     </div>
     <div id="addrList">
@@ -589,7 +589,7 @@ function addressCard(addr) {
         </div>
       </div>
       <div class="addr-body">${esc(addrText)}</div>
-      ${addr.phone ? `<div class="addr-phone">📞 ${esc(addr.phone)}</div>` : ''}
+      ${addr.phone ? `<div class="addr-phone">${esc(addr.phone)}</div>` : ''}
     </div>`;
 }
 
@@ -646,11 +646,11 @@ async function saveAddress() {
   const phone      = document.getElementById('addrPhone').value.trim();
   const isDefault  = document.getElementById('addrDefault').checked;
 
-  if (!full_name) { showFsDialog('👤 Missing Name', 'Please enter the recipient full name.'); return; }
-  if (!address_line1) { showFsDialog('📍 Missing Address', 'Please enter address line 1.'); return; }
-  if (!city) { showFsDialog('🏙️ Missing City', 'Please enter the city.'); return; }
-  if (!state) { showFsDialog('🗺️ Missing State', 'Please select a state.'); return; }
-  if (!/^\d{6}$/.test(pincode)) { showFsDialog('📮 Invalid Pincode', 'Please enter a valid 6-digit pincode.'); return; }
+  if (!full_name) { showFsDialog('Missing Name', 'Please enter the recipient full name.'); return; }
+  if (!address_line1) { showFsDialog('Missing Address', 'Please enter address line 1.'); return; }
+  if (!city) { showFsDialog('Missing City', 'Please enter the city.'); return; }
+  if (!state) { showFsDialog('Missing State', 'Please select a state.'); return; }
+  if (!/^\d{6}$/.test(pincode)) { showFsDialog('Invalid Pincode', 'Please enter a valid 6-digit pincode.'); return; }
 
   const btn     = document.getElementById('addrSaveBtn');
   const btnText = document.getElementById('addrSaveTxt');
@@ -671,9 +671,9 @@ async function saveAddress() {
       showToast(editId ? 'Address updated!' : 'Address saved!');
       loadAddresses();
     } else {
-      showFsDialog('⚠️ Save Failed', data.message || 'Failed to save address.');
+      showFsDialog('Save Failed', data.message || 'Failed to save address.');
     }
-  } catch(e) { showFsDialog('⚠️ Network Error', 'Network error.'); }
+  } catch(e) { showFsDialog('Network Error', 'Network error.'); }
   finally { btn.disabled = false; btnText.textContent = editId ? 'Update Address' : 'Save Address'; spinner.classList.remove('active'); }
 }
 
@@ -705,8 +705,8 @@ async function doDeleteAddress() {
     const data = await res.json();
     closeDeleteAddrDialog();
     if (data.success) { showToast('Address deleted.'); loadAddresses(); }
-    else showFsDialog('⚠️ Delete Failed', data.message || 'Failed.');
-  } catch(e) { showFsDialog('⚠️ Network Error', 'Network error.'); closeDeleteAddrDialog(); }
+    else showFsDialog('Delete Failed', data.message || 'Failed.');
+  } catch(e) { showFsDialog('Network Error', 'Network error.'); closeDeleteAddrDialog(); }
   finally { btn.textContent = origTxt; btn.disabled = false; }
 }
 
@@ -723,7 +723,7 @@ function openRateDialog(orderId) {
   
   // Reset stars
   document.querySelectorAll('.rate-star').forEach(s => {
-    s.style.color = '#D1D5DB';
+    s.style.color = 'var(--fs-ink-3)';
     s.style.transform = 'scale(1)';
   });
   
@@ -739,7 +739,7 @@ function closeRateDialog() {
 function hoverStar(star) {
   document.querySelectorAll('.rate-star').forEach(s => {
     const val = parseInt(s.dataset.star);
-    s.style.color = val <= star ? '#F59E0B' : '#D1D5DB';
+    s.style.color = val <= star ? 'var(--fs-saffron)' : 'var(--fs-ink-3)';
     s.style.transform = val <= star ? 'scale(1.1)' : 'scale(1)';
   });
 }
@@ -750,7 +750,7 @@ function unhoverStar() {
     setRating(_selectedRating);
   } else {
     document.querySelectorAll('.rate-star').forEach(s => {
-      s.style.color = '#D1D5DB';
+      s.style.color = 'var(--fs-ink-3)';
       s.style.transform = 'scale(1)';
     });
   }
@@ -758,16 +758,16 @@ function unhoverStar() {
 
 function setRating(star) {
   _selectedRating = star;
-  const labels = ['', 'Poor 😞', 'Fair 😐', 'Good 🙂', 'Great 😊', 'Excellent 🎉'];
+  const labels = ['', 'Poor ', 'Fair ', 'Good ', 'Great ', 'Excellent '];
   document.getElementById('rateLabel').textContent = labels[star] || 'Rated ' + star + ' stars';
   
   document.querySelectorAll('.rate-star').forEach(s => {
     const val = parseInt(s.dataset.star);
     if (val <= star) {
-      s.style.color = '#F59E0B';
+      s.style.color = 'var(--fs-saffron)';
       s.style.transform = 'scale(1.15)';
     } else {
-      s.style.color = '#D1D5DB';
+      s.style.color = 'var(--fs-ink-3)';
       s.style.transform = 'scale(1)';
     }
   });
@@ -779,7 +779,7 @@ async function submitRating() {
   const review = document.getElementById('rateReview').value.trim();
   
   if (!orderId || rating < 1) {
-    showFsDialog('⭐ Select Rating', 'Please tap a star to rate your delivery.');
+    showFsDialog('Select Rating', 'Please tap a star to rate your delivery.');
     return;
   }
   
@@ -807,12 +807,12 @@ async function submitRating() {
     
     if (data.success) {
       closeRateDialog();
-      showToast('⭐ Thanks for rating! Your feedback helps us improve.');
+      showToast('Thanks for rating! Your feedback helps us improve.');
     } else {
-      showFsDialog('⚠️ Rating Failed', data.message || 'Could not submit rating.');
+      showFsDialog('Rating Failed', data.message || 'Could not submit rating.');
     }
   } catch (e) {
-    showFsDialog('⚠️ Network Error', 'Network error. Please try again.');
+    showFsDialog('Network Error', 'Network error. Please try again.');
   } finally {
     btn.disabled = false;
     txt.textContent = 'Submit Rating';
@@ -825,12 +825,12 @@ window.reorderOrder = async function(orderId) {
     const res = await fetch(fsUrl('api/orders.php?action=history'));
     const data = await res.json();
     if (!data.success || !data.orders) {
-      showFsDialog('⚠️ Reorder Failed', 'Could not fetch order details.');
+      showFsDialog('Reorder Failed', 'Could not fetch order details.');
       return;
     }
     const order = data.orders.find(o => o.order_id === orderId);
     if (!order || !Array.isArray(order.items)) {
-      showFsDialog('⚠️ Reorder Failed', 'Order items not found.');
+      showFsDialog('Reorder Failed', 'Order items not found.');
       return;
     }
     
@@ -842,16 +842,16 @@ window.reorderOrder = async function(orderId) {
       const addQty = parseFloat(item.qty) || 1;
       Cart.set(vegId, item.name || 'Item', '', existingQty + addQty, parseFloat(item.price) || 0, item.unit || 'Kg');
     });
-    showToast('🔄 Items added to cart!');
+    showToast('Items added to cart!');
     
     // Show notification with option to go to cart
     setTimeout(() => {
-      showFsDialog('🛒 Items Added', 'Items from this order have been added to your cart.', function() {
+      showFsDialog('Items Added', 'Items from this order have been added to your cart.', function() {
         window.location.href = 'cart.php';
       }, 'confirm');
     }, 500);
   } catch (e) {
-    showFsDialog('⚠️ Reorder Failed', 'Network error. Please try again.');
+    showFsDialog('Reorder Failed', 'Network error. Please try again.');
   }
 };
 

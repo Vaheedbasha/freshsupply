@@ -1,6 +1,6 @@
 <?php
 /**
- * FreshSupply — my-account.php
+ * FreshSupply, my-account.php
  * Mobile-first Account hub with separate page navigation.
  * Pages: Hub (default), My Orders, Profile, Saved Addresses,
  *        Track Order, Customer Support, About, FAQ, Privacy Policy
@@ -54,7 +54,6 @@ ob_start();
   background: var(--card-bg);
   border-radius: var(--radius-card);
   padding: 16px 18px;
-  box-shadow: var(--shadow-card);
   border: 1.5px solid var(--border);
   cursor: pointer;
   transition: all 0.2s;
@@ -65,7 +64,7 @@ ob_start();
 .acc-hub-card:active {
   transform: scale(0.98);
   border-color: var(--green-soft);
-  background: #F6FBF6;
+  background: var(--fs-surface-2);
 }
 .acc-hub-card:hover { border-color: var(--green-soft); }
 .acc-hub-icon {
@@ -141,7 +140,7 @@ ob_start();
   gap: 14px;
   margin-bottom: 20px;
   padding: 16px 18px;
-  background: linear-gradient(135deg, var(--green-primary), #1B5E20);
+  background: var(--fs-header);
   border-radius: var(--radius-card);
   color: #fff;
 }
@@ -183,7 +182,6 @@ ob_start();
   border-radius: 12px;
   padding: 14px 10px;
   text-align: center;
-  box-shadow: var(--shadow-card);
   border: 1px solid var(--border);
 }
 .acc-stat-value {
@@ -265,7 +263,6 @@ try {
       <div class="acc-hub-grid">
 
         <div class="acc-hub-card" onclick="accNav('orders')">
-          <div class="acc-hub-icon" style="background:#E8F5E9;color:#2E7D32;">📋</div>
           <div class="acc-hub-info">
             <div class="acc-hub-title">My Orders</div>
             <div class="acc-hub-desc">View order history &amp; track deliveries</div>
@@ -276,7 +273,6 @@ try {
         </div>
 
         <div class="acc-hub-card" onclick="accNav('track')">
-          <div class="acc-hub-icon" style="background:#E3F2FD;color:#1565C0;">📍</div>
           <div class="acc-hub-info">
             <div class="acc-hub-title">Track Order</div>
             <div class="acc-hub-desc">Track any order by ID and phone</div>
@@ -287,7 +283,6 @@ try {
         </div>
 
         <div class="acc-hub-card" onclick="accNav('profile')">
-          <div class="acc-hub-icon" style="background:#FFFBEB;color:#F59E0B;">👤</div>
           <div class="acc-hub-info">
             <div class="acc-hub-title">My Profile</div>
             <div class="acc-hub-desc">Manage personal information</div>
@@ -298,7 +293,6 @@ try {
         </div>
 
         <div class="acc-hub-card" onclick="accNav('addresses')">
-          <div class="acc-hub-icon" style="background:#F3E5F5;color:#7B1FA2;">📍</div>
           <div class="acc-hub-info">
             <div class="acc-hub-title">Saved Addresses</div>
             <div class="acc-hub-desc">Manage delivery addresses</div>
@@ -309,7 +303,6 @@ try {
         </div>
 
         <div class="acc-hub-card" onclick="accNav('support')">
-          <div class="acc-hub-icon" style="background:#E8F5E9;color:#2E7D32;">💬</div>
           <div class="acc-hub-info">
             <div class="acc-hub-title">Customer Support</div>
             <div class="acc-hub-desc">Call, WhatsApp, or send feedback</div>
@@ -320,7 +313,6 @@ try {
         </div>
 
         <div class="acc-hub-card" onclick="accNav('about')">
-          <div class="acc-hub-icon" style="background:#F3F4F6;color:#6B7280;">ℹ️</div>
           <div class="acc-hub-info">
             <div class="acc-hub-title">About &amp; Help</div>
             <div class="acc-hub-desc">About us, FAQ, privacy policy</div>
@@ -366,7 +358,7 @@ try {
         <div class="acc-page-title">Track Order</div>
       </div>
       <div id="accTrackContent">
-        <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:20px;box-shadow:var(--shadow-card);">
+        <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:20px;">
           <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">Enter your Order ID and Phone number to track any order.</p>
           <div class="form-group">
             <label class="form-label" for="accTrackId">Order ID</label>
@@ -432,7 +424,7 @@ try {
           </svg>
         </button>
         <div class="acc-page-title">Saved Addresses</div>
-        <button class="dash-new-order-btn" style="border:none;font-family:Poppins,sans-serif;padding:6px 14px;font-size:12px;height:34px;" onclick="showAddressForm()">+ Add</button>
+        <button class="dash-new-order-btn" style="border:none;font-family:inherit;padding:6px 14px;font-size:12px;height:34px;" onclick="showAddressForm()">+ Add</button>
       </div>
 
       <div class="inline-addr-form" id="addrForm">
@@ -441,9 +433,9 @@ try {
         <div class="edit-field-group">
           <label class="edit-label">Label</label>
           <select class="edit-select" id="addrLabel">
-            <option value="Home">🏠 Home</option>
-            <option value="Office">🏢 Office</option>
-            <option value="Other">📍 Other</option>
+            <option value="Home">Home</option>
+            <option value="Office">Office</option>
+            <option value="Other">Other</option>
           </select>
         </div>
         <div class="edit-field-group">
@@ -538,19 +530,17 @@ try {
         <div class="acc-page-title">Customer Support</div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
-        <a href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;">
-          <div style="font-size:32px;margin-bottom:6px;">📞</div>
+        <a href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;text-align:center;text-decoration:none;">
           <div style="font-size:13px;font-weight:600;color:var(--text-primary);">Call Us</div>
           <div style="font-size:12px;color:var(--text-muted);"><?= SUPPLIER_PHONE ?></div>
         </a>
-        <a href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;">
-          <div style="font-size:32px;margin-bottom:6px;">💬</div>
+        <a href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;text-align:center;text-decoration:none;">
           <div style="font-size:13px;font-weight:600;color:var(--text-primary);">WhatsApp</div>
           <div style="font-size:12px;color:var(--text-muted);">Chat with us</div>
         </a>
       </div>
-      <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;box-shadow:var(--shadow-card);">
-        <h3 style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">✉️ Send Feedback</h3>
+      <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;">
+        <h3 style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">Send Feedback</h3>
         <form action="customer-support.php" method="POST" target="_blank">
           <input type="hidden" name="submit_feedback" value="1">
           <div class="form-group">
@@ -582,7 +572,6 @@ try {
       </div>
       <div class="acc-hub-grid">
         <a href="about.php" class="acc-hub-card">
-          <div class="acc-hub-icon" style="background:#E8F5E9;color:#2E7D32;">🌿</div>
           <div class="acc-hub-info">
             <div class="acc-hub-title">About FreshSupply</div>
             <div class="acc-hub-desc">Our story, mission, and values</div>
@@ -590,7 +579,6 @@ try {
           <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
         </a>
         <a href="faq.php" class="acc-hub-card">
-          <div class="acc-hub-icon" style="background:#FFFBEB;color:#F59E0B;">❓</div>
           <div class="acc-hub-info">
             <div class="acc-hub-title">FAQ</div>
             <div class="acc-hub-desc">Frequently asked questions</div>
@@ -598,7 +586,6 @@ try {
           <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
         </a>
         <a href="privacy-policy.php" class="acc-hub-card">
-          <div class="acc-hub-icon" style="background:#F3E5F5;color:#7B1FA2;">🔒</div>
           <div class="acc-hub-info">
             <div class="acc-hub-title">Privacy Policy</div>
             <div class="acc-hub-desc">How we protect your data</div>
@@ -606,7 +593,6 @@ try {
           <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
         </a>
         <a href="customer-support.php" class="acc-hub-card">
-          <div class="acc-hub-icon" style="background:#E8F5E9;color:#2E7D32;">💬</div>
           <div class="acc-hub-info">
             <div class="acc-hub-title">Contact Us</div>
             <div class="acc-hub-desc">Full feedback form &amp; support</div>
@@ -622,7 +608,7 @@ try {
 <!-- ══ CANCEL ORDER DIALOG ════════════════════════════════════ -->
 <div class="fs-dialog-backdrop" id="cancelOrderBackdrop" onclick="closeCancelDialog()"></div>
 <div class="fs-dialog" id="cancelOrderDialog">
-  <div class="fs-dialog-icon" style="background:#FEF2F2;">
+  <div class="fs-dialog-icon" style="background:var(--fs-danger-bg);">
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
     </svg>
@@ -638,8 +624,8 @@ try {
 <!-- ══ RATE ORDER DIALOG ═════════════════════════════════════ -->
 <div class="fs-dialog-backdrop" id="rateDialogBackdrop" onclick="closeRateDialog()"></div>
 <div class="fs-dialog" id="rateDialog" style="max-width:400px;">
-  <div class="fs-dialog-icon" style="background:#FFFBEB;">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <div class="fs-dialog-icon" style="background:#F6E7D0;">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#B85C0A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
     </svg>
   </div>
@@ -649,11 +635,11 @@ try {
   <!-- Star Rating -->
   <div style="text-align:center;margin-bottom:16px;">
     <div style="display:flex;justify-content:center;gap:6px;" id="rateStars">
-      <span class="rate-star" data-star="1" onclick="setRating(1)" onmouseenter="hoverStar(1)" onmouseleave="unhoverStar()" style="font-size:36px;cursor:pointer;transition:0.15s;color:#D1D5DB;line-height:1;">★</span>
-      <span class="rate-star" data-star="2" onclick="setRating(2)" onmouseenter="hoverStar(2)" onmouseleave="unhoverStar()" style="font-size:36px;cursor:pointer;transition:0.15s;color:#D1D5DB;line-height:1;">★</span>
-      <span class="rate-star" data-star="3" onclick="setRating(3)" onmouseenter="hoverStar(3)" onmouseleave="unhoverStar()" style="font-size:36px;cursor:pointer;transition:0.15s;color:#D1D5DB;line-height:1;">★</span>
-      <span class="rate-star" data-star="4" onclick="setRating(4)" onmouseenter="hoverStar(4)" onmouseleave="unhoverStar()" style="font-size:36px;cursor:pointer;transition:0.15s;color:#D1D5DB;line-height:1;">★</span>
-      <span class="rate-star" data-star="5" onclick="setRating(5)" onmouseenter="hoverStar(5)" onmouseleave="unhoverStar()" style="font-size:36px;cursor:pointer;transition:0.15s;color:#D1D5DB;line-height:1;">★</span>
+      <span class="rate-star" data-star="1" onclick="setRating(1)" onmouseenter="hoverStar(1)" onmouseleave="unhoverStar()" style="font-size:36px;cursor:pointer;transition:0.15s;color:var(--fs-ink-3);line-height:1;">★</span>
+      <span class="rate-star" data-star="2" onclick="setRating(2)" onmouseenter="hoverStar(2)" onmouseleave="unhoverStar()" style="font-size:36px;cursor:pointer;transition:0.15s;color:var(--fs-ink-3);line-height:1;">★</span>
+      <span class="rate-star" data-star="3" onclick="setRating(3)" onmouseenter="hoverStar(3)" onmouseleave="unhoverStar()" style="font-size:36px;cursor:pointer;transition:0.15s;color:var(--fs-ink-3);line-height:1;">★</span>
+      <span class="rate-star" data-star="4" onclick="setRating(4)" onmouseenter="hoverStar(4)" onmouseleave="unhoverStar()" style="font-size:36px;cursor:pointer;transition:0.15s;color:var(--fs-ink-3);line-height:1;">★</span>
+      <span class="rate-star" data-star="5" onclick="setRating(5)" onmouseenter="hoverStar(5)" onmouseleave="unhoverStar()" style="font-size:36px;cursor:pointer;transition:0.15s;color:var(--fs-ink-3);line-height:1;">★</span>
     </div>
     <div style="font-size:12px;color:var(--text-muted);margin-top:4px;" id="rateLabel">Tap a star to rate</div>
   </div>
@@ -668,7 +654,7 @@ try {
   
   <div class="fs-dialog-actions">
     <button class="fs-dialog-btn fs-dialog-cancel" onclick="closeRateDialog()">Cancel</button>
-    <button class="fs-dialog-btn fs-dialog-confirm" id="rateSubmitBtn" onclick="submitRating()" style="background:#F59E0B;">
+    <button class="fs-dialog-btn fs-dialog-confirm" id="rateSubmitBtn" onclick="submitRating()" style="background:#B85C0A;">
       <span id="rateSubmitText">Submit Rating</span>
       <div class="spinner" id="rateSubmitSpinner" style="width:14px;height:14px;display:none;"></div>
     </button>
@@ -678,7 +664,7 @@ try {
 <!-- ══ DELETE ADDRESS DIALOG ══════════════════════════════════ -->
 <div class="fs-dialog-backdrop" id="deleteAddrBackdrop" onclick="closeDeleteAddrDialog()"></div>
 <div class="fs-dialog" id="deleteAddrDialog">
-  <div class="fs-dialog-icon" style="background:#FEF2F2;">
+  <div class="fs-dialog-icon" style="background:var(--fs-danger-bg);">
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
     </svg>
@@ -687,7 +673,7 @@ try {
   <p class="fs-dialog-msg">This address will be permanently removed. This action cannot be undone.</p>
   <div class="fs-dialog-actions">
     <button class="fs-dialog-btn fs-dialog-cancel" onclick="closeDeleteAddrDialog()">Keep Address</button>
-    <button class="fs-dialog-btn fs-dialog-confirm" id="deleteAddrConfirmBtn" onclick="doDeleteAddress()" style="background:#DC2626;">Yes, Delete</button>
+    <button class="fs-dialog-btn fs-dialog-confirm" id="deleteAddrConfirmBtn" onclick="doDeleteAddress()" style="background:var(--fs-danger);">Yes, Delete</button>
   </div>
 </div>
 
@@ -727,7 +713,7 @@ async function doAccTrack() {
   const result = document.getElementById('accTrackResult');
 
   if (!orderId || !phone) {
-    result.innerHTML = '<div style="background:#FEF2F2;color:#E53935;padding:10px 14px;border-radius:10px;font-size:13px;">Please enter both Order ID and Phone number.</div>';
+    result.innerHTML = '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:10px 14px;border-radius:10px;font-size:13px;">Please enter both Order ID and Phone number.</div>';
     return;
   }
 
@@ -737,25 +723,25 @@ async function doAccTrack() {
     const res = await fetch(fsUrl('api/orders.php?action=history'));
     const data = await res.json();
     if (!data.success || !data.orders) {
-      result.innerHTML = '<div style="background:#FEF2F2;color:#E53935;padding:10px 14px;border-radius:10px;font-size:13px;">Could not retrieve order data. Please try again.</div>';
+      result.innerHTML = '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:10px 14px;border-radius:10px;font-size:13px;">Could not retrieve order data. Please try again.</div>';
       return;
     }
     const order = data.orders.find(o => o.order_id === orderId);
     if (!order) {
-      result.innerHTML = '<div style="background:#FEF2F2;color:#E53935;padding:10px 14px;border-radius:10px;font-size:13px;">Order not found with this Order ID and Phone number.</div>';
+      result.innerHTML = '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:10px 14px;border-radius:10px;font-size:13px;">Order not found with this Order ID and Phone number.</div>';
       return;
     }
 
     // ── Build inline order tracking card ──
     const STATUS_ORDER = ['pending', 'confirmed', 'processing', 'out_for_delivery', 'delivered'];
     const STATUS_META = {
-      pending:          { label: 'Pending',          color: '#F59E0B', bg: '#FFFBEB', icon: '\u23F3' },
-      confirmed:        { label: 'Confirmed',        color: '#2E7D32', bg: '#E8F5E9', icon: '\u2705' },
-      processing:       { label: 'Processing',       color: '#1565C0', bg: '#E3F2FD', icon: '\uD83D\uDD04' },
-      out_for_delivery: { label: 'Out for Delivery', color: '#7B1FA2', bg: '#F3E5F5', icon: '\uD83D\uDE9A' },
-      delivered:        { label: 'Delivered',        color: '#6B7280', bg: '#F3F4F6', icon: '\uD83D\uDCE6' },
-      failed:           { label: 'Failed',           color: '#E53935', bg: '#FEF2F2', icon: '\u274C' },
-      cancelled:        { label: 'Cancelled',        color: '#E53935', bg: '#FEF2F2', icon: '\u2715' },
+      pending:          { label: 'Pending',          color: 'var(--st-pending-fg)', bg: 'var(--st-pending-bg)', icon: '' },
+      confirmed:        { label: 'Confirmed',        color: 'var(--st-confirmed-fg)', bg: 'var(--st-confirmed-bg)', icon: '' },
+      processing:       { label: 'Processing',       color: 'var(--st-processing-fg)', bg: 'var(--st-processing-bg)', icon: '' },
+      out_for_delivery: { label: 'Out for Delivery', color: 'var(--st-out-fg)', bg: 'var(--st-out-bg)', icon: '' },
+      delivered:        { label: 'Delivered',        color: 'var(--st-delivered-fg)', bg: 'var(--st-delivered-bg)', icon: '' },
+      failed:           { label: 'Failed',           color: 'var(--st-failed-fg)', bg: 'var(--st-failed-bg)', icon: '' },
+      cancelled:        { label: 'Cancelled',        color: 'var(--st-failed-fg)', bg: 'var(--st-failed-bg)', icon: '' },
     };
 
     const s = order.status || 'pending';
@@ -779,13 +765,13 @@ async function doAccTrack() {
             const stepIdx = STATUS_ORDER.indexOf(step[0]);
             const done = stepIdx <= currentIdx;
             return `<div style="flex:1;text-align:center;">
-              <div style="width:30px;height:30px;border-radius:50%;margin:0 auto 3px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;${done ? 'background:#2E7D32;color:#fff;' : 'background:#F3F4F6;color:#9CA3AF;'}">${done ? '\u2713' : (i+1)}</div>
-              <div style="font-size:9px;color:${done ? '#2E7D32' : '#9CA3AF'};font-weight:500;">${step[1]}</div>
-            </div>${i < steps.length - 1 ? `<div style="flex:0.4;height:2px;background:${done ? '#2E7D32' : '#E5E7EB'};margin-bottom:17px;"></div>` : ''}`;
+              <div style="width:30px;height:30px;border-radius:50%;margin:0 auto 3px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;${done ? 'background:var(--fs-leaf);color:#fff;' : 'background:var(--fs-surface-2);color:var(--fs-ink-3);'}">${i+1}</div>
+              <div style="font-size:9px;color:${done ? 'var(--fs-leaf)' : 'var(--fs-ink-3)'};font-weight:500;">${step[1]}</div>
+            </div>${i < steps.length - 1 ? `<div style="flex:0.4;height:2px;background:${done ? 'var(--fs-leaf)' : 'var(--fs-line)'};margin-bottom:17px;"></div>` : ''}`;
           }).join('')}</div>`
       : (isCancelled
-        ? '<div style="background:#FEF2F2;color:#E53935;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:14px;text-align:center;">\u2715 Order Cancelled</div>'
-        : '<div style="background:#FEF2F2;color:#E53935;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:14px;text-align:center;">\u274C Order Failed</div>');
+        ? '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:14px;text-align:center;">Order Cancelled</div>'
+        : '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:14px;text-align:center;">Order Failed</div>');
 
     // Items table
     let itemsHtml = '';
@@ -817,7 +803,7 @@ async function doAccTrack() {
       : '\u2014';
 
     result.innerHTML = `
-      <div style="margin-top:16px;background:var(--card-bg);border-radius:14px;padding:20px;box-shadow:var(--shadow-card);">
+      <div style="margin-top:16px;background:var(--card-bg);border-radius:14px;padding:20px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
           <div>
             <div style="font-size:11px;color:var(--text-muted);">Order ID</div>
@@ -837,14 +823,14 @@ async function doAccTrack() {
           </div>` : ''}
           <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px;border-top:1px solid var(--border);margin-top:4px;padding-top:8px;">
             <span style="color:var(--text-secondary);">Total</span>
-            <span style="font-weight:700;color:#2E7D32;font-size:16px;">\u20B9${Number(order.total).toLocaleString('en-IN')}</span>
+            <span style="font-weight:700;color:var(--fs-leaf);font-size:16px;">\u20B9${Number(order.total).toLocaleString('en-IN')}</span>
           </div>
         </div>
         ${itemsHtml}
-        ${order.failure_reason ? `<div style="background:#FEF2F2;color:#E53935;padding:8px 12px;border-radius:8px;font-size:12px;margin-top:12px;"><strong>Reason:</strong> ${esc(order.failure_reason)}</div>` : ''}
+        ${order.failure_reason ? `<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:8px 12px;border-radius:8px;font-size:12px;margin-top:12px;"><strong>Reason:</strong> ${esc(order.failure_reason)}</div>` : ''}
       </div>`;
   } catch (e) {
-    result.innerHTML = '<div style="background:#FEF2F2;color:#E53935;padding:10px 14px;border-radius:10px;font-size:13px;">Network error. Please try again.</div>';
+    result.innerHTML = '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:10px 14px;border-radius:10px;font-size:13px;">Network error. Please try again.</div>';
   }
 }
 </script>
