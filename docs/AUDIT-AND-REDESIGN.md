@@ -201,3 +201,11 @@ Branch `phase3-cart-restyle`. Cart, checkout dialogs and order-success page: all
 design palette (also in the shared CSS files), inline shadows removed, long dashes removed from copy, empty photo boxes no longer shown in the cart,
 cart item names and units escaped. Placed a real test order through the browser (guest-style address flow, saved address, confirm dialog, success page).
 Tests: 45 passing. Still to restyle: login and sign-up, my account and tracking, About/FAQ/support copy, admin.
+
+## 9. Phase 3b: login, sign-up and reset-password restyle
+
+- login.php and reset-password.php: emoji and long dashes removed (including the three dialog titles), Poppins replaced with Fraunces headings and Source Sans 3 body, old greens/blues/reds mapped to the palette, box-shadows removed, fs-design.css loaded last.
+- Text sizes raised to 14px minimum in the forms (the old 12 and 13px helper text was hard to read on phones).
+- Checked in the browser at 1280 and 375 widths: login, sign-up, sign-up success, wrong-password error, invalid reset link. A real sign-up through the form created an account and showed the verification notice.
+- Tests: 3 new (no emoji/dash, palette and fonts, design file loaded). 48 passed, 0 failed.
+- Not covered: the email text itself, the forgot-password success state, the logged-in redirect, Razorpay.
