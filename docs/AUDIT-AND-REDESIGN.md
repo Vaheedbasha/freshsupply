@@ -135,3 +135,62 @@ Hostinger environment (LiteSpeed, `.htaccess`). These need a staging check.
 3. Legacy `ADMIN_PASSWORD` login stops working. Make sure a row exists in the `admins` table first.
 4. Change the admin password if it matches the one that was shown on the login page.
 5. Test: place an order, sign-up, forgot password, admin login. Then check `curl -I` shows the new headers.
+
+## 6. Phase 2a: hardening against the owner's 20-point checklist
+
+Tests: 38 passing (`php tests/security.php`). 12 of the new ones were red before the fixes.
+
+| Checklist item | Result |
+|---|---|
+| SQL injection | All queries use prepared statements. One query built a string from an int; now prepared. |
+| Cross-site scripting | Admin pages already escaped. Fixed unescaped output in `order-success.php`, `app.js`; `dashboard.js` escaper now also escapes quotes. Test posts a hostile order and checks the admin page. |
+| CSRF | Done in Phase 1. |
+| File uploads | **Real hole fixed:** an admin could upload `evil.php` (type was trusted from the browser, name kept). Now: real type check (finfo + image decode), random file name, only jpg/png/webp, script files denied in the upload folder. |
+| Broken object-level authorization | Reviews could be posted through someone else's order; now the order must be yours, delivered/confirmed, and contain the item. Order history, cancel and addresses were already scoped to the owner. |
+| Rate limiting | Added to order tracking, admin 2FA codes, 2FA setup (on top of Phase 1). |
+| JWT secrets | Not used. Sessions are server-side cookies. |
+| API secrets server side | Razorpay secret was printed into the admin settings page; it is no longer sent to the browser (blank box keeps the saved one). |
+| Password hashing | bcrypt (`password_hash`), minimum 8. |
+| Multi-factor | **Added:** TOTP (Google/Microsoft Authenticator, Authy) for admin accounts. Turn on at Admin > Two-factor sign-in. Off until the admin enables it. |
+| CORS | No CORS headers at all (same-origin only). |
+| Auth tokens in local storage | None stored. Only the cart is in local storage. Service worker used to cache `/api/` answers (order history, CSRF tokens); it no longer touches API calls. |
+| Server-side permissions | Every admin API checks the session. Verified by tests (anonymous gets 403). |
+| RLS | Not applicable (MySQL, no row-level security feature). Access is enforced in code per owner id. |
+| Webhook signatures | The site has no webhook endpoint. Payment confirmation checks the Razorpay signature and asks Razorpay directly (Phase 1). |
+| SSRF | Only outbound call is to the fixed Razorpay API address; no user-supplied URLs are fetched. |
+| Source maps | None in the repo. |
+| Default credentials | Removed from the login page (Phase 1); `seed.php` removed. |
+| Sensitive data in logs | Removed request dump from `admin-orders.php`; no password logging (test scans for it). `mail-log.txt` is blocked from the web and holds no links unless `MAIL_LOG_LINKS`. |
+| Vulnerable dependencies | PHPMailer 6.9.3 to 6.12.0. Bootstrap and Chart.js loaded from the CDN now carry integrity hashes (SRI). |
+
+Owner action: after deploy, open Admin > Two-factor sign-in and turn it on for your admin account. Keep your setup key somewhere safe; to recover, someone with database access clears `admins.totp_secret`.
+
+## 7. Phase 2b: design system v1 and the "30 AI tells" check
+
+Chosen with the owner: warm "market-fresh" look, vegetable photos later (none yet), draft policy pages, ordering page first.
+
+Design system: `assets/css/fs-design.css` (loaded last on public pages). Leaf green `#2F5D3A` is the only brand colour, saffron `#B85C0A`
+is used for the main order button only, warm off-white page `#F7F2E8`, surface `#FFFDF8`. Fraunces for headings, Source Sans 3 for text.
+Corners: 6px controls, 10px cards, pill badges. Borders instead of shadows (shadows kept for pop-ups and menus).
+
+| # | Tell (PDF) | Status on ordering page | Elsewhere |
+|---|---|---|---|
+| 1 | Harsh gradients | gone (header flat) | admin login, a progress bar still use one |
+| 3 | Pure white background | warm off-white | admin is still white |
+| 4,20,27,28 | Rainbow, purple/black, neon, pastel | one green + one saffron | cart/account use old tints for status chips |
+| 5 | Shadow on everything | removed from cards and bars | admin pages |
+| 7 | Emojis | removed (dark mode toggle, banner, free-delivery text) | **237 emoji lines left**: cart, account, tracking, admin |
+| 8,22,23 | Glass, orbs, dot grid | none present | |
+| 10 | Default font | Fraunces + Source Sans 3 | |
+| 11 | Left colour stripe | none on ordering page | 3 in other CSS |
+| 12 | Fake testimonials | none on site | |
+| 18 | No real photos | placeholder leaf icons removed; text-first list. Needs real photos | |
+| 19 | Same rounded corners | 3 sizes | |
+| 21 | Skeleton loaders | animation off | |
+| 9 | Em dashes | removed from ordering page and page titles | 22 more in other pages |
+| 29 | Policy pages | Terms and Refund pages added (drafts with [placeholders]); footer links to Privacy, Terms, Refund, Contact, About, FAQ | |
+| 2 | Lucide-style icons | still the feather icon set in the header and nav | |
+
+Invented claims to review (About page): "Before 8 AM guaranteed", "No middlemen markup", "Easy Returns, satisfaction guaranteed", "Farm Fresh". Replace with what is true.
+
+Next screens (one at a time): cart and checkout, login and sign-up, my account and order tracking, About/FAQ/support copy, admin.

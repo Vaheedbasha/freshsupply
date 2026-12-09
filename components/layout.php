@@ -12,19 +12,23 @@ $styleCss = assetUrl('assets/css/style.css', true);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#2E7D32" id="metaThemeColor">
+  <meta name="theme-color" content="#2F5D3A" id="metaThemeColor">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="FreshSupply">
   <link rel="manifest" href="<?= htmlspecialchars(assetUrl('manifest.json', true)) ?>">
   <link rel="apple-touch-icon" href="<?= htmlspecialchars(assetUrl('assets/images/vegetables/placeholder.svg', true)) ?>">
-  <title>FreshSupply — <?= htmlspecialchars($pageTitle ?? 'Order') ?></title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <title>FreshSupply | <?= htmlspecialchars($pageTitle ?? 'Order') ?></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
   <link rel="stylesheet" href="<?= htmlspecialchars($styleCss) ?>">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/ordering.css', true)) ?>">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/components.css', true)) ?>">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/public-md3.css', true)) ?>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-design.css', true)) ?>">
   <script>
     window.APP_BASE = <?= json_encode(appBaseUrl()) ?>;
     window.fsUrl = function(path) {
@@ -45,8 +49,19 @@ $styleCss = assetUrl('assets/css/style.css', true);
 
   <?php include __DIR__ . '/header.php'; ?>
   <?= $pageBody ?? '' ?>
+  <footer class="site-footer">
+    <nav aria-label="Policies and help">
+      <a href="about.php">About</a>
+      <a href="faq.php">FAQ</a>
+      <a href="customer-support.php">Contact</a>
+      <a href="privacy-policy.php">Privacy Policy</a>
+      <a href="terms.php">Terms and Conditions</a>
+      <a href="refund-policy.php">Refund and Cancellation</a>
+    </nav>
+    <p>FreshSupply. Wholesale vegetables for hotels, restaurants and households.</p>
+  </footer>
   <?php include __DIR__ . '/footer.php'; ?>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/cart.js', true)) ?>"></script>
   <?php foreach (($pageScripts ?? []) as $src): ?>
     <script src="<?= htmlspecialchars(assetUrl($src, true)) ?>"></script>
@@ -93,13 +108,13 @@ $styleCss = assetUrl('assets/css/style.css', true);
     const isDark = document.body.classList.contains('dark-mode');
     localStorage.setItem('fs_dark_mode', isDark ? '1' : '0');
     const icon = document.getElementById('darkModeIcon');
-    if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+    if (icon) icon.textContent = isDark ? 'Light' : 'Dark';
   }
   (function() {
     if (localStorage.getItem('fs_dark_mode') === '1') {
       document.body.classList.add('dark-mode');
       const icon = document.getElementById('darkModeIcon');
-      if (icon) icon.textContent = '☀️';
+      if (icon) icon.textContent = 'Light';
     }
   })();
   </script>

@@ -25,7 +25,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         fs_too_many(900);
     }
 
-    if ($username && $password) {
+    if (isset($_POST['totp_code'])) {
+        if (completeAdminMfa((string)$_POST['totp_code'])) {
+            header('Location: index.php');
+            exit;
+        }
+        $error = adminMfaPending() ? 'That code is not right. Try the newest code in your authenticator app.' : 'Your sign-in timed out. Please start again.';
+    } elseif ($username && $password) {
         if (loginAdmin($username, $password)) {
             header('Location: index.php');
             exit;
@@ -34,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: index.php');
             exit;
         }
-        $error = 'Invalid username or password.';
+        if (!adminMfaPending()) { if (!adminMfaPending()) { $error = 'Invalid username or password.'; } }
     } else {
         $error = 'Please enter both username and password.';
     }
@@ -219,6 +225,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
       <?php endif; ?>
 
+      <?php if (adminMfaPending()): ?>
+      <form method="POST" autocomplete="off">
+        <div class="form-group">
+          <label for="totp_code">Authenticator code</label>
+          <input type="text" id="totp_code" name="totp_code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="6-digit code" autofocus autocomplete="one-time-code">
+        </div>
+        <button type="submit" class="login-btn">Verify and sign in</button>
+      </form>
+      <?php else: ?>
       <form method="POST" autocomplete="off">
         <div class="form-group">
           <label for="username">Username</label>
@@ -235,6 +250,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           Sign In
         </button>
       </form>
+      <?php endif; ?>
 </div>
     <div class="login-footer">
       <a href="../index.php">← Back to Store</a>
