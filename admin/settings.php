@@ -35,10 +35,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_settings'])) {
         foreach ($_POST['setting'] ?? [] as $key => $val) {
             $cleanKey = preg_replace('/[^a-z0-9_]/', '', $key);
             $cleanVal = trim((string)$val);
+            // The secret is never sent back to the browser, so a blank box means "keep what is saved".
+            if ($cleanKey === 'razorpay_key_secret' && $cleanVal === '') continue;
             $stmt->execute([$cleanKey, $cleanVal, $cleanVal]);
         }
         $msg = 'Settings saved successfully.';
-    } catch (Exception $e) { $msgErr = 'Failed to save settings: ' . $e->getMessage(); }
+    } catch (Exception $e) { error_log('[FreshSupply] settings save failed: ' . $e->getMessage()); $msgErr = 'Failed to save settings. Please try again.'; }
 }
 
 $settings = loadAdminSettings();
@@ -70,7 +72,7 @@ $settingMeta = [
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>FreshSupply — Settings</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/admin-app.css">
   <style>
@@ -250,7 +252,7 @@ $settingMeta = [
         </div>
         <div class="form-group">
           <label for="s_razorpay_key_secret"><?= $settingMeta['razorpay_key_secret']['label'] ?></label>
-          <input type="password" id="s_razorpay_key_secret" name="setting[razorpay_key_secret]" class="form-control" value="<?= htmlspecialchars($settings['razorpay_key_secret'] ?? '') ?>">
+          <input type="password" id="s_razorpay_key_secret" name="setting[razorpay_key_secret]" class="form-control" value="" autocomplete="new-password" placeholder="<?= !empty($settings['razorpay_key_secret']) ? 'Saved. Leave blank to keep it' : 'Paste your secret' ?>">
           <div class="hint"><?= $settingMeta['razorpay_key_secret']['hint'] ?></div>
         </div>
       </div>

@@ -32,6 +32,8 @@ $statusPipeline = [
 ];
 
 if ($inputOrderId && $inputPhone) {
+    // Order IDs are short, so stop people guessing them: 15 lookups per 15 minutes per visitor.
+    if (!fs_rate_limit('track_order', fs_client_ip(), 15, 900)) { fs_too_many(900); }
     try {
         $stmt = db()->prepare(
             "SELECT * FROM orders WHERE order_id = ? AND contact = ? LIMIT 1"

@@ -3,7 +3,7 @@
  * Provides offline support via Cache-First strategy for static assets.
  */
 
-const CACHE_NAME = 'freshsupply-v2';
+const CACHE_NAME = 'freshsupply-v3';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/cart.js',
@@ -41,17 +41,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // API calls — network-first with cache fallback
-  if (url.pathname.includes('/api/')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          return response;
-        })
-        .catch(() => caches.match(event.request))
-    );
+  // Never touch anything but GET, and never cache API answers: they hold order history,
+  // account details and CSRF tokens that must not be stored or replayed from a cache.
+  if (event.request.method !== 'GET' || url.pathname.includes('/api/')) {
     return;
   }
 
