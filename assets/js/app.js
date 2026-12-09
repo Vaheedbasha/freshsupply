@@ -66,7 +66,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateSummaryPanel();
   updateCartUI();
   updateBottomNavBadge();
-  renderSeasonalBanner();
 });
 
 // ── Show skeleton placeholders ────────────────────────────────
@@ -107,27 +106,6 @@ async function loadVegetables() {
   } catch (e) {
     console.error('Failed to load vegetables:', e);
   }
-}
-
-// ── Seasonal banner offers ────────────────────────────────────
-const SEASONAL_BANNERS = [
-  { emoji: '🌿', text: 'Fresh Stock Just Arrived!', sub: 'Order now for next-day delivery' },
-  { emoji: '🌱', text: 'Support Local Farmers', sub: 'Farm-fresh vegetables, directly from the source' },
-  { emoji: '🥬', text: 'Daily Fresh Arrivals', sub: 'We stock only the freshest produce' },
-];
-
-function renderSeasonalBanner() {
-  const container = document.getElementById('seasonalBanner');
-  if (!container) return;
-  const banner    = SEASONAL_BANNERS[Math.floor(Math.random() * SEASONAL_BANNERS.length)];
-  container.innerHTML = `
-    <div class="seasonal-banner">
-      <span class="seasonal-emoji">${banner.emoji}</span>
-      <div class="seasonal-text">
-        <strong>${banner.text}</strong>
-        <span>${banner.sub}</span>
-      </div>
-    </div>`;
 }
 
 // ── Search/filter vegetables ──────────────────────────────────
@@ -203,6 +181,11 @@ function renderMobileList() {
   list.innerHTML = filtered.map(veg => mobileCard(veg)).join('');
 }
 
+/** A vegetable only gets a picture slot when it has a real photo. */
+function hasPhoto(veg) {
+  return !!veg.image_url && !/placeholder/i.test(veg.image_url);
+}
+
 function mobileCard(veg) {
   const qty     = Cart.qty(veg.veg_id);
   const imgSrc  = veg.image_url || IMG_FALLBACK;
@@ -212,13 +195,13 @@ function mobileCard(veg) {
   return `
     <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''}"
          id="m-card-${veg.veg_id}">
-      <div class="veggie-img-wrap" style="position:relative;">
+      ${hasPhoto(veg) ? `<div class="veggie-img-wrap" style="position:relative;">
         <img src="${escHtml(imgSrc)}" alt="${escHtml(veg.name)}" loading="lazy"
-             onerror="this.src='${IMG_FALLBACK}'">
+             onerror="this.parentElement.style.display='none'">
         ${unavail ? '<div class="veggie-unavail-badge">Unavailable</div>' : ''}
-      </div>
+      </div>` : ''}
       <div class="veggie-info">
-        <div class="veggie-name">${escHtml(veg.name)}</div>
+        <div class="veggie-name">${escHtml(veg.name)}${unavail && !hasPhoto(veg) ? ' <span class="veg-unavail-text">Unavailable</span>' : ''}</div>
         <div class="veggie-price">
           <strong>&#8377;${parseFloat(veg.price).toLocaleString('en-IN')}</strong>
           <span class="veggie-unit">/ ${escHtml(veg.unit)}</span>
@@ -280,13 +263,13 @@ function desktopRow(veg) {
   return `
     <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''}"
          id="d-card-${veg.veg_id}">
-      <div class="d-veg-img" style="position:relative;">
+      ${hasPhoto(veg) ? `<div class="d-veg-img" style="position:relative;">
         <img src="${escHtml(imgSrc)}" alt="${escHtml(veg.name)}" loading="lazy"
-             onerror="this.src='${IMG_FALLBACK}'">
+             onerror="this.parentElement.style.display='none'">
         ${unavail ? '<div class="d-unavail-overlay">Unavailable</div>' : ''}
-      </div>
+      </div>` : ''}
       <div class="d-veg-info">
-        <span class="d-veg-name">${escHtml(veg.name)}</span>
+        <span class="d-veg-name">${escHtml(veg.name)}${unavail && !hasPhoto(veg) ? ' <span class="veg-unavail-text">Unavailable</span>' : ''}</span>
         <span class="d-veg-price">
           &#8377;${parseFloat(veg.price).toLocaleString('en-IN')}
           <em>/ ${escHtml(veg.unit)}</em>
@@ -476,7 +459,7 @@ function updateSummaryPanel() {
 
   if (transportRow) {
     if (freeDelivery) {
-      transportRow.innerHTML = '<span style="color:var(--green-primary);font-weight:600;">🎉 Free Delivery</span><span style="color:var(--green-primary);">₹0</span>';
+      transportRow.innerHTML = '<span style="color:var(--green-primary);font-weight:600;">Free delivery</span><span style="color:var(--green-primary);">₹0</span>';
     } else {
       transportRow.innerHTML = `<span>Transport</span><span>₹${TRANSPORT.toLocaleString('en-IN')}</span>`;
     }

@@ -415,6 +415,28 @@ t('service worker does not cache API answers or non-GET requests', function () {
     ok(!preg_match("#/api/.{0,400}cache\.put#s", $sw), 'service worker still caches /api/ responses');
 });
 
+echo "\nDesign and trust pages (Phase 2b)\n";
+t('terms, refund and privacy pages exist and every public page links to them', function () use ($BASE) {
+    foreach (['/terms.php', '/refund-policy.php', '/privacy-policy.php'] as $p) {
+        [$s, , , $html] = (new Client($BASE))->req('GET', $p);
+        ok($s === 200 && stripos($html, '<h1') !== false, "$p did not load (HTTP $s)");
+    }
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    foreach (['terms.php', 'refund-policy.php', 'privacy-policy.php', 'customer-support.php'] as $l) ok(strpos($home, 'href="' . $l . '"') !== false, "footer is missing a link to $l");
+});
+t('design system file is loaded and the catalog shows no placeholder pictures', function () use ($BASE) {
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'assets/css/fs-design.css') !== false, 'fs-design.css is not loaded');
+    $js = file_get_contents(BASEPATH_T . '/assets/js/app.js');
+    ok(strpos($js, 'function hasPhoto') !== false && strpos($js, 'hasPhoto(veg) ?') !== false, 'catalog still renders a picture slot for every vegetable');
+});
+t('no emoji in the ordering page markup or its script', function () {
+    $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u';
+    foreach (['index.php', 'assets/js/app.js', 'components/header.php', 'components/layout.php', 'terms.php', 'refund-policy.php', 'privacy-policy.php'] as $f) {
+        ok(!preg_match($re, file_get_contents(BASEPATH_T . '/' . $f)), "$f still contains an emoji");
+    }
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

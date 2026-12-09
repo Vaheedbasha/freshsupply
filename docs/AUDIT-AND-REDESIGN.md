@@ -164,3 +164,33 @@ Tests: 38 passing (`php tests/security.php`). 12 of the new ones were red before
 | Vulnerable dependencies | PHPMailer 6.9.3 to 6.12.0. Bootstrap and Chart.js loaded from the CDN now carry integrity hashes (SRI). |
 
 Owner action: after deploy, open Admin > Two-factor sign-in and turn it on for your admin account. Keep your setup key somewhere safe; to recover, someone with database access clears `admins.totp_secret`.
+
+## 7. Phase 2b: design system v1 and the "30 AI tells" check
+
+Chosen with the owner: warm "market-fresh" look, vegetable photos later (none yet), draft policy pages, ordering page first.
+
+Design system: `assets/css/fs-design.css` (loaded last on public pages). Leaf green `#2F5D3A` is the only brand colour, saffron `#B85C0A`
+is used for the main order button only, warm off-white page `#F7F2E8`, surface `#FFFDF8`. Fraunces for headings, Source Sans 3 for text.
+Corners: 6px controls, 10px cards, pill badges. Borders instead of shadows (shadows kept for pop-ups and menus).
+
+| # | Tell (PDF) | Status on ordering page | Elsewhere |
+|---|---|---|---|
+| 1 | Harsh gradients | gone (header flat) | admin login, a progress bar still use one |
+| 3 | Pure white background | warm off-white | admin is still white |
+| 4,20,27,28 | Rainbow, purple/black, neon, pastel | one green + one saffron | cart/account use old tints for status chips |
+| 5 | Shadow on everything | removed from cards and bars | admin pages |
+| 7 | Emojis | removed (dark mode toggle, banner, free-delivery text) | **237 emoji lines left**: cart, account, tracking, admin |
+| 8,22,23 | Glass, orbs, dot grid | none present | |
+| 10 | Default font | Fraunces + Source Sans 3 | |
+| 11 | Left colour stripe | none on ordering page | 3 in other CSS |
+| 12 | Fake testimonials | none on site | |
+| 18 | No real photos | placeholder leaf icons removed; text-first list. Needs real photos | |
+| 19 | Same rounded corners | 3 sizes | |
+| 21 | Skeleton loaders | animation off | |
+| 9 | Em dashes | removed from ordering page and page titles | 22 more in other pages |
+| 29 | Policy pages | Terms and Refund pages added (drafts with [placeholders]); footer links to Privacy, Terms, Refund, Contact, About, FAQ | |
+| 2 | Lucide-style icons | still the feather icon set in the header and nav | |
+
+Invented claims to review (About page): "Before 8 AM guaranteed", "No middlemen markup", "Easy Returns, satisfaction guaranteed", "Farm Fresh". Replace with what is true.
+
+Next screens (one at a time): cart and checkout, login and sign-up, my account and order tracking, About/FAQ/support copy, admin.

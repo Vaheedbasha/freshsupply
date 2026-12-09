@@ -1,0 +1,151 @@
+/* ============================================================
+   FreshSupply design system v1 ("market-fresh")
+   Loaded last on public pages. It re-points the old CSS variables
+   so every page moves together, then fixes the few places that
+   hard-code their own colours.
+
+   Rules (from the "30 AI tells" checklist):
+   - one brand colour (leaf green), one accent (saffron, order button only)
+   - warm off-white page, no pure white page background
+   - borders instead of shadows; shadows only on pop-ups and menus
+   - three corner sizes: 6px controls, 10px cards, 999px badges
+   - no gradients, no emojis in UI text, hover only on clickable things
+   ============================================================ */
+:root {
+  /* brand */
+  --fs-leaf: #2F5D3A;
+  --fs-leaf-dark: #234A2D;
+  --fs-leaf-tint: #E7EEE1;
+  --fs-saffron: #B85C0A;          /* white text on this passes 4.5:1 */
+  --fs-saffron-dark: #9A4C06;
+  /* neutrals (warm) */
+  --fs-page: #F7F2E8;
+  --fs-surface: #FFFDF8;
+  --fs-ink: #2A2A24;
+  --fs-ink-2: #55554A;
+  --fs-ink-3: #6E6E62;            /* smallest text, still 4.5:1 on page */
+  --fs-line: #DDD6C6;
+  --fs-line-strong: #C4BBA6;
+  --fs-danger: #A5281B;
+  /* scale */
+  --fs-r-ctl: 6px;
+  --fs-r-card: 10px;
+  --fs-font-head: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --fs-font-body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* re-point the legacy variables */
+  --green-primary: var(--fs-leaf);
+  --green-soft: #4F7F5A;
+  --green-mid: #3D6B47;
+  --green-light: var(--fs-leaf-tint);
+  --bg: var(--fs-page);
+  --card-bg: var(--fs-surface);
+  --text-primary: var(--fs-ink);
+  --text-secondary: var(--fs-ink-2);
+  --text-muted: var(--fs-ink-3);
+  --border: var(--fs-line);
+  --border-input: var(--fs-line-strong);
+  --shadow-card: none;
+  --shadow-hover: none;
+  --shadow-sticky: none;
+  --radius-card: var(--fs-r-card);
+  --radius-btn: var(--fs-r-ctl);
+  --radius-input: var(--fs-r-ctl);
+  --badge-bg: var(--fs-danger);
+  --skeleton: #EAE4D6;
+}
+
+/* ---- type ---- */
+body, button, input, select, textarea { font-family: var(--fs-font-body) !important; }
+body { font-size: 16px; line-height: 1.5; background: var(--fs-page); color: var(--fs-ink); }
+h1, h2, h3, .page-section-title h2, .logo-text, .cart-title, .section-title {
+  font-family: var(--fs-font-head) !important;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ---- header: flat brand colour, hairline, no glow ---- */
+.app-header {
+  background: var(--fs-leaf) !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--fs-leaf-dark);
+}
+.app-header .logo-text, .app-header .logo-text span, .app-header .header-title { color: #fff !important; }
+.app-header .logo-icon { background: rgba(255,255,255,.14); border-radius: var(--fs-r-ctl); }
+
+/* ---- flat surfaces: borders, not shadows ---- */
+.veggie-card, .d-veg-row, .cart-section-card, .order-summary, .summary-card, .dash-card, .card,
+.dash-order-card, .addr-card, .auth-card, .success-card {
+  box-shadow: none !important;
+  border: 1px solid var(--fs-line);
+  border-radius: var(--fs-r-card);
+  background: var(--fs-surface);
+}
+.veggie-card.in-cart { border-color: var(--fs-leaf); box-shadow: none !important; }
+/* hover/lift only on things you can click */
+.d-veg-row:hover { box-shadow: none !important; transform: none !important; }
+.veggie-card:hover, .cart-section-card:hover, .card:hover { transform: none !important; box-shadow: none !important; }
+
+/* ---- controls ---- */
+.veg-search-input, .form-control, input[type=text], input[type=tel], input[type=email], input[type=password], input[type=number], textarea, select {
+  border-radius: var(--fs-r-ctl);
+  border: 1px solid var(--fs-line-strong);
+  background: var(--fs-surface);
+}
+.veg-search-input:focus, .form-control:focus, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--fs-leaf); outline-offset: 1px; box-shadow: none !important; border-color: var(--fs-leaf);
+}
+button:focus-visible, a:focus-visible { outline: 2px solid var(--fs-leaf); outline-offset: 2px; }
+
+/* primary action = saffron, everything else leaf or outline */
+.submit-btn, .place-order-btn, .proceed-btn, .btn-proceed, #proceedBtn, .summary-cta, a.proceed-order, .order-btn {
+  background: var(--fs-saffron) !important; color: #fff !important; border-radius: var(--fs-r-ctl) !important; box-shadow: none !important;
+}
+.submit-btn:hover, .place-order-btn:hover, .proceed-btn:hover, .btn-proceed:hover, #proceedBtn:hover, .summary-cta:hover, a.proceed-order:hover, .order-btn:hover {
+  background: var(--fs-saffron-dark) !important;
+}
+.refresh-prices-btn, .login-btn, .btn-green { background: var(--fs-leaf) !important; border-radius: var(--fs-r-ctl) !important; box-shadow: none !important; }
+.refresh-prices-btn:hover, .btn-green:hover { background: var(--fs-leaf-dark) !important; }
+
+/* quantity stepper: square-ish, quiet */
+.qty-btn, .stepper-btn, .d-qty-btn { border-radius: var(--fs-r-ctl) !important; }
+
+/* ---- no decorative gradients, shimmer or pulse ---- */
+[class*="skeleton"], [class*="shimmer"] { animation: none !important; background-image: none !important; background-color: var(--skeleton) !important; }
+.free-delivery-bar, [class*="progress-fill"] { background-image: none !important; background-color: var(--fs-leaf) !important; }
+
+/* ---- badges: one pill size ---- */
+.badge, .nav-badge, .bottom-nav-badge, .cart-badge { background: var(--fs-danger); border-radius: 999px; }
+
+/* ---- bottom nav: hairline, not a shadow ---- */
+.bottom-nav { box-shadow: none !important; border-top: 1px solid var(--fs-line); background: var(--fs-surface); }
+.bottom-nav-item.active { color: var(--fs-leaf); }
+
+/* ---- menus and pop-ups keep a shadow (the only place shadows belong) ---- */
+.fs-dialog, .toast, .dropdown-menu, .modal-content { box-shadow: 0 8px 28px rgba(42,42,36,.18) !important; border-radius: var(--fs-r-card); }
+
+/* text-first catalog: a picture slot exists only for vegetables that have a real photo */
+.veg-unavail-text { font-size: 12px; font-weight: 600; color: var(--fs-danger); margin-left: 6px; }
+.veggie-list-desktop { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.d-veg-row .d-veg-name, .veggie-card .veggie-name { overflow-wrap: anywhere; }
+.summary-proceed-btn { background: var(--fs-saffron) !important; color: #fff !important; border-radius: var(--fs-r-ctl) !important; box-shadow: none !important; }
+.summary-proceed-btn:hover { background: var(--fs-saffron-dark) !important; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---- site footer (policy links) ---- */
+.site-footer { border-top: 1px solid var(--fs-line); background: var(--fs-surface); padding: 20px 16px calc(var(--bottom-nav-height, 64px) + 20px); text-align: center; font-size: 14px; color: var(--fs-ink-2); }
+.site-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; margin-bottom: 10px; }
+.site-footer a { color: var(--fs-leaf); text-decoration: underline; text-underline-offset: 3px; min-height: 32px; display: inline-flex; align-items: center; }
+.site-footer p { margin: 0; color: var(--fs-ink-3); font-size: 13px; }
+@media (min-width: 768px) { .site-footer { padding-bottom: 24px; } }
+.dm-label { font-size: 12px; font-weight: 600; }
+/* policy pages */
+.policy { max-width: 720px; margin: 0 auto; padding: 24px 16px 8px; }
+.policy h1 { font-size: 28px; margin: 0 0 4px; }
+.policy .updated { font-size: 14px; color: var(--fs-ink-3); margin-bottom: 20px; }
+.policy section { border: 1px solid var(--fs-line); background: var(--fs-surface); border-radius: var(--fs-r-card); padding: 20px; margin-bottom: 14px; }
+.policy h2 { font-size: 18px; margin: 0 0 8px; }
+.policy p, .policy li { font-size: 16px; line-height: 1.7; color: var(--fs-ink-2); }
+.policy ul { padding-left: 20px; margin: 6px 0 0; }
+.policy .draft { border: 1px dashed var(--fs-saffron); border-radius: var(--fs-r-ctl); padding: 10px 14px; margin-bottom: 18px; color: var(--fs-ink); font-size: 15px; background: #FBF1E4; }

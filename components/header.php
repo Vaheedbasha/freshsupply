@@ -42,7 +42,7 @@ $supplierWhatsapp = SUPPLIER_WHATSAPP;
 
       <!-- Dark Mode Toggle -->
       <button class="dark-toggle-btn" onclick="toggleDarkMode()" aria-label="Toggle dark mode" title="Toggle dark mode">
-        <span id="darkModeIcon">🌙</span>
+        <span id="darkModeIcon" class="dm-label">Dark</span>
       </button>
       
       <!-- Desktop: WhatsApp pill -->
