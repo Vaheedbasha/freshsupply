@@ -4,7 +4,6 @@ includes/config.php
 .env.*
 mail-log.txt
 *.log
-includes/seed.php
 includes/seed-admin.php
 *.sql
 
