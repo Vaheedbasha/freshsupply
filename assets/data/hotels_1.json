@@ -1,0 +1,34 @@
+{
+  "hotels": [
+    {
+      "id": "HTL001",
+      "name": "The Grand Palace Hotel",
+      "contact": "9999999999",
+      "address": "MG Road, Hyderabad"
+    },
+    {
+      "id": "HTL002",
+      "name": "Sunrise Residency",
+      "contact": "9999999999",
+      "address": "Banjara Hills, Hyderabad"
+    },
+    {
+      "id": "HTL003",
+      "name": "Hotel Royal Inn",
+      "contact": "9999999999",
+      "address": "Secunderabad, Hyderabad"
+    },
+    {
+      "id": "HTL004",
+      "name": "Green Valley Resort",
+      "contact": "9999999999",
+      "address": "Gachibowli, Hyderabad"
+    },
+    {
+      "id": "HTL005",
+      "name": "City Star Hotel",
+      "contact": "9999999999",
+      "address": "Jubilee Hills, Hyderabad"
+    }
+  ]
+}

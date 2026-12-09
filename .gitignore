@@ -1,0 +1,15 @@
+# Secrets and server-only files
+includes/config.php
+.env
+.env.*
+mail-log.txt
+*.log
+vendor/
+composer.phar
+includes/seed.php
+includes/seed-admin.php
+*.sql
+
+# Misc
+.DS_Store
+Thumbs.db

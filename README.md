@@ -1,0 +1,20 @@
+# FreshSupply
+
+A PHP/MySQL web app for ordering fresh vegetables: customer accounts, cart and orders,
+an admin panel, and email notifications.
+
+## Setup
+
+1. Copy `includes/config.example.php` to `includes/config.php` and fill in your own
+   database, SMTP and admin settings. **Never commit `config.php`.**
+2. Import your database schema (not included in this repo).
+3. Run `composer install` to fetch PHPMailer into `vendor/`.
+4. For SMTP, use an app password or a transactional email service (for example a
+   Hostinger mailbox, Brevo or Resend). Do not reuse a personal account password.
+5. Create a Google Apps Script web app from `docs/apps-script.gs` and set
+   `GOOGLE_SCRIPT_URL` in `api/submit.php`.
+
+## Notes
+
+- `.htaccess` blocks web access to logs, scripts and tooling files.
+- Demo data and phone numbers in this repo are placeholders.

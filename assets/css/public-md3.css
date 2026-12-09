@@ -1,0 +1,188 @@
+/* ══════════════════════════════════════════════════════════════
+   FreshSupply — Public MD3 Refinements
+   Builds on top of base.css, layout.css, components.css, ordering.css
+   to bring MD3 design language to the public site
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── Elevated Card Override ── */
+.form-section,
+.dash-order-card,
+.cart-section-card {
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03) !important;
+  transition: box-shadow 0.2s ease, transform 0.15s ease !important;
+}
+.form-section:hover,
+.dash-order-card:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06) !important;
+}
+
+/* ── Smoother form controls ── */
+.form-control,
+.addr-fi,
+.qty-input {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.form-control:focus,
+.addr-fi:focus,
+.qty-input:focus {
+  border-color: #2E7D32 !important;
+  box-shadow: 0 0 0 3px rgba(46,125,50,0.1) !important;
+}
+
+/* ── MD3 Styled Buttons ── */
+.submit-btn,
+.go-order-btn,
+.new-order-btn,
+.summary-proceed-btn,
+.sticky-cart-btn {
+  border-radius: 12px !important;
+  transition: all 0.2s ease !important;
+}
+.submit-btn:hover,
+.go-order-btn:hover,
+.new-order-btn:hover,
+.summary-proceed-btn:hover {
+  box-shadow: 0 4px 16px rgba(46,125,50,0.25) !important;
+  transform: translateY(-1px);
+}
+.submit-btn:active,
+.go-order-btn:active,
+.new-order-btn:active,
+.summary-proceed-btn:active {
+  transform: scale(0.98) !important;
+}
+
+/* ── MD3 Dialogs (match admin) ── */
+.fs-dialog {
+  border-radius: 24px !important;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.18), 0 8px 24px rgba(0,0,0,0.1) !important;
+}
+.fs-dialog-icon {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 14px !important;
+  background: #E8F5E9 !important;
+  color: #2E7D32 !important;
+}
+.fs-dialog-confirm {
+  border-radius: 10px !important;
+}
+
+/* ── Back to top refined ── */
+.back-to-top {
+  border-radius: 12px !important;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1) !important;
+}
+
+/* ── Bottom nav active state refinement ── */
+.bottom-nav-item.active {
+  font-weight: 600 !important;
+}
+
+/* ── Acc hub card refinement ── */
+.acc-hub-card {
+  border-radius: 14px !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+.acc-hub-card:hover {
+  box-shadow: 0 4px 12px rgba(46,125,50,0.08) !important;
+}
+
+/* ── Acc welcome header refinement ── */
+.acc-welcome {
+  border-radius: 16px !important;
+  box-shadow: 0 4px 16px rgba(46,125,50,0.2) !important;
+}
+
+/* ── Dashboard order card refinement ── */
+.dash-order-card {
+  border-radius: 14px !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03) !important;
+}
+
+/* ── Profile card refinement ── */
+.profile-card {
+  border-radius: 14px !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03) !important;
+}
+
+/* ── Inline address form refinement ── */
+.inline-addr-form {
+  border-radius: 14px !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03) !important;
+}
+
+/* ── Progress bar refinement ── */
+.dash-pdot {
+  width: 10px !important;
+  height: 10px !important;
+}
+.dash-pdot.current {
+  transform: scale(1.25) !important;
+}
+.dash-pline {
+  height: 3px !important;
+}
+
+/* ── Desktop veg row refinement ── */
+.d-veg-row {
+  border-radius: 12px !important;
+  transition: box-shadow 0.15s, border-color 0.15s !important;
+}
+.d-veg-row.in-cart {
+  border-width: 1.5px !important;
+}
+
+/* ── Address accordion refinement ── */
+.addr-accordion {
+  border-radius: 12px !important;
+}
+.addr-select-option {
+  border-radius: 10px !important;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s !important;
+}
+.addr-select-option:hover {
+  box-shadow: 0 2px 8px rgba(46,125,50,0.06);
+}
+.addr-select-option.selected {
+  box-shadow: 0 0 0 2px rgba(46,125,50,0.08);
+}
+
+/* ── Cart items refinement ── */
+.ci-row {
+  padding: 14px 16px !important;
+  border-bottom: 1px solid #F3F4F6 !important;
+}
+.cqty-btn {
+  border-radius: 8px !important;
+  transition: all 0.15s !important;
+}
+.cqty-btn:hover {
+  background: #E8F5E9 !important;
+  color: #2E7D32 !important;
+}
+.cqty-input {
+  border-radius: 8px !important;
+}
+
+/* ── Toast refinement ── */
+.app-toast {
+  border-radius: 12px !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2) !important;
+}
+
+/* ── Veggie card refinement ── */
+.veggie-card.in-cart {
+  border-color: #2E7D32 !important;
+}
+
+/* ── Success screen refinement ── */
+.success-icon-wrap {
+  width: 72px !important;
+  height: 72px !important;
+}
+
+/* ── Seasonal banner refinement ── */
+.seasonal-banner {
+  border-radius: 14px !important;
+}

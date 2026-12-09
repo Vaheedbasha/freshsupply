@@ -1,0 +1,611 @@
+/**
+ * FreshSupply — app.js
+ * Ordering page logic.
+ * Fetches vegetables from API, renders mobile + desktop views,
+ * syncs cart, updates summary panel.
+ */
+
+const IMG_FALLBACK = (typeof fsUrl === 'function')
+  ? fsUrl('assets/images/vegetables/placeholder.svg')
+  : '/assets/images/vegetables/placeholder.svg';
+const TRANSPORT    = window.TRANSPORT_FEE !== undefined ? window.TRANSPORT_FEE : 39;
+
+// ── Weight presets for Kg-based items ───────────────────────────
+// Allow up to 100kg. Below 1kg use 250g increments. At/above 1kg use 1kg increments.
+const WEIGHT_VALUES  = (function() {
+  const vals = [0, 0.25, 0.5, 0.75];
+  for (let i = 1; i <= 100; i++) vals.push(i);
+  return vals;
+})();
+const WEIGHT_LABELS  = {};
+WEIGHT_VALUES.forEach(v => {
+  if (v === 0) WEIGHT_LABELS[0] = '0';
+  else if (v < 1) WEIGHT_LABELS[v] = Math.round(v * 1000) + 'g';
+  else WEIGHT_LABELS[v] = v + 'kg';
+});
+
+function isWeightBased(unit) { return unit === 'Kg'; }
+
+function weightLabel(qty) {
+  return WEIGHT_LABELS[qty] || (qty >= 1 ? qty + 'kg' : Math.round(qty * 1000) + 'g');
+}
+
+function displayQty(qty, unit) {
+  if (unit !== 'Kg') return qty + ' ' + unit;
+  return weightLabel(qty);
+}
+
+/** Move one step forward/backward through the weight presets */
+function nextWeight(currentQty, delta) {
+  const idx = WEIGHT_VALUES.indexOf(currentQty);
+  if (idx === -1) {
+    // Unknown qty — snap to nearest
+    return delta > 0 ? WEIGHT_VALUES[1] : 0;
+  }
+  const newIdx = Math.max(0, Math.min(WEIGHT_VALUES.length - 1, idx + delta));
+  return WEIGHT_VALUES[newIdx];
+}
+
+let VEGETABLES = []; // loaded from api/vegetables.php
+let catalogueDemo = false;
+// ── Search state ──────────────────────────────────────────────
+let searchQuery = '';
+
+// ── Init ──────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  showSkeletons();
+  await loadVegetables();
+  hideSkeletons();
+  renderMobileList();
+  renderDesktopList();
+  updateSummaryPanel();
+  updateCartUI();
+  updateBottomNavBadge();
+  renderSeasonalBanner();
+});
+
+// ── Show skeleton placeholders ────────────────────────────────
+function showSkeletons() {
+  ['veggieListMobile', 'veggieListDesktop'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = Array(6).fill(`
+      <div class="veg-skeleton">
+        <div class="veg-skel-img skeleton-pulse"></div>
+        <div class="veg-skel-info">
+          <div class="veg-skel-line w-60 skeleton-pulse"></div>
+          <div class="veg-skel-line w-40 skeleton-pulse"></div>
+        </div>
+        <div class="veg-skel-ctrl">
+          <div class="veg-skel-btn skeleton-pulse"></div>
+          <div class="veg-skel-input skeleton-pulse"></div>
+          <div class="veg-skel-btn skeleton-pulse"></div>
+        </div>
+      </div>
+    `).join('');
+  });
+}
+
+function hideSkeletons() {
+  // Skeletons get replaced when render is called
+}
+
+// ── Load vegetables from DB via API ───────────────────────────
+async function loadVegetables() {
+  try {
+    const res  = await fetch(fsUrl('api/vegetables.php?action=list'));
+    const data = await res.json();
+    if (data.success && Array.isArray(data.vegetables)) {
+      VEGETABLES = data.vegetables;
+      catalogueDemo = !!data.demo;
+    }
+  } catch (e) {
+    console.error('Failed to load vegetables:', e);
+  }
+}
+
+// ── Seasonal banner offers ────────────────────────────────────
+const SEASONAL_BANNERS = [
+  { emoji: '🌿', text: 'Fresh Stock Just Arrived!', sub: 'Order now for next-day delivery' },
+  { emoji: '🌱', text: 'Support Local Farmers', sub: 'Farm-fresh vegetables, directly from the source' },
+  { emoji: '🥬', text: 'Daily Fresh Arrivals', sub: 'We stock only the freshest produce' },
+];
+
+function renderSeasonalBanner() {
+  const container = document.getElementById('seasonalBanner');
+  if (!container) return;
+  const banner    = SEASONAL_BANNERS[Math.floor(Math.random() * SEASONAL_BANNERS.length)];
+  container.innerHTML = `
+    <div class="seasonal-banner">
+      <span class="seasonal-emoji">${banner.emoji}</span>
+      <div class="seasonal-text">
+        <strong>${banner.text}</strong>
+        <span>${banner.sub}</span>
+      </div>
+    </div>`;
+}
+
+// ── Search/filter vegetables ──────────────────────────────────
+function filterVegetables() {
+  const mInput = document.getElementById('vegSearch');
+  const dInput = document.getElementById('vegSearchDesktop');
+  const mVal = (mInput?.value || '').toLowerCase().trim();
+  const dVal = (dInput?.value || '').toLowerCase().trim();
+  // Use whichever value is non-empty — both are synced below
+  searchQuery = mVal || dVal;
+  // Sync both search bars
+  if (mInput) mInput.value = searchQuery;
+  if (dInput) dInput.value = searchQuery;
+  renderMobileList();
+  renderDesktopList();
+}
+
+function getFilteredVegetables() {
+  if (!searchQuery) return VEGETABLES;
+  return VEGETABLES.filter(v =>
+    v.name.toLowerCase().includes(searchQuery)
+  );
+}
+
+function catalogueEmptyHtml() {
+  return `<div class="veggie-loading" style="text-align:center;padding:32px 16px;">
+    <p style="font-weight:600;margin-bottom:6px;">No vegetables available</p>
+    <span style="font-size:13px;color:var(--text-muted);">Please try again in a moment.</span>
+  </div>`;
+}
+
+// ── Refresh prices (called by refresh button) ─────────────────
+async function refreshPrices() {
+  // Show spinning state on both buttons
+  ['refreshBtn', 'refreshBtnDesktop'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.classList.add('spinning');
+  });
+
+  await loadVegetables();
+  renderMobileList();
+  renderDesktopList();
+  updateSummaryPanel();
+
+  ['refreshBtn', 'refreshBtnDesktop'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.classList.remove('spinning');
+  });
+
+  // Show toast
+  showToast('Prices updated!');
+}
+
+// ══════════════════════════════════════════════════════════════
+// MOBILE — vertical cards
+// ══════════════════════════════════════════════════════════════
+function renderMobileList() {
+  const list = document.getElementById('veggieListMobile');
+  if (!list) return;
+
+  const filtered = getFilteredVegetables();
+
+  if (!filtered.length) {
+    list.innerHTML = VEGETABLES.length
+      ? `<div class="veggie-loading" style="text-align:center;padding:32px 16px;">
+           <p style="font-weight:600;margin-bottom:6px;">No results for "${searchQuery}"</p>
+           <span style="font-size:13px;color:var(--text-muted);">Try a different search term</span>
+         </div>`
+      : catalogueEmptyHtml();
+    return;
+  }
+
+  list.innerHTML = filtered.map(veg => mobileCard(veg)).join('');
+}
+
+function mobileCard(veg) {
+  const qty     = Cart.qty(veg.veg_id);
+  const imgSrc  = veg.image_url || IMG_FALLBACK;
+  const unavail = !parseInt(veg.is_available);
+  const inCart  = qty > 0;
+  const weight  = isWeightBased(veg.unit);
+  return `
+    <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''}"
+         id="m-card-${veg.veg_id}">
+      <div class="veggie-img-wrap" style="position:relative;">
+        <img src="${imgSrc}" alt="${veg.name}" loading="lazy"
+             onerror="this.src='${IMG_FALLBACK}'">
+        ${unavail ? '<div class="veggie-unavail-badge">Unavailable</div>' : ''}
+      </div>
+      <div class="veggie-info">
+        <div class="veggie-name">${veg.name}</div>
+        <div class="veggie-price">
+          <strong>&#8377;${parseFloat(veg.price).toLocaleString('en-IN')}</strong>
+          <span class="veggie-unit">/ ${veg.unit}</span>
+        </div>
+      </div>
+      <div class="qty-control">
+        <button class="qty-btn minus"
+                id="m-minus-${veg.veg_id}"
+                onclick="${weight ? `cycleQty('${veg.veg_id}',-1,'m')` : `updateQty('${veg.veg_id}',-1,'m')`}"
+                ${qty === 0 || unavail ? 'disabled' : ''}
+                aria-label="Decrease quantity of ${veg.name}">&#8722;</button>
+        ${weight
+          ? `<input class="qty-input qty-weight-input" type="text" readonly
+                   value="${weightLabel(qty)}" id="m-qty-${veg.veg_id}"
+                   aria-label="Quantity of ${veg.name}"
+                   ${unavail ? 'disabled' : ''}>`
+          : `<input class="qty-input" type="number" min="0" max="999"
+                   value="${qty}" id="m-qty-${veg.veg_id}"
+                   aria-label="Quantity of ${veg.name}"
+                   ${unavail ? 'disabled' : ''}
+                   oninput="handleQtyInput('${veg.veg_id}',this.value,'m')">`
+        }
+        <button class="qty-btn plus"
+                onclick="${weight ? `cycleQty('${veg.veg_id}',1,'m')` : `updateQty('${veg.veg_id}',1,'m')`}"
+                ${unavail ? 'disabled' : ''}
+                aria-label="Increase quantity of ${veg.name}">+</button>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// DESKTOP — compact horizontal rows
+// ══════════════════════════════════════════════════════════════
+function renderDesktopList() {
+  const list = document.getElementById('veggieListDesktop');
+  if (!list) return;
+
+  const filtered = getFilteredVegetables();
+
+  if (!filtered.length) {
+    list.innerHTML = VEGETABLES.length
+      ? `<div class="veggie-loading" style="text-align:center;padding:32px 16px;">
+           <p style="font-weight:600;margin-bottom:6px;">No results for "${searchQuery}"</p>
+           <span style="font-size:13px;color:var(--text-muted);">Try a different search term</span>
+         </div>`
+      : catalogueEmptyHtml();
+    return;
+  }
+
+  list.innerHTML = filtered.map(veg => desktopRow(veg)).join('');
+}
+
+function desktopRow(veg) {
+  const qty     = Cart.qty(veg.veg_id);
+  const imgSrc  = veg.image_url || IMG_FALLBACK;
+  const unavail = !parseInt(veg.is_available);
+  const inCart  = qty > 0;
+  const weight  = isWeightBased(veg.unit);
+  return `
+    <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''}"
+         id="d-card-${veg.veg_id}">
+      <div class="d-veg-img" style="position:relative;">
+        <img src="${imgSrc}" alt="${veg.name}" loading="lazy"
+             onerror="this.src='${IMG_FALLBACK}'">
+        ${unavail ? '<div class="d-unavail-overlay">Unavailable</div>' : ''}
+      </div>
+      <div class="d-veg-info">
+        <span class="d-veg-name">${veg.name}</span>
+        <span class="d-veg-price">
+          &#8377;${parseFloat(veg.price).toLocaleString('en-IN')}
+          <em>/ ${veg.unit}</em>
+        </span>
+      </div>
+      <div class="qty-control d-qty">
+        <button class="qty-btn minus"
+                id="d-minus-${veg.veg_id}"
+                onclick="${weight ? `cycleQty('${veg.veg_id}',-1,'d')` : `updateQty('${veg.veg_id}',-1,'d')`}"
+                ${qty === 0 || unavail ? 'disabled' : ''}
+                aria-label="Decrease quantity of ${veg.name}">&#8722;</button>
+        ${weight
+          ? `<input class="qty-input qty-weight-input" type="text" readonly
+                   value="${weightLabel(qty)}" id="d-qty-${veg.veg_id}"
+                   aria-label="Quantity of ${veg.name}"
+                   ${unavail ? 'disabled' : ''}>`
+          : `<input class="qty-input" type="number" min="0" max="999"
+                   value="${qty}" id="d-qty-${veg.veg_id}"
+                   aria-label="Quantity of ${veg.name}"
+                   ${unavail ? 'disabled' : ''}
+                   oninput="handleQtyInput('${veg.veg_id}',this.value,'d')">`
+        }
+        <button class="qty-btn plus"
+                onclick="${weight ? `cycleQty('${veg.veg_id}',1,'d')` : `updateQty('${veg.veg_id}',1,'d')`}"
+                ${unavail ? 'disabled' : ''}
+                aria-label="Increase quantity of ${veg.name}">+</button>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+// QTY CONTROLS
+// ══════════════════════════════════════════════════════════════
+
+/** Cycle weight-based qty through presets (used for Kg items) */
+function cycleQty(vegId, delta, ctx) {
+  const currentQty = Cart.qty(vegId);
+  const newQty = nextWeight(currentQty, delta);
+  if (newQty === currentQty) return; // at min/max
+  // Update the current view's input BEFORE applyQtyChange (just like updateQty does)
+  const input = document.getElementById(`${ctx}-qty-${vegId}`);
+  if (input) input.value = weightLabel(newQty);
+  applyQtyChange(vegId, newQty, ctx);
+}
+
+function updateQty(vegId, delta, ctx) {
+  const input = document.getElementById(`${ctx}-qty-${vegId}`);
+  if (!input) return;
+  const newVal = Math.max(0, (parseInt(input.value) || 0) + delta);
+  input.value  = newVal;
+  applyQtyChange(vegId, newVal, ctx);
+}
+
+function handleQtyInput(vegId, rawVal, ctx) {
+  let val = parseInt(rawVal);
+  if (isNaN(val) || val < 0) val = 0;
+  if (val > 100) val = 100;
+  const input = document.getElementById(`${ctx}-qty-${vegId}`);
+  if (input) input.value = val;
+  applyQtyChange(vegId, val, ctx);
+}
+
+function applyQtyChange(vegId, qty, ctx) {
+  const veg = VEGETABLES.find(v => v.veg_id === vegId);
+  if (!veg) return;
+  const weight = isWeightBased(veg.unit);
+
+  // Update card highlight + minus button state
+  const prefix = ctx === 'm' ? 'm-card-' : 'd-card-';
+  const card   = document.getElementById(prefix + vegId);
+  if (card) {
+    card.classList.toggle('in-cart', qty > 0);
+    const minus = card.querySelector('.qty-btn.minus');
+    if (minus) minus.disabled = (qty === 0);
+  }
+
+  // Sync the other view (mobile ↔ desktop)
+  const otherCtx   = ctx === 'm' ? 'd' : 'm';
+  const otherInput = document.getElementById(`${otherCtx}-qty-${vegId}`);
+  if (otherInput) {
+    const otherCard = document.getElementById(
+      (otherCtx === 'm' ? 'm-card-' : 'd-card-') + vegId
+    );
+    if (weight) {
+      otherInput.value = weightLabel(qty);
+    } else {
+      otherInput.value = qty;
+    }
+    if (otherCard) {
+      otherCard.classList.toggle('in-cart', qty > 0);
+      const otherMinus = otherCard.querySelector('.qty-btn.minus');
+      if (otherMinus) otherMinus.disabled = (qty === 0);
+    }
+  }
+
+  // Update cart
+  if (qty === 0) {
+    Cart.remove(vegId);
+  } else {
+    Cart.set(
+      vegId,
+      veg.name,
+      veg.image_url || IMG_FALLBACK,
+      qty,
+      parseFloat(veg.price),
+      veg.unit
+    );
+  }
+
+  updateSummaryPanel();
+  updateCartUI();
+  updateBottomNavBadge();
+}
+
+// ══════════════════════════════════════════════════════════════
+// DESKTOP SUMMARY PANEL
+// ══════════════════════════════════════════════════════════════
+function updateSummaryPanel() {
+  const summaryItems  = document.getElementById('summaryItems');
+  const summaryBill   = document.getElementById('summaryBill');
+  const summaryAction = document.getElementById('summaryAction');
+  const countChip     = document.getElementById('summaryCountChip');
+  if (!summaryItems) return;
+
+  const items       = Cart.get();
+  const uniqueCount = items.length;
+
+  // Update count chip
+  if (countChip) {
+    countChip.textContent = `${uniqueCount} ${uniqueCount === 1 ? 'item' : 'items'}`;
+    countChip.classList.toggle('visible', uniqueCount > 0);
+  }
+
+  if (uniqueCount === 0) {
+    summaryItems.innerHTML = `
+      <div class="summary-empty">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none"
+             stroke="var(--text-muted)" stroke-width="1.3"
+             stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+        </svg>
+        <p>No items yet</p>
+        <span>Add vegetables from the list</span>
+      </div>`;
+    if (summaryBill)   summaryBill.style.display   = 'none';
+    if (summaryAction) summaryAction.style.display = 'none';
+    return;
+  }
+
+  summaryItems.innerHTML = items.map(item => `
+    <div class="summary-item-row">
+      <div class="summary-item-img">
+        <img src="${item.img}" alt="" loading="lazy"
+             onerror="this.style.display='none'">
+      </div>
+      <div class="summary-item-info">
+        <span class="summary-item-name">${item.name}</span>
+        <span class="summary-item-qty">${displayQty(item.qty, item.unit)}</span>
+      </div>
+      <span class="summary-item-price">
+        &#8377;${(item.qty * item.price).toLocaleString('en-IN')}
+      </span>
+    </div>`).join('');
+
+  // Also update the local input fields with the formatted weight label
+  items.forEach(item => {
+    if (isWeightBased(item.unit)) {
+      ['m-qty-' + item.id, 'd-qty-' + item.id].forEach(function(id) {
+        const inp = document.getElementById(id);
+        if (inp) inp.value = weightLabel(item.qty);
+      });
+    }
+  });
+
+  const subtotal          = Cart.subtotal();
+  const freeDeliveryMin   = window.FREE_DELIVERY_MIN || 500;
+  const freeDelivery      = subtotal >= freeDeliveryMin;
+  const transport         = freeDelivery ? 0 : TRANSPORT;
+  const total             = subtotal + transport;
+
+  const subEl        = document.getElementById('summarySubtotal');
+  const totEl        = document.getElementById('summaryTotal');
+  const transportRow = document.getElementById('summaryTransportRow');
+
+  if (subEl) subEl.textContent = `\u20B9${subtotal.toLocaleString('en-IN')}`;
+
+  if (transportRow) {
+    if (freeDelivery) {
+      transportRow.innerHTML = '<span style="color:var(--green-primary);font-weight:600;">🎉 Free Delivery</span><span style="color:var(--green-primary);">₹0</span>';
+    } else {
+      transportRow.innerHTML = `<span>Transport</span><span>₹${TRANSPORT.toLocaleString('en-IN')}</span>`;
+    }
+  }
+
+  if (totEl) totEl.textContent = `\u20B9${total.toLocaleString('en-IN')}`;
+
+  if (summaryBill)   summaryBill.style.display   = 'block';
+  if (summaryAction) summaryAction.style.display = 'block';
+}
+
+// ── Clear cart (desktop) ──────────────────────────────────────
+function clearCartDesktop() {
+  let backdrop = document.getElementById('desktopClearBackdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id        = 'desktopClearBackdrop';
+    backdrop.className = 'fs-dialog-backdrop';
+    backdrop.onclick   = closeDesktopClearDialog;
+    document.body.appendChild(backdrop);
+
+    const dialog = document.createElement('div');
+    dialog.id        = 'desktopClearDialog';
+    dialog.className = 'fs-dialog';
+    dialog.innerHTML = `
+      <div class="fs-dialog-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          <path d="M10 11v6M14 11v6"/>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+        </svg>
+      </div>
+      <h3 class="fs-dialog-title">Clear all items?</h3>
+      <p class="fs-dialog-msg">All vegetables will be removed from your order.</p>
+      <div class="fs-dialog-actions">
+        <button class="fs-dialog-btn fs-dialog-cancel"
+                onclick="closeDesktopClearDialog()">Cancel</button>
+        <button class="fs-dialog-btn fs-dialog-confirm"
+                onclick="confirmDesktopClear()">Yes, Clear All</button>
+      </div>`;
+    document.body.appendChild(dialog);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeDesktopClearDialog();
+    });
+  }
+  backdrop.classList.add('visible');
+  document.getElementById('desktopClearDialog').classList.add('visible');
+}
+
+function closeDesktopClearDialog() {
+  const b = document.getElementById('desktopClearBackdrop');
+  const d = document.getElementById('desktopClearDialog');
+  if (b) b.classList.remove('visible');
+  if (d) d.classList.remove('visible');
+}
+
+function confirmDesktopClear() {
+  closeDesktopClearDialog();
+  Cart.clear();
+  // Reset all inputs
+  VEGETABLES.forEach(veg => {
+    ['m', 'd'].forEach(ctx => {
+      const inp  = document.getElementById(`${ctx}-qty-${veg.veg_id}`);
+      if (inp) inp.value = 0;
+      const card = document.getElementById(`${ctx}-card-${veg.veg_id}`);
+      if (card) {
+        card.classList.remove('in-cart');
+        const minus = card.querySelector('.qty-btn.minus');
+        if (minus) minus.disabled = true;
+      }
+    });
+  });
+  updateSummaryPanel();
+  updateCartUI();
+  updateBottomNavBadge();
+}
+
+// ══════════════════════════════════════════════════════════════
+// GLOBAL UI SYNC
+// ══════════════════════════════════════════════════════════════
+function updateCartUI() {
+  const uniqueCount = Cart.count();
+  const subtotal    = Cart.subtotal();
+
+  // Desktop header cart badge
+  const badge = document.getElementById('cartBadge');
+  if (badge) {
+    badge.textContent = uniqueCount;
+    badge.classList.toggle('hidden', uniqueCount === 0);
+  }
+
+  // Mobile sticky cart bar
+  const bar = document.getElementById('stickyCartBar');
+  if (bar) {
+    bar.classList.toggle('visible', uniqueCount > 0);
+    const countEl = bar.querySelector('.cart-bar-count');
+    const totalEl = bar.querySelector('.cart-bar-total');
+    if (countEl) countEl.textContent =
+      `${uniqueCount} ${uniqueCount === 1 ? 'Item' : 'Items'}`;
+    if (totalEl) totalEl.textContent =
+      `\u20B9${subtotal.toLocaleString('en-IN')}`;
+  }
+}
+
+function updateBottomNavBadge() {
+  const count = Cart.count();
+  const badge = document.getElementById('navCartBadge');
+  if (badge) {
+    badge.textContent = count;
+    badge.classList.toggle('hidden', count === 0);
+    // Update cart link aria-label with item count
+    const cartLink = document.querySelector('.bottom-nav-item[aria-label="View cart"]');
+    if (cartLink) {
+      cartLink.setAttribute('aria-label',
+        count > 0 ? `View cart (${count} ${count === 1 ? 'item' : 'items'})` : 'View cart (empty)');
+    }
+  }
+}
+
+// ── Toast notification ────────────────────────────────────────
+function showToast(msg) {
+  let t = document.getElementById('appToast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  t.setAttribute('role', 'alert');
+  // Announce to screen readers
+  const ann = document.getElementById('ariaToastAnnounce');
+  if (ann) { ann.textContent = msg; }
+  setTimeout(() => {
+    t.classList.remove('show');
+    t.removeAttribute('role');
+  }, 2500);
+}
