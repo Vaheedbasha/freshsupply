@@ -1,0 +1,274 @@
+<?php
+/**
+ * FreshSupply security tests (HTTP level).
+ *
+ * Run against a LOCAL test copy only (never the live site):
+ *   php -S localhost:8090 -t .          (in one terminal)
+ *   php tests/security.php               (in another)
+ *
+ * Uses the local test database from includes/config.php for fixtures.
+ * Exit code is the number of failed tests.
+ */
+declare(strict_types=1);
+
+$BASE = rtrim(getenv('FS_BASE') ?: 'http://localhost:8090', '/');
+if (!preg_match('#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#', $BASE)) {
+    fwrite(STDERR, "Refusing to run: FS_BASE must be localhost.\n");
+    exit(2);
+}
+define('BASEPATH_T', dirname(__DIR__));
+require BASEPATH_T . '/includes/bootstrap.php';
+if (DB_HOST !== 'localhost' && DB_HOST !== '127.0.0.1') {
+    fwrite(STDERR, "Refusing to run: config.php does not point at a local database.\n");
+    exit(2);
+}
+$pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS,
+    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+
+final class Client {
+    public string $jar;
+    public ?string $csrf = null;
+    public function __construct(private string $base) { $this->jar = tempnam(sys_get_temp_dir(), 'fsjar'); }
+    /** @return array{0:int,1:string,2:mixed} status, raw headers, decoded json|null */
+    public function req(string $method, string $path, $body = null, array $headers = [], bool $json = true): array {
+        $ch = curl_init($this->base . $path);
+        $h = $headers;
+        if ($this->csrf && $method !== 'GET') $h[] = 'X-CSRF-Token: ' . $this->csrf;
+        if ($body !== null && $json) { $h[] = 'Content-Type: application/json'; $body = json_encode($body); }
+        curl_setopt_array($ch, [
+            CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true,
+            CURLOPT_COOKIEJAR => $this->jar, CURLOPT_COOKIEFILE => $this->jar, CURLOPT_HTTPHEADER => $h,
+            CURLOPT_TIMEOUT => 20,
+        ]);
+        if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
+        $raw = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $hs = (int)curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+        curl_close($ch);
+        $hdr = substr((string)$raw, 0, $hs);
+        $txt = substr((string)$raw, $hs);
+        return [$status, $hdr, json_decode($txt, true), $txt];
+    }
+    public function withCsrf(): self {
+        [, , $j] = $this->req('GET', '/api/csrf.php');
+        $this->csrf = is_array($j) ? ($j['token'] ?? null) : null;
+        return $this;
+    }
+}
+
+$passed = 0; $failed = 0; $failures = [];
+function t(string $name, callable $fn): void {
+    global $passed, $failed, $failures, $pdo;
+    try { $pdo->exec('DELETE FROM rate_limits'); } catch (Throwable $e) { /* table is created on first use */ }
+    try { $fn(); $passed++; echo "  ok    $name\n"; }
+    catch (Throwable $e) { $failed++; $failures[] = $name; echo "  FAIL  $name\n        " . $e->getMessage() . "\n"; }
+}
+function ok($cond, string $msg): void { if (!$cond) throw new RuntimeException($msg); }
+function near(float $a, float $b): bool { return abs($a - $b) < 0.005; }
+
+$tomato = $pdo->query("SELECT * FROM vegetables WHERE name='Tomato' LIMIT 1")->fetch();
+$price = (float)$tomato['price'];
+$fee   = (float)($pdo->query("SELECT setting_value FROM admin_settings WHERE setting_key='delivery_fee'")->fetchColumn() ?: 39);
+$freeMin = (float)($pdo->query("SELECT setting_value FROM admin_settings WHERE setting_key='free_delivery_threshold'")->fetchColumn() ?: 500);
+$date = (new DateTime('+2 day'))->format('Y-m-d');
+
+function order(array $over = []): array {
+    global $tomato, $date;
+    return array_replace([
+        'items' => [['id' => $tomato['id'], 'name' => 'Tomato', 'qty' => 3, 'unit' => 'Kg', 'price' => 40]],
+        'customer_name' => 'Sec Test', 'customer_phone' => '9000000099', 'delivery_address' => 'Test Street 1',
+        'delivery_date' => $date, 'payment_method' => 'cod', 'delivery_type' => 'next_day',
+        // What the old browser code sent; the server must not rely on these.
+        'subtotal' => 300, 'delivery_fee' => 39, 'total' => 339,
+    ], $over);
+}
+
+echo "\nPricing (C1)\n";
+t('client price/subtotal/fee are ignored; server recomputes from DB', function () use ($BASE, $price, $fee, $freeMin, $pdo) {
+    $c = (new Client($BASE))->withCsrf();
+    $o = order(['items' => [['id' => $GLOBALS['tomato']['id'], 'name' => 'Tomato', 'qty' => 3, 'unit' => 'Kg', 'price' => 0.01]],
+                'subtotal' => 1, 'delivery_fee' => -50, 'total' => 1]);
+    [$s, , $j] = $c->req('POST', '/api/place-order.php', $o);
+    ok(is_array($j) && !empty($j['success']), "order should succeed with recomputed prices, got HTTP $s " . json_encode($j));
+    $expSub = round($price * 3, 2);
+    $expFee = $expSub >= $freeMin ? 0 : $fee;
+    ok(near((float)$j['subtotal'], $expSub), "subtotal {$j['subtotal']} != $expSub");
+    ok(near((float)$j['delivery_fee'], $expFee), "fee {$j['delivery_fee']} != $expFee");
+    $row = $pdo->prepare('SELECT subtotal,transport,total FROM orders WHERE order_id=?'); $row->execute([$j['order_id']]); $r = $row->fetch();
+    ok(near((float)$r['total'], $expSub + $expFee), "stored total {$r['total']} != " . ($expSub + $expFee));
+});
+t('bulk order cannot be bought for a tiny client subtotal', function () use ($BASE) {
+    $c = (new Client($BASE))->withCsrf();
+    [$s, , $j] = $c->req('POST', '/api/place-order.php', order([
+        'items' => [['id' => $GLOBALS['tomato']['id'], 'qty' => 100, 'unit' => 'Kg', 'price' => 0.01]], 'subtotal' => 100, 'delivery_fee' => -50]));
+    ok(is_array($j) && !empty($j['success']) && (float)$j['total'] >= 4000, 'total must reflect DB price x qty, got ' . json_encode($j));
+});
+t('zero, negative and absurd quantities are rejected', function () use ($BASE) {
+    foreach ([0, -5, 100000] as $q) {
+        $c = (new Client($BASE))->withCsrf();
+        [, , $j] = $c->req('POST', '/api/place-order.php', order(['items' => [['id' => $GLOBALS['tomato']['id'], 'qty' => $q, 'unit' => 'Kg', 'price' => 40]]]));
+        ok(is_array($j) && empty($j['success']), "qty $q must be rejected, got " . json_encode($j));
+    }
+});
+t('unknown and unavailable items are rejected', function () use ($BASE, $pdo) {
+    $c = (new Client($BASE))->withCsrf();
+    [, , $j] = $c->req('POST', '/api/place-order.php', order(['items' => [['id' => 999999, 'qty' => 5, 'unit' => 'Kg', 'price' => 40]]]));
+    ok(is_array($j) && empty($j['success']), 'unknown id must be rejected');
+    $pdo->exec("UPDATE vegetables SET is_available=0 WHERE name='Tomato'");
+    try {
+        [, , $j] = $c->req('POST', '/api/place-order.php', order());
+        ok(is_array($j) && empty($j['success']), 'unavailable item must be rejected');
+    } finally { $pdo->exec("UPDATE vegetables SET is_available=1 WHERE name='Tomato'"); }
+});
+t('client-supplied hotel_id cannot attach an order to someone else', function () use ($BASE, $pdo) {
+    $c = (new Client($BASE))->withCsrf();
+    [, , $j] = $c->req('POST', '/api/place-order.php', order(['hotel_id' => 'PUB-1']));
+    ok(is_array($j) && !empty($j['success']), 'guest order should work');
+    $q = $pdo->prepare('SELECT hotel_id FROM orders WHERE order_id=?'); $q->execute([$j['order_id']]);
+    ok($q->fetchColumn() !== 'PUB-1', 'hotel_id from the client was trusted');
+});
+
+echo "\nPayments (C2)\n";
+t('fake razorpay ids do not produce a confirmed (pre-paid) order', function () use ($BASE, $pdo) {
+    $c = (new Client($BASE))->withCsrf();
+    [, , $j] = $c->req('POST', '/api/place-order.php', order(['payment_method' => 'razorpay', 'payment_id' => 'pay_FAKE123', 'razorpay_order_id' => 'order_FAKE123', 'razorpay_signature' => 'deadbeef']));
+    if (is_array($j) && !empty($j['order_id'])) {
+        $q = $pdo->prepare('SELECT status FROM orders WHERE order_id=?'); $q->execute([$j['order_id']]);
+        ok($q->fetchColumn() !== 'confirmed', 'fake payment produced a confirmed order');
+    } else {
+        ok(is_array($j) && empty($j['success']), 'unexpected response ' . json_encode($j));
+    }
+});
+t('a correctly signed payment is still refused unless Razorpay confirms it for our amount', function () use ($BASE, $pdo) {
+    $secret = 'test_secret_not_real';
+    $set = $pdo->prepare('REPLACE INTO admin_settings (setting_key, setting_value) VALUES (?, ?)');
+    $old = [];
+    foreach (['razorpay_enabled' => '1', 'razorpay_key_id' => 'rzp_test_fake', 'razorpay_key_secret' => $secret] as $k => $v) {
+        $q = $pdo->prepare('SELECT setting_value FROM admin_settings WHERE setting_key=?'); $q->execute([$k]); $old[$k] = $q->fetchColumn();
+        $set->execute([$k, $v]);
+    }
+    try {
+        $oid = 'order_TEST1'; $pid = 'pay_TEST1';
+        $sig = hash_hmac('sha256', $oid . '|' . $pid, $secret);
+        $c = (new Client($BASE))->withCsrf();
+        [, , $j] = $c->req('POST', '/api/place-order.php', order(['payment_method' => 'razorpay', 'payment_id' => $pid, 'razorpay_order_id' => $oid, 'razorpay_signature' => $sig]));
+        ok(is_array($j) && empty($j['success']), 'payment with a valid signature but no Razorpay confirmation was accepted: ' . json_encode($j));
+    } finally {
+        foreach ($old as $k => $v) {
+            if ($v === false) $pdo->prepare('DELETE FROM admin_settings WHERE setting_key=?')->execute([$k]);
+            else $set->execute([$k, $v]);
+        }
+    }
+});
+t('razorpay create_order ignores a client-chosen amount', function () use ($BASE) {
+    $c = (new Client($BASE))->withCsrf();
+    [$s, , $j] = $c->req('POST', '/api/razorpay.php?action=create_order', ['amount' => 100, 'receipt' => 'x']);
+    // Not configured locally, so it must fail; if it ever succeeds the amount must come from the server.
+    ok(is_array($j) && empty($j['success']) || (is_array($j) && !empty($j['success']) && (int)$j['amount'] !== 100),
+        'client amount was accepted: ' . json_encode($j));
+});
+
+echo "\nLegacy endpoints\n";
+t('api/orders.php save and update are disabled (they trust client prices)', function () use ($BASE) {
+    $c = (new Client($BASE))->withCsrf();
+    foreach (['save', 'update'] as $a) {
+        [$s] = $c->req('POST', "/api/orders.php?action=$a", ['total' => 1, 'items_array' => [['id' => 1]]]);
+        ok($s === 410, "$a returned HTTP $s, expected 410");
+    }
+});
+
+echo "\nCSRF (C3)\n";
+t('POST without a CSRF token is refused (403)', function () use ($BASE) {
+    $c = new Client($BASE);
+    [$s] = $c->req('POST', '/api/place-order.php', order());
+    ok($s === 403, "got HTTP $s, expected 403");
+});
+t('POST with a wrong CSRF token is refused (403)', function () use ($BASE) {
+    $c = new Client($BASE); $c->csrf = 'not-the-token';
+    [$s] = $c->req('POST', '/api/place-order.php', order());
+    ok($s === 403, "got HTTP $s, expected 403");
+});
+t('GET /api/csrf.php hands out a token', function () use ($BASE) {
+    [$s, , $j] = (new Client($BASE))->req('GET', '/api/csrf.php');
+    ok($s === 200 && is_array($j) && strlen((string)($j['token'] ?? '')) >= 32, 'no token returned');
+});
+
+echo "\nHeaders and cookies (H3)\n";
+t('security headers on the home page', function () use ($BASE) {
+    [, $h] = (new Client($BASE))->req('GET', '/');
+    foreach (['X-Content-Type-Options: nosniff', 'X-Frame-Options', 'Referrer-Policy', 'Content-Security-Policy', 'Permissions-Policy'] as $needle) {
+        ok(stripos($h, $needle) !== false, "missing header $needle");
+    }
+});
+t('session cookie is HttpOnly and SameSite', function () use ($BASE) {
+    [, $h] = (new Client($BASE))->req('GET', '/');
+    ok(preg_match('/Set-Cookie: PHPSESSID=[^\r\n]*HttpOnly/i', $h) === 1, 'PHPSESSID not HttpOnly');
+    ok(preg_match('/Set-Cookie: PHPSESSID=[^\r\n]*SameSite=(Lax|Strict)/i', $h) === 1, 'PHPSESSID has no SameSite');
+});
+t('submit.php no longer allows any origin', function () use ($BASE) {
+    [, $h] = (new Client($BASE))->req('OPTIONS', '/api/submit.php');
+    ok(stripos($h, 'Access-Control-Allow-Origin: *') === false, 'wildcard CORS still present');
+});
+t('PHP errors are hidden unless APP_DEBUG is on', function () {
+    ok(defined('APP_DEBUG') ? APP_DEBUG === false : true, 'APP_DEBUG must be false for this test');
+    $tmp = tempnam(sys_get_temp_dir(), 'fsb') . '.php';
+    file_put_contents($tmp, '<?php require "' . str_replace(chr(92), '/', BASEPATH_T) . '/includes/bootstrap.php"; echo ini_get("display_errors");');
+    $out = shell_exec('"' . PHP_BINARY . '" ' . escapeshellarg($tmp) . ' 2>&1'); @unlink($tmp);
+    ok(is_string($out) && in_array(trim($out), ['0', '', 'Off', 'off'], true), "display_errors is '" . trim((string)$out) . "'");
+});
+
+echo "\nAuth hardening (H1, H2, M1)\n";
+t('repeated bad logins are rate limited (429)', function () use ($BASE) {
+    $c = (new Client($BASE))->withCsrf();
+    $last = 0;
+    for ($i = 0; $i < 12; $i++) {
+        [$last] = $c->req('POST', '/api/public-auth.php', 'action=public_login&email=nobody%40example.test&password=wrong', ['Content-Type: application/x-www-form-urlencoded'], false);
+        if ($last === 429) break;
+    }
+    ok($last === 429, "no 429 after 12 bad logins (last HTTP $last)");
+});
+t('loading login.php does not re-create the default demo user', function () use ($BASE, $pdo) {
+    $pdo->exec("DELETE FROM public_users WHERE email='demo@example.test'");
+    (new Client($BASE))->req('GET', '/login.php');
+    $n = (int)$pdo->query("SELECT COUNT(*) FROM public_users WHERE email='demo@example.test'")->fetchColumn();
+    ok($n === 0, 'default user was recreated');
+});
+t('password reset token is stored hashed, not in plain text', function () use ($BASE, $pdo) {
+    $pdo->exec("UPDATE public_users SET reset_token=NULL");
+    $email = $pdo->query("SELECT email FROM public_users WHERE is_active=1 AND email_verified=1 LIMIT 1")->fetchColumn();
+    ok($email, 'no active test user');
+    $log = BASEPATH_T . '/mail-log.txt'; @unlink($log);
+    $c = (new Client($BASE))->withCsrf();
+    $c->req('POST', '/api/public-auth.php', 'action=forgot_password&email=' . urlencode((string)$email), ['Content-Type: application/x-www-form-urlencoded'], false);
+    $txt = (string)@file_get_contents($log);
+    ok(preg_match('/token=([a-f0-9]{64})/', $txt, $m) === 1, 'could not find reset link in mail-log.txt');
+    $stored = $pdo->prepare('SELECT reset_token FROM public_users WHERE email=?'); $stored->execute([$email]);
+    $stored = (string)$stored->fetchColumn();
+    ok($stored !== '' && $stored !== $m[1], 'reset token stored in plain text');
+});
+t('reset link uses the configured site URL, not the Host header', function () use ($BASE, $pdo) {
+    $email = $pdo->query("SELECT email FROM public_users WHERE is_active=1 AND email_verified=1 LIMIT 1")->fetchColumn();
+    $log = BASEPATH_T . '/mail-log.txt'; @unlink($log);
+    $c = (new Client($BASE))->withCsrf();
+    $c->req('POST', '/api/public-auth.php', 'action=forgot_password&email=' . urlencode((string)$email), ['Content-Type: application/x-www-form-urlencoded', 'Host: evil.example'], false);
+    ok(stripos((string)@file_get_contents($log), 'evil.example') === false, 'Host header leaked into the reset link');
+});
+
+echo "\nRegression: normal flows still work\n";
+t('guest can place a normal cash-on-delivery order', function () use ($BASE) {
+    $c = (new Client($BASE))->withCsrf();
+    [, , $j] = $c->req('POST', '/api/place-order.php', order(['items' => [['id' => $GLOBALS['tomato']['id'], 'qty' => 5, 'unit' => 'Kg', 'price' => 40]]]));
+    ok(is_array($j) && !empty($j['success']) && !empty($j['order_id']), 'order failed: ' . json_encode($j));
+});
+t('vegetable list still loads for visitors', function () use ($BASE) {
+    [$s, , $j] = (new Client($BASE))->req('GET', '/api/vegetables.php?action=list');
+    ok($s === 200 && !empty($j['success']) && count($j['vegetables']) >= 10, 'vegetable list broken');
+});
+t('admin API still refuses anonymous callers', function () use ($BASE) {
+    [$s] = (new Client($BASE))->withCsrf()->req('GET', '/api/admin-orders.php');
+    ok($s === 403 || $s === 401, "got HTTP $s");
+});
+
+echo "\n$passed passed, $failed failed\n";
+if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
+exit($failed);

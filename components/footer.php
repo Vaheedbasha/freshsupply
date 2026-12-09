@@ -2,7 +2,7 @@
 /**
  * FreshSupply — footer.php
  */
-require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/auth.php';
 
 $currentPage = basename($_SERVER['PHP_SELF'], '.php');
@@ -60,7 +60,7 @@ $anyUser     = $publicUser;
   </a>
   <?php else: ?>
   <!-- Call supplier (shown for guests) -->
-  <a href="tel:+<?= SUPPLIER_PHONE ?>"
+  <a href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>"
      class="bottom-nav-item"
      aria-label="Call supplier at <?= htmlspecialchars(SUPPLIER_PHONE) ?>">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none"

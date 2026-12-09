@@ -5,7 +5,7 @@
  * Pages: Hub (default), My Orders, Profile, Saved Addresses,
  *        Track Order, Customer Support, About, FAQ, Privacy Policy
  */
-require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/auth.php';
 
 requirePublicLogin();
@@ -343,7 +343,7 @@ try {
           <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
         </svg>
         Orders can be cancelled within <strong>30 minutes</strong>.
-        <a href="https://wa.me/<?= SUPPLIER_WHATSAPP ?>" style="color:var(--green-primary);font-weight:600;">Contact us</a> after that.
+        <a href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" style="color:var(--green-primary);font-weight:600;">Contact us</a> after that.
       </div>
       <div id="ordersContainer">
         <div class="dash-loading"><div class="dash-loading-spinner"></div><span>Loading your orders…</span></div>
@@ -533,12 +533,12 @@ try {
         <div class="acc-page-title">Customer Support</div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
-        <a href="tel:<?= SUPPLIER_PHONE ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;">
+        <a href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;">
           <div style="font-size:32px;margin-bottom:6px;">📞</div>
           <div style="font-size:13px;font-weight:600;color:var(--text-primary);">Call Us</div>
           <div style="font-size:12px;color:var(--text-muted);"><?= SUPPLIER_PHONE ?></div>
         </a>
-        <a href="https://wa.me/<?= SUPPLIER_WHATSAPP ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;">
+        <a href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;box-shadow:var(--shadow-card);text-align:center;text-decoration:none;">
           <div style="font-size:32px;margin-bottom:6px;">💬</div>
           <div style="font-size:13px;font-weight:600;color:var(--text-primary);">WhatsApp</div>
           <div style="font-size:12px;color:var(--text-muted);">Chat with us</div>

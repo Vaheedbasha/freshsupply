@@ -13,7 +13,7 @@
  * - Auto-redirect countdown for logged-in users with cancel
  * - Mobile-first responsive design
  */
-require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/auth.php';
 
 $orderId = trim($_GET['order_id'] ?? '');

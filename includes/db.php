@@ -2,7 +2,7 @@
 /**
  * FreshSupply — db.php
  */
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/bootstrap.php';
 
 function db(): PDO {
     static $pdo = null;

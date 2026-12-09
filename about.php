@@ -2,7 +2,7 @@
 /**
  * FreshSupply — About Us
  */
-require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/store.php';
 
 $pageTitle = "About Us";
@@ -69,8 +69,8 @@ ob_start();
         Have questions or feedback? We'd love to hear from you!
       </p>
       <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
-        <a href="tel:<?= SUPPLIER_PHONE ?>" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:var(--green-light);color:var(--green-primary);border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;">📞 <?= SUPPLIER_PHONE ?></a>
-        <a href="https://wa.me/<?= SUPPLIER_WHATSAPP ?>" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:#E8F5E9;color:#1A7D2E;border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;">💬 WhatsApp</a>
+        <a href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:var(--green-light);color:var(--green-primary);border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;">📞 <?= SUPPLIER_PHONE ?></a>
+        <a href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:#E8F5E9;color:#1A7D2E;border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;">💬 WhatsApp</a>
         <a href="customer-support.php" style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:var(--bg);color:var(--text-secondary);border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;">✉️ Feedback Form</a>
       </div>
     </div>

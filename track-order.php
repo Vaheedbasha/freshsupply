@@ -4,7 +4,7 @@
  * Guests can look up their order by Order ID + Phone number.
  * Shows current order status, items, and delivery details.
  */
-require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 
 $pageTitle = "Track Order";

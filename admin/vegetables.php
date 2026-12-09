@@ -4,7 +4,7 @@
  * Full CRUD for vegetable inventory. Full_admin only.
  * Mobile-first: cards on mobile, table on desktop.
  */
-require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 
