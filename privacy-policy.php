@@ -1,0 +1,77 @@
+<?php
+/**
+ * FreshSupply — Privacy Policy
+ */
+require_once __DIR__ . '/includes/config.php';
+require_once BASEPATH . '/includes/store.php';
+
+$pageTitle = "Privacy Policy";
+ob_start();
+?>
+<main class="page-wrapper" id="main-content" tabindex="-1">
+  <div style="max-width:720px;margin:0 auto;">
+    <div style="text-align:center;margin-bottom:32px;">
+      <div style="width:72px;height:72px;background:var(--green-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;">
+        🔒
+      </div>
+      <h1 style="font-size:26px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">Privacy Policy</h1>
+      <p style="font-size:14px;color:var(--text-secondary);">Last updated: January 2026</p>
+    </div>
+
+    <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);margin-bottom:20px;">
+      <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">1. Information We Collect</h2>
+      <p style="font-size:14px;color:var(--text-secondary);line-height:1.8;">We collect information you provide directly:</p>
+      <ul style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px;margin-top:8px;">
+        <li>Name, email address, and phone number when you create an account</li>
+        <li>Delivery address and contact details for order fulfillment</li>
+        <li>Order history and preferences to improve your experience</li>
+        <li>Communication data when you contact our support team</li>
+      </ul>
+    </div>
+
+    <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);margin-bottom:20px;">
+      <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">2. How We Use Your Information</h2>
+      <ul style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px;">
+        <li>To process and deliver your orders</li>
+        <li>To send order updates and delivery notifications</li>
+        <li>To improve our products and services</li>
+        <li>To communicate with you about your account</li>
+        <li>To prevent fraud and ensure security</li>
+      </ul>
+    </div>
+
+    <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);margin-bottom:20px;">
+      <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">3. Data Security</h2>
+      <p style="font-size:14px;color:var(--text-secondary);line-height:1.8;">
+        We implement industry-standard security measures to protect your personal information. 
+        Your data is encrypted during transmission and stored securely. We never share your 
+        personal information with third parties without your consent.
+      </p>
+    </div>
+
+    <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);margin-bottom:20px;">
+      <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">4. Your Rights</h2>
+      <p style="font-size:14px;color:var(--text-secondary);line-height:1.8;">You have the right to:</p>
+      <ul style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px;margin-top:8px;">
+        <li>Access your personal data</li>
+        <li>Correct inaccurate data</li>
+        <li>Delete your account and associated data</li>
+        <li>Opt out of marketing communications</li>
+        <li>Request a copy of your data</li>
+      </ul>
+    </div>
+
+    <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);margin-bottom:20px;">
+      <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">5. Contact Us</h2>
+      <p style="font-size:14px;color:var(--text-secondary);line-height:1.8;">
+        For any questions about this privacy policy, please contact us at:<br>
+        📞 <?= SUPPLIER_PHONE ?><br>
+        💬 WhatsApp: <?= SUPPLIER_WHATSAPP ?>
+      </p>
+    </div>
+  </div>
+</main>
+<?php
+$pageBody = ob_get_clean();
+include 'components/layout.php';
+?>

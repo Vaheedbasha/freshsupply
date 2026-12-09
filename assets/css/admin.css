@@ -1,0 +1,316 @@
+/* ============================================================
+   FreshSupply — admin.css
+   Admin panel only styles
+   ============================================================ */
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background: #F4F6F4;
+  color: #1F2937;
+}
+
+/* ── Admin header ── */
+.admin-header {
+  background: #2E7D32; color: #fff;
+  padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.admin-header h1 { font-size: 18px; font-weight: 700; margin: 0; }
+.admin-header a  { color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; opacity: 0.85; }
+.admin-header a:hover { opacity: 1; }
+
+/* ── Admin wrap ── */
+.admin-wrap { max-width: 1200px; margin: 28px auto; padding: 0 16px 60px; }
+
+/* ── Cards ── */
+.card {
+  background: #fff; border-radius: 14px; padding: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 24px;
+}
+.card h2 { font-size: 16px; font-weight: 700; margin: 0 0 18px; color: #1F2937; }
+
+/* ── Alerts ── */
+.alert-success {
+  background: #E8F5E9; color: #2E7D32; padding: 12px 16px;
+  border-radius: 10px; margin-bottom: 16px; font-size: 13.5px; font-weight: 500;
+}
+.alert-error {
+  background: #FEF2F2; color: #E53935; padding: 12px 16px;
+  border-radius: 10px; margin-bottom: 16px; font-size: 13.5px; font-weight: 500;
+}
+
+/* ── Form elements ── */
+.admin-label {
+  font-size: 12px; font-weight: 500; color: #6B7280;
+  display: block; margin-bottom: 5px;
+}
+.admin-input {
+  width: 100%; padding: 9px 12px;
+  border: 1.5px solid #D1D5DB; border-radius: 9px;
+  font-family: 'Poppins', sans-serif; font-size: 14px;
+  margin-bottom: 14px; outline: none;
+  transition: border-color 0.2s; color: #1F2937;
+}
+.admin-input:focus { border-color: #4CAF50; }
+
+.admin-select {
+  width: 100%; padding: 9px 12px;
+  border: 1.5px solid #D1D5DB; border-radius: 9px;
+  font-family: 'Poppins', sans-serif; font-size: 14px;
+  margin-bottom: 14px; outline: none;
+  background: #fff; cursor: pointer;
+  transition: border-color 0.2s;
+}
+.admin-select:focus { border-color: #4CAF50; }
+
+/* ── Buttons ── */
+.btn-green {
+  background: #2E7D32; color: #fff; border: none;
+  padding: 10px 20px; border-radius: 9px;
+  font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: 0.2s;
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.btn-green:hover  { background: #43A047; }
+.btn-green:active { transform: scale(0.97); }
+
+.btn-red {
+  background: #FEF2F2; color: #E53935; border: 1px solid #FECACA;
+  padding: 8px 14px; border-radius: 8px;
+  font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: 0.2s;
+}
+.btn-red:hover { background: #E53935; color: #fff; border-color: #E53935; }
+
+.btn-neutral {
+  background: #F3F4F6; color: #6B7280; border: none;
+  padding: 9px 16px; border-radius: 9px;
+  font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: 0.2s;
+}
+.btn-neutral:hover { background: #E5E7EB; color: #1F2937; }
+
+/* ── Table ── */
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th {
+  font-size: 11px; font-weight: 700; color: #6B7280;
+  text-transform: uppercase; letter-spacing: 0.6px;
+  padding: 10px 12px; border-bottom: 2px solid #E5E7EB;
+  text-align: left; background: #FAFAFA; white-space: nowrap;
+}
+td { padding: 11px 12px; border-bottom: 1px solid #F3F4F6; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr.order-row:hover td { background: #FAFAFA; }
+
+/* ── Badges ── */
+.badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.badge-active    { background: #E8F5E9; color: #2E7D32; }
+.badge-inactive  { background: #FEF2F2; color: #E53935; }
+.badge-edited    { background: #FFFBEB; color: #856404; }
+.badge-pending   { background: #FFFBEB; color: #F59E0B; }
+.badge-confirmed { background: #E8F5E9; color: #2E7D32; }
+.badge-delivered { background: #F3F4F6; color: #6B7280; }
+.badge-cancelled { background: #FEF2F2; color: #E53935; }
+
+/* ── Status select (inline) ── */
+.status-select {
+  border: none; padding: 4px 8px; border-radius: 20px;
+  font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 600;
+  cursor: pointer; outline: none;
+}
+
+/* ── Expand button ── */
+.expand-btn {
+  background: none; border: none; cursor: pointer;
+  font-size: 12px; color: #9CA3AF; padding: 4px 6px;
+  transition: transform 0.25s ease, color 0.2s; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 6px;
+}
+.expand-btn:hover { color: #2E7D32; background: #E8F5E9; }
+.expand-btn.expanded { transform: rotate(90deg); color: #2E7D32; }
+
+/* ── Order Detail (Accordion) ── */
+.order-detail-row td { padding: 0; background: #F9FAFB; border-bottom: 2px solid #E5E7EB; }
+.order-detail-content {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.35s ease, opacity 0.3s ease, padding 0.3s ease;
+  opacity: 0; padding: 0 20px;
+}
+.order-detail-content.open {
+  max-height: 800px; opacity: 1; padding: 20px;
+}
+.order-detail-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 20px;
+}
+@media (max-width: 768px) {
+  .order-detail-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Detail Sections ── */
+.detail-section { margin-bottom: 16px; }
+.detail-section:last-child { margin-bottom: 0; }
+.detail-section-title {
+  font-size: 11.5px; font-weight: 700; color: #6B7280;
+  text-transform: uppercase; letter-spacing: 0.5px;
+  margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+}
+
+/* ── Items Mini-Table ── */
+.items-mini-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.items-mini-table th {
+  font-size: 11px; font-weight: 600; color: #9CA3AF;
+  padding: 6px 8px; border-bottom: 1px solid #E5E7EB;
+  text-align: left; white-space: nowrap;
+}
+.items-mini-table th:last-child,
+.items-mini-table td:last-child { text-align: right; }
+.items-mini-table td {
+  padding: 7px 8px; border-bottom: 1px solid #F3F4F6;
+  vertical-align: middle;
+}
+.items-mini-table tr:last-child td { border-bottom: none; }
+.items-mini-table .item-line-total { font-weight: 700; color: #2E7D32; }
+
+/* ── Detail Info Cards ── */
+.detail-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 480px) {
+  .detail-info-grid { grid-template-columns: 1fr; }
+}
+.detail-info-item {
+  background: #fff; border-radius: 10px; padding: 12px 14px;
+  border: 1px solid #E5E7EB;
+}
+.detail-info-label {
+  font-size: 11px; font-weight: 600; color: #9CA3AF;
+  text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 3px;
+}
+.detail-info-value {
+  font-size: 13.5px; font-weight: 600; color: #1F2937;
+  word-break: break-word;
+}
+.detail-info-value.instruction-text {
+  font-weight: 400; font-style: italic; color: #6B7280;
+}
+.detail-info-value.failure-reason {
+  color: #E53935; font-weight: 500;
+}
+
+/* ── Status Update Row ── */
+.status-update-row {
+  display: flex; gap: 8px; align-items: center;
+  flex-wrap: wrap; padding-top: 14px;
+  border-top: 1px solid #E5E7EB; margin-top: 16px;
+}
+.status-msg {
+  font-size: 12px; font-weight: 500; padding: 4px 0; display: none;
+}
+.status-msg.success { color: #2E7D32; display: block; }
+.status-msg.error { color: #E53935; display: block; }
+
+/* ── Payment Badge ── */
+.payment-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+}
+.payment-cod { background: #F3F4F6; color: #6B7280; }
+.payment-razorpay { background: #E3F2FD; color: #1565C0; }
+
+/* ── Edited Badge ── */
+.edited-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; color: #856404; background: #FFFBEB;
+  padding: 2px 8px; border-radius: 6px; font-weight: 600;
+}
+
+/* ── Settings grid ── */
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; max-width: 700px; }
+@media (max-width: 600px) { .settings-grid { grid-template-columns: 1fr; } }
+
+/* ── Admin form grid ── */
+.admin-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+@media (max-width: 600px) { .admin-form-grid { grid-template-columns: 1fr; } }
+
+/* ── Inventory inputs ── */
+.inv-input {
+  padding: 6px 10px; border: 1.5px solid #E5E7EB; border-radius: 7px;
+  font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
+  outline: none; transition: border-color 0.2s; color: #1F2937;
+}
+.inv-input:focus { border-color: #4CAF50; }
+
+.inv-select {
+  padding: 6px 8px; border: 1.5px solid #E5E7EB; border-radius: 7px;
+  font-family: 'Poppins', sans-serif; font-size: 13px;
+  outline: none; background: #fff; cursor: pointer;
+}
+
+/* ── Toggle pill ── */
+.toggle-pill {
+  border: none; padding: 4px 12px; border-radius: 20px;
+  font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: 0.2s; white-space: nowrap;
+}
+
+/* ── Store status toggle ── */
+.store-status-toggle {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 20px; background: #F9FAFB;
+  border-radius: 12px; border: 1px solid #E5E7EB; margin-bottom: 16px;
+}
+.store-status-dot {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+}
+.store-status-dot.open   { background: #4CAF50; box-shadow: 0 0 0 3px rgba(76,175,80,0.2); }
+.store-status-dot.closed { background: #E53935; box-shadow: 0 0 0 3px rgba(229,57,53,0.2); }
+.store-status-label { font-size: 15px; font-weight: 700; flex: 1; }
+.store-toggle-btn {
+  height: 38px; padding: 0 20px; border: none; border-radius: 9px;
+  font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: 0.2s;
+}
+
+/* ── WhatsApp confirm button ── */
+.wa-confirm-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; background: #25D366; color: #fff;
+  border: none; border-radius: 8px;
+  font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 600;
+  cursor: pointer; text-decoration: none; transition: 0.2s; white-space: nowrap;
+}
+.wa-confirm-btn:hover { background: #128C7E; color: #fff; }
+
+/* ── Orders toolbar ── */
+.orders-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 18px; flex-wrap: wrap; gap: 10px;
+}
+.orders-search {
+  height: 36px; padding: 0 12px; border: 1.5px solid #D1D5DB; border-radius: 8px;
+  font-family: 'Poppins', sans-serif; font-size: 13px; outline: none; width: 200px;
+}
+.orders-filter {
+  height: 36px; padding: 0 10px; border: 1.5px solid #D1D5DB; border-radius: 8px;
+  font-family: 'Poppins', sans-serif; font-size: 13px; outline: none;
+  background: #fff; cursor: pointer;
+}
+
+/* ── Admin toast ── */
+#adminToast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #1F2937; color: #fff; padding: 10px 20px; border-radius: 50px;
+  font-size: 13px; font-weight: 500; z-index: 99999;
+  opacity: 0; transition: opacity 0.2s; pointer-events: none;
+}
+
+/* ── Admin login box ── */
+.admin-login-box { max-width: 380px; margin: 80px auto; padding: 0 16px; }

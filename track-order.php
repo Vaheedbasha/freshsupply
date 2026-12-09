@@ -1,0 +1,184 @@
+<?php
+/**
+ * FreshSupply — Track Order
+ * Guests can look up their order by Order ID + Phone number.
+ * Shows current order status, items, and delivery details.
+ */
+require_once __DIR__ . '/includes/config.php';
+require_once BASEPATH . '/includes/db.php';
+
+$pageTitle = "Track Order";
+$order = null;
+$error = '';
+
+$inputOrderId = trim($_GET['order_id'] ?? ($_POST['order_id'] ?? ''));
+$inputPhone   = trim($_GET['phone'] ?? ($_POST['phone'] ?? ''));
+
+$statusColors = [
+    'pending'           => ['bg' => '#FFFBEB', 'text' => '#F59E0B', 'icon' => '⏳'],
+    'confirmed'         => ['bg' => '#E8F5E9', 'text' => '#2E7D32', 'icon' => '✅'],
+    'processing'        => ['bg' => '#E3F2FD', 'text' => '#1565C0', 'icon' => '🔄'],
+    'out_for_delivery'  => ['bg' => '#F3E5F5', 'text' => '#7B1FA2', 'icon' => '🚚'],
+    'delivered'         => ['bg' => '#F3F4F6', 'text' => '#6B7280', 'icon' => '📦'],
+    'failed'            => ['bg' => '#FEF2F2', 'text' => '#E53935', 'icon' => '❌'],
+    'cancelled'         => ['bg' => '#FEF2F2', 'text' => '#E53935', 'icon' => '✕'],
+];
+
+$statusPipeline = [
+    'confirmed' => 1,
+    'processing' => 2,
+    'out_for_delivery' => 3,
+    'delivered' => 4,
+];
+
+if ($inputOrderId && $inputPhone) {
+    try {
+        $stmt = db()->prepare(
+            "SELECT * FROM orders WHERE order_id = ? AND contact = ? LIMIT 1"
+        );
+        $stmt->execute([$inputOrderId, $inputPhone]);
+        $order = $stmt->fetch();
+        if (!$order) {
+            $error = 'No order found with this Order ID and Phone number.';
+        }
+    } catch (Exception $e) {
+        $error = 'Could not look up order. Please try again.';
+    }
+}
+
+ob_start();
+?>
+<main class="page-wrapper" id="main-content" tabindex="-1">
+
+  <h2 style="font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">📍 Track Order</h2>
+  <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;">Enter your Order ID and Phone number to track your delivery.</p>
+
+  <?php if ($error): ?>
+    <div style="background:#FEF2F2;color:#E53935;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:500;margin-bottom:16px;"><?= htmlspecialchars($error) ?></div>
+  <?php endif; ?>
+
+  <!-- Search form -->
+  <form method="POST" style="background:var(--card-bg);border-radius:16px;padding:20px;box-shadow:var(--shadow-card);max-width:480px;">
+    <div style="margin-bottom:14px;">
+      <label style="display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:5px;">Order ID</label>
+      <input type="text" name="order_id" value="<?= htmlspecialchars($inputOrderId) ?>" placeholder="e.g. ORD-XXXXXXXX" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
+    </div>
+    <div style="margin-bottom:16px;">
+      <label style="display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:5px;">Phone Number</label>
+      <input type="tel" name="phone" value="<?= htmlspecialchars($inputPhone) ?>" placeholder="10-digit mobile number" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
+    </div>
+    <button type="submit" style="width:100%;height:48px;background:var(--green-primary);color:#fff;border:none;border-radius:12px;font-family:'Poppins',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:0.2s;">Track Order</button>
+  </form>
+
+  <?php if ($order): 
+    $status = $order['status'] ?? 'pending';
+    $sc = $statusColors[$status] ?? $statusColors['pending'];
+    $itemsList = json_decode($order['items'] ?? '[]', true) ?: [];
+    $currentStep = $statusPipeline[$status] ?? 0;
+  ?>
+  <div style="margin-top:24px;background:var(--card-bg);border-radius:16px;padding:24px;box-shadow:var(--shadow-card);max-width:600px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="font-size:12px;color:var(--text-muted);">Order ID</div>
+        <div style="font-size:16px;font-weight:700;color:var(--text-primary);"><?= htmlspecialchars($order['order_id']) ?></div>
+      </div>
+      <div style="background:<?= $sc['bg'] ?>;color:<?= $sc['text'] ?>;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;">
+        <?= $sc['icon'] ?> <?= ucfirst(str_replace('_', ' ', $status)) ?>
+      </div>
+    </div>
+
+    <!-- Status pipeline -->
+    <div style="margin-bottom:20px;">
+      <div style="display:flex;align-items:center;gap:0;margin-bottom:8px;">
+        <?php 
+        $steps = [
+            ['confirmed', 'Confirmed'],
+            ['processing', 'Processing'],
+            ['out_for_delivery', 'Out for Delivery'],
+            ['delivered', 'Delivered'],
+        ];
+        foreach ($steps as $i => $step):
+            $done = $statusPipeline[$step[0]] <= $currentStep;
+            $isFailed = $status === 'failed' || $status === 'cancelled';
+        ?>
+        <div style="flex:1;text-align:center;">
+          <div style="width:32px;height:32px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;<?= $isFailed ? 'background:#FEF2F2;color:#E53935;' : ($done ? 'background:var(--green-primary);color:#fff;' : 'background:#F3F4F6;color:#9CA3AF;') ?>">
+            <?= $isFailed ? '✕' : ($done ? '✓' : ($i+1)) ?>
+          </div>
+          <div style="font-size:10px;color:<?= $done && !$isFailed ? 'var(--green-primary)' : 'var(--text-muted)' ?>;font-weight:500;"><?= $step[1] ?></div>
+        </div>
+        <?php if ($i < count($steps) - 1): ?>
+        <div style="flex:0.5;height:2px;background:<?= ($done && !$isFailed) || ($status === 'failed' && $i < $currentStep - 1) ? 'var(--green-primary)' : '#E5E7EB' ?>;margin-bottom:18px;"></div>
+        <?php endif; ?>
+        <?php endforeach; ?>
+      </div>
+    </div>
+
+    <!-- Order details -->
+    <div style="border-top:1px solid var(--border);padding-top:16px;">
+      <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;">
+        <span style="color:var(--text-secondary);">Customer</span>
+        <span style="font-weight:600;color:var(--text-primary);"><?= htmlspecialchars($order['hotel_name'] ?: '—') ?></span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;">
+        <span style="color:var(--text-secondary);">Delivery Date</span>
+        <span style="font-weight:600;color:var(--text-primary);"><?= date('d M Y', strtotime($order['delivery_date'])) ?></span>
+      </div>
+      <?php if ($order['delivery_address']): ?>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;">
+        <span style="color:var(--text-secondary);">Address</span>
+        <span style="font-weight:600;color:var(--text-primary);text-align:right;max-width:200px;"><?= htmlspecialchars($order['delivery_address']) ?></span>
+      </div>
+      <?php endif; ?>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;border-top:1px solid var(--border);margin-top:6px;padding-top:10px;">
+        <span style="color:var(--text-secondary);">Total</span>
+        <span style="font-weight:700;color:var(--green-primary);font-size:16px;">₹<?= number_format($order['total'], 0) ?></span>
+      </div>
+    </div>
+
+    <!-- Items -->
+    <?php if (!empty($itemsList)): ?>
+    <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:12px;">
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px;">Items (<?= count($itemsList) ?>)</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr style="border-bottom:1px solid var(--border);">
+            <th style="text-align:left;padding:6px 4px;color:var(--text-muted);font-weight:500;">Item</th>
+            <th style="text-align:center;padding:6px 4px;color:var(--text-muted);font-weight:500;">Qty</th>
+            <th style="text-align:right;padding:6px 4px;color:var(--text-muted);font-weight:500;">Price</th>
+            <th style="text-align:right;padding:6px 4px;color:var(--text-muted);font-weight:500;">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($itemsList as $itm): 
+            $name = htmlspecialchars($itm['name'] ?? 'Unknown');
+            $qty = (float)($itm['qty'] ?? 0);
+            $unit = htmlspecialchars($itm['unit'] ?? 'Kg');
+            $price = (float)($itm['price'] ?? 0);
+            $lineTotal = $qty * $price;
+          ?>
+          <tr style="border-bottom:1px solid var(--bg);">
+            <td style="padding:8px 4px;font-weight:600;"><?= $name ?></td>
+            <td style="text-align:center;padding:8px 4px;color:var(--text-secondary);"><?= $qty ?> <?= $unit ?></td>
+            <td style="text-align:right;padding:8px 4px;color:var(--text-secondary);">₹<?= number_format($price, $price == intval($price) ? 0 : 2) ?></td>
+            <td style="text-align:right;padding:8px 4px;font-weight:700;">₹<?= number_format($lineTotal, $lineTotal == intval($lineTotal) ? 0 : 2) ?></td>
+          </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($order['failure_reason']): ?>
+    <div style="background:#FEF2F2;color:#E53935;padding:10px 14px;border-radius:10px;font-size:12px;margin-top:14px;">
+      <strong>Reason:</strong> <?= htmlspecialchars($order['failure_reason']) ?>
+    </div>
+    <?php endif; ?>
+  </div>
+  <?php endif; ?>
+
+</main>
+<?php
+$pageBody = ob_get_clean();
+include 'components/layout.php';
+?>

@@ -1,0 +1,12 @@
+{
+  "vegetables": [
+    { "id": 1, "veg_id": "v01", "name": "Onion", "price": 35, "unit": "Kg", "image_url": "assets/images/vegetables/placeholder.svg", "sort_order": 1, "is_available": 1 },
+    { "id": 2, "veg_id": "v02", "name": "Tomato", "price": 40, "unit": "Kg", "image_url": "assets/images/vegetables/placeholder.svg", "sort_order": 2, "is_available": 1 },
+    { "id": 3, "veg_id": "v03", "name": "Potato", "price": 30, "unit": "Kg", "image_url": "assets/images/vegetables/placeholder.svg", "sort_order": 3, "is_available": 1 },
+    { "id": 4, "veg_id": "v04", "name": "Carrot", "price": 50, "unit": "Kg", "image_url": "assets/images/vegetables/placeholder.svg", "sort_order": 4, "is_available": 1 },
+    { "id": 5, "veg_id": "v05", "name": "Capsicum", "price": 60, "unit": "Kg", "image_url": "assets/images/vegetables/placeholder.svg", "sort_order": 5, "is_available": 1 },
+    { "id": 6, "veg_id": "v06", "name": "Coriander", "price": 15, "unit": "Bunch", "image_url": "assets/images/vegetables/placeholder.svg", "sort_order": 6, "is_available": 1 },
+    { "id": 7, "veg_id": "v07", "name": "Green Chilli", "price": 45, "unit": "Kg", "image_url": "assets/images/vegetables/placeholder.svg", "sort_order": 7, "is_available": 1 },
+    { "id": 8, "veg_id": "v08", "name": "Cauliflower", "price": 55, "unit": "Kg", "image_url": "assets/images/vegetables/placeholder.svg", "sort_order": 8, "is_available": 0 }
+  ]
+}

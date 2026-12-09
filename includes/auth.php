@@ -1,0 +1,180 @@
+<?php
+/**
+ * FreshSupply — auth.php
+ */
+require_once __DIR__ . '/config.php';
+
+// ── PUBLIC USER ───────────────────────────────────────────────
+function isPublicLoggedIn(): bool {
+    if (isset($_SESSION['pub_user_id'],$_SESSION['pub_user_name']) && ($_SESSION['user_type']??'')==='public') return true;
+    return (bool)_resolvePublicCookie();
+}
+function currentPublicUser(): ?array {
+    if (!isPublicLoggedIn()) return null;
+    return ['id'=>$_SESSION['pub_user_id'],'name'=>$_SESSION['pub_user_name'],
+            'email'=>$_SESSION['pub_user_email']??'','phone'=>$_SESSION['pub_user_phone']??'','type'=>'public'];
+}
+function loginPublicUser(array $user, bool $remember=false): void {
+    session_regenerate_id(true);
+    unset($_SESSION['hotel_id'],$_SESSION['hotel_name'],$_SESSION['phone'],$_SESSION['contact']);
+    $_SESSION['pub_user_id']=$user['id']; $_SESSION['pub_user_name']=$user['name'];
+    $_SESSION['pub_user_email']=$user['email']; $_SESSION['pub_user_phone']=$user['phone'];
+    $_SESSION['user_type']='public';
+    if ($remember && isset($user['password'])) {
+        $hash='pub:'.$user['id'].':'.hash_hmac('sha256',$user['email'].$user['id'],$user['password']);
+        setcookie(REMEMBER_COOKIE,$hash,['expires'=>time()+(REMEMBER_DAYS*86400),'path'=>'/','httponly'=>true,'samesite'=>'Lax']);
+    }
+}
+function _resolvePublicCookie(): ?array {
+    if (empty($_COOKIE[REMEMBER_COOKIE])) return null;
+    $token=$_COOKIE[REMEMBER_COOKIE];
+    if (strpos($token,'pub:')!==0) return null;
+    $parts=explode(':',$token,3); if (count($parts)!==3) return null;
+    [,$userId,$hash]=$parts;
+    try {
+        require_once BASEPATH.'/includes/db.php';
+        $stmt=db()->prepare('SELECT * FROM public_users WHERE id=? AND is_active=1 AND email_verified=1 LIMIT 1');
+        $stmt->execute([(int)$userId]); $user=$stmt->fetch(); if (!$user) return null;
+        $expected=hash_hmac('sha256',$user['email'].$user['id'],$user['password']);
+        if (!hash_equals($expected,$hash)) return null;
+        loginPublicUser($user); return $user;
+    } catch (Exception $e) { return null; }
+}
+function logoutPublicUser(): void {
+    unset($_SESSION['pub_user_id'],$_SESSION['pub_user_name'],$_SESSION['pub_user_email'],$_SESSION['pub_user_phone'],$_SESSION['user_type']);
+    setcookie(REMEMBER_COOKIE,'',['expires'=>time()-86400,'path'=>'/','httponly'=>true,'samesite'=>'Lax']);
+}
+
+// ── SHARED ────────────────────────────────────────────────────
+function isAnyUserLoggedIn(): bool { return isPublicLoggedIn(); }
+function requirePublicLogin(): void {
+    if (!isPublicLoggedIn()) { header('Location: login.php'); exit; }
+}
+/** Order owner key stored in orders.hotel_id (public users use PUB{id}) */
+function publicOrderKey(int $userId): string { return 'PUB' . $userId; }
+function orderOwnerKey(): ?string {
+    if (isPublicLoggedIn()) return publicOrderKey((int)currentPublicUser()['id']);
+    return null;
+}
+function orderOwnerProfile(): ?array {
+    if (isPublicLoggedIn()) {
+        $u = currentPublicUser();
+        return ['hotel_id' => publicOrderKey((int)$u['id']), 'hotel_name' => $u['name'], 'contact' => $u['phone']];
+    }
+    return null;
+}
+function isOrderEditable(string $createdAt): bool {
+    $utc=new DateTimeZone('UTC'); $ist=new DateTimeZone('Asia/Kolkata');
+    $orderDt=(new DateTime($createdAt,$utc))->setTimezone($ist);
+    $now=new DateTime('now',$ist);
+    $cutoff=new DateTime($now->format('Y-m-d').' '.ORDER_EDIT_CUTOFF,$ist);
+    return ($orderDt->format('Y-m-d')===$now->format('Y-m-d'))&&($now<$cutoff);
+}
+
+/**
+ * Check if an order can be cancelled (within 30 minutes of placing).
+ */
+function isOrderCancellable(string $createdAt): bool {
+    $utc = new DateTimeZone('UTC');
+    $ist = new DateTimeZone('Asia/Kolkata');
+    $orderDt = (new DateTime($createdAt, $utc))->setTimezone($ist);
+    $now = new DateTime('now', $ist);
+    $diff = $orderDt->diff($now);
+    $minutes = $diff->days * 1440 + $diff->h * 60 + $diff->i;
+    return $minutes <= 30 && $orderDt->format('Y-m-d') === $now->format('Y-m-d');
+}
+
+// ══════════════════════════════════════════════════════════════
+// ADMIN AUTH — Role-Based Access (admins table)
+// ══════════════════════════════════════════════════════════════
+
+/** Check if an admin is currently logged in. */
+function isAdminLoggedIn(): bool {
+    return !empty($_SESSION['admin_auth']) && isset($_SESSION['admin_id']) && !empty($_SESSION['admin_role']);
+}
+
+/** Get current admin user data, or null if not logged in. */
+function currentAdmin(): ?array {
+    if (!isAdminLoggedIn()) return null;
+    return [
+        'id'       => $_SESSION['admin_id'],
+        'username' => $_SESSION['admin_username'] ?? '',
+        'role'     => $_SESSION['admin_role'],
+    ];
+}
+
+/** Get the current admin's role string. */
+function adminRole(): string {
+    return $_SESSION['admin_role'] ?? '';
+}
+
+/** Check if the current admin has full_admin role. */
+function isFullAdmin(): bool {
+    return adminRole() === 'full_admin';
+}
+
+/** Check if the current admin has at least order_manager access. */
+function isOrderManager(): bool {
+    $role = adminRole();
+    return $role === 'order_manager' || $role === 'full_admin';
+}
+
+/**
+ * Authenticate admin by username and password against the `admins` table.
+ * Returns true on success, false on failure. Sets session on success.
+ */
+function loginAdmin(string $username, string $password): bool {
+    try {
+        require_once BASEPATH . '/includes/db.php';
+        $stmt = db()->prepare('SELECT * FROM admins WHERE username = ? AND is_active = 1 LIMIT 1');
+        $stmt->execute([$username]);
+        $admin = $stmt->fetch();
+        if (!$admin || !password_verify($password, $admin['password_hash'])) {
+            return false;
+        }
+        session_regenerate_id(true);
+        $_SESSION['admin_auth']     = true;
+        $_SESSION['admin_id']       = (int)$admin['id'];
+        $_SESSION['admin_username'] = $admin['username'];
+        $_SESSION['admin_role']     = $admin['role'];
+        return true;
+    } catch (Exception $e) {
+        return false;
+    }
+}
+
+/** Log out the current admin. */
+function logoutAdmin(): void {
+    unset($_SESSION['admin_auth'], $_SESSION['admin_id'], $_SESSION['admin_username'], $_SESSION['admin_role']);
+}
+
+/**
+ * Require admin login. Redirects to admin/login.php if not authenticated.
+ * @param string $minimumRole 'order_manager' or 'full_admin'
+ */
+function requireAdminLogin(string $minimumRole = 'order_manager'): void {
+    if (!isAdminLoggedIn()) {
+        header('Location: login.php');
+        exit;
+    }
+    if ($minimumRole === 'full_admin' && !isFullAdmin()) {
+        http_response_code(403);
+        die('Access denied. Full admin privileges required.');
+    }
+}
+
+/**
+ * Legacy fallback: authenticate against hardcoded ADMIN_PASSWORD.
+ * Used only for backward compatibility while migrating to admins table.
+ */
+function loginAdminLegacy(string $password): bool {
+    if ($password === ADMIN_PASSWORD) {
+        session_regenerate_id(true);
+        $_SESSION['admin_auth']     = true;
+        $_SESSION['admin_id']       = 0;
+        $_SESSION['admin_username'] = 'admin';
+        $_SESSION['admin_role']     = 'full_admin';
+        return true;
+    }
+    return false;
+}

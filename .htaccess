@@ -1,0 +1,13 @@
+# Security: block web access to logs, schemas, one-off scripts and tooling.
+# PHP files that other pages include are unaffected (includes happen server-side).
+Options -Indexes
+
+<FilesMatch "^(mail-log\.txt|composer\.(phar|json|lock)|run-migration\.php|seed\.php|seed-admin\.php|accessibility-test\.php|apps-script\.gs)$|\.(sql|log)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

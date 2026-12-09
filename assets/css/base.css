@@ -1,0 +1,161 @@
+/* ============================================================
+   FreshSupply — base.css
+   Variables, Reset, Typography, Utilities
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+:root {
+  /* MD3 Primary palette */
+  --green-primary:  #2E7D32;
+  --green-soft:     #4CAF50;
+  --green-light:    #E8F5E9;
+  --green-mid:      #43A047;
+  --green-dark:     #1B5E20;
+  
+  /* MD3 Surface & Background */
+  --bg:             #F4F6F4;
+  --card-bg:        #FFFFFF;
+  
+  /* MD3 On-colors */
+  --text-primary:   #1F2937;
+  --text-secondary: #6B7280;
+  --text-muted:     #9CA3AF;
+  
+  /* MD3 Outline */
+  --border:         #E5E7EB;
+  --border-input:   #D1D5DB;
+  
+  /* MD3 Elevation (0-5dp) */
+  --shadow-card:    0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+  --shadow-hover:   0 4px 12px rgba(46,125,50,0.15);
+  --shadow-sticky:  0 2px 12px rgba(0,0,0,0.08);
+  --shadow-elevated: 0 8px 24px rgba(0,0,0,0.1);
+  
+  /* MD3 Shape tokens */
+  --radius-card:    16px;
+  --radius-btn:     12px;
+  --radius-input:   10px;
+  --radius-sm:       8px;
+  --radius-full:    9999px;
+  
+  /* Layout */
+  --header-height:      64px;
+  --bottom-nav-height:  64px;
+  
+  /* MD3 Motion */
+  --transition:     0.2s ease;
+  --transition-long: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+body {
+  font-family: 'Poppins', sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a    { text-decoration: none; color: inherit; }
+img  { display: block; max-width: 100%; }
+button { font-family: 'Poppins', sans-serif; }
+
+/* ── Utilities ── */
+.hidden { display: none !important; }
+.section-gap { margin-top: 20px; }
+
+/* ── Spinner ── */
+.spinner {
+  width: 18px; height: 18px;
+  border: 2.5px solid rgba(255,255,255,0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: none;
+}
+.spinner.active { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Toast ── */
+.app-toast {
+  position: fixed;
+  top: calc(var(--header-height) + 12px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: var(--text-primary);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 50px;
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.app-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── Custom dialog ── */
+.fs-dialog-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 10000; opacity: 0; pointer-events: none;
+  transition: opacity 0.22s ease;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+.fs-dialog-backdrop.visible { opacity: 1; pointer-events: auto; }
+
+.fs-dialog {
+  position: fixed; top: 50%; left: 50%;
+  transform: translate(-50%,-48%) scale(0.94);
+  z-index: 10001;
+  background: var(--card-bg);
+  border-radius: 20px;
+  padding: 28px 24px 22px;
+  width: min(88vw, 360px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.18), 0 4px 16px rgba(0,0,0,0.08);
+  text-align: center; opacity: 0; pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.34,1.56,0.64,1);
+}
+.fs-dialog.visible { opacity: 1; pointer-events: auto; transform: translate(-50%,-50%) scale(1); }
+.fs-dialog-icon {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: #FEF2F2; color: #E53935;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 16px;
+}
+.fs-dialog-title { font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 0 0 8px; }
+.fs-dialog-msg   { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; margin: 0 0 22px; }
+.fs-dialog-actions { display: flex; gap: 10px; }
+.fs-dialog-btn {
+  flex: 1; height: 46px; border-radius: 12px; border: none;
+  font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: var(--transition);
+}
+.fs-dialog-cancel  { background: var(--bg); color: var(--text-secondary); border: 1.5px solid var(--border); }
+.fs-dialog-cancel:hover  { background: var(--border); color: var(--text-primary); }
+.fs-dialog-confirm { background: #E53935; color: #fff; }
+.fs-dialog-confirm:hover { background: #C62828; }
+.fs-dialog-confirm:active,
+.fs-dialog-cancel:active  { transform: scale(0.97); }
+
+/* ── Back to top ── */
+.back-to-top {
+  position: fixed;
+  bottom: calc(var(--bottom-nav-height) + 14px);
+  right: 16px; z-index: 996;
+  width: 40px; height: 40px;
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.10);
+  color: var(--text-secondary); opacity: 0; transform: translateY(10px);
+  transition: opacity 0.25s, transform 0.25s, background 0.2s;
+  pointer-events: none;
+}
+.back-to-top.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.back-to-top:hover   { background: var(--green-primary); border-color: var(--green-primary); color: #fff; }
+@media (min-width: 768px) { .back-to-top { bottom: 24px; right: 24px; } }
