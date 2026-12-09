@@ -9,7 +9,7 @@ ini_set('display_errors', '0');
 ob_start();
 
 try {
-    require_once __DIR__ . '/../includes/config.php';
+    require_once __DIR__ . '/../includes/bootstrap.php';
     require_once BASEPATH . '/includes/db.php';
     require_once __DIR__ . '/../includes/auth.php';
     requireAdminLogin('order_manager');

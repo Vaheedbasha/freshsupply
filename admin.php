@@ -6,7 +6,7 @@
  * This file redirects users to the new admin login or panel pages.
  * Keep for bookmark compatibility.
  */
-require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/auth.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -26,8 +26,7 @@ if (isAdminLoggedIn()) {
 }
 
 // Not logged in — redirect to new login page or legacy password
-if (isset($_POST['admin_pass']) && $_POST['admin_pass'] === ADMIN_PASSWORD) {
-    loginAdminLegacy($_POST['admin_pass']);
+if (isset($_POST['admin_pass']) && loginAdminLegacy((string)$_POST['admin_pass'])) {
     header('Location: admin/index.php');
     exit;
 }

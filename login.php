@@ -2,10 +2,8 @@
 /**
  * FreshSupply — login.php
  */
-require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/auth.php';
-require_once BASEPATH . '/includes/seed.php';
-ensureDefaultUsers();
 
 if (isAnyUserLoggedIn()) { header('Location: index.php'); exit; }
 
@@ -446,7 +444,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
       <div class="auth-input-group">
         <label class="auth-label" for="regPassword">Password</label>
         <div class="auth-password-wrap">
-          <input type="password" class="auth-input" id="regPassword" placeholder="Min. 6 characters">
+          <input type="password" class="auth-input" id="regPassword" placeholder="Min. 8 characters">
           <button class="auth-eye-btn" onclick="togglePwd('regPassword')" type="button" aria-label="Toggle password visibility">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>

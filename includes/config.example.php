@@ -125,4 +125,14 @@ function assetUrl(string $path, bool $versioned = false): string {
     return $url;
 }
 
+// ── Production switches ─────────────────────────────────────────
+// APP_URL is used for links in emails. Set it to your real address (no trailing slash).
+define('APP_URL', 'https://your-domain.example');
+// true shows PHP errors on screen. Keep false on the live site.
+define('APP_DEBUG', false);
+// true writes password-reset / verify links into mail-log.txt. For LOCAL testing only.
+define('MAIL_LOG_LINKS', false);
+// Old fallback login with ADMIN_PASSWORD is off. Uncomment only if you still need it:
+// define('ALLOW_LEGACY_ADMIN', true);
+
 if (session_status() === PHP_SESSION_NONE) session_start();

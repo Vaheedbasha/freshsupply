@@ -25,6 +25,7 @@ function buildEmailHtml(string $type, string $name, string $actionUrl): string
     $appName = APP_NAME;
     $phone   = defined('SUPPLIER_PHONE') ? SUPPLIER_PHONE : '';
     $whatsapp = defined('SUPPLIER_WHATSAPP') ? SUPPLIER_WHATSAPP : $phone;
+    $telHref  = function_exists("fs_phone_e164") ? "+" . fs_phone_e164((string)$phone) : (string)$phone;
 
     // ── Content per type ─────────────────────────────────────────
     switch ($type) {
@@ -175,7 +176,7 @@ function buildEmailHtml(string $type, string $name, string $actionUrl): string
                 </td>
                 <td class="stack-spacer" style="padding:0 8px; font-size:12px; color:#C9C2A9;">&nbsp;&middot;&nbsp;</td>
                 <td class="stack" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; font-size:12px;">
-                  <a href="tel:{$phone}" style="color:#2B4B33;">{$phone}</a>
+                  <a href="tel:{$telHref}" style="color:#2B4B33;">{$phone}</a>
                 </td>
                 <td class="stack-spacer" style="padding:0 8px; font-size:12px; color:#C9C2A9;">&nbsp;&middot;&nbsp;</td>
                 <td class="stack" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; font-size:12px;">
