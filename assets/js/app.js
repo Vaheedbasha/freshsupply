@@ -379,7 +379,7 @@ function applyQtyChange(vegId, qty, ctx) {
     Cart.set(
       vegId,
       veg.name,
-      veg.image_url || IMG_FALLBACK,
+      vegPhoto(veg),
       qty,
       parseFloat(veg.price),
       veg.unit

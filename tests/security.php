@@ -436,6 +436,16 @@ t('design system file is loaded and the catalog uses image cards', function () u
     $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
     ok(strpos($css, '.veg-photo') !== false && strpos($css, 'div#veggieListDesktop') !== false, 'image card CSS (including the desktop grid override) is missing');
 });
+t('cart rows show a small photo (bundled or letter tile), never a large image', function () {
+    $js = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
+    ok(strpos($js, 'function cartPhotoHtml') !== false && strpos($js, 'cartPhotoHtml(item)') !== false, 'cart rows must render a photo block');
+    ok(strpos($js, 'ci-initial') !== false, 'cart rows need the letter-tile fallback');
+    $app = file_get_contents(BASEPATH_T . '/assets/js/app.js');
+    ok(strpos($app, 'vegPhoto(veg),') !== false, 'adding to the cart must store the bundled photo');
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
+    ok(strpos($css, '.ci-img { width: 48px !important; height: 48px') !== false, 'cart thumbnail must stay 48px');
+    ok(strpos($css, '@media (max-width: 767px) { .ci-img { width: 44px') !== false, 'phone cart thumbnail must stay 44px');
+});
 t('no emoji in the ordering page markup or its script', function () {
     $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u';
     foreach (['index.php', 'assets/js/app.js', 'components/header.php', 'components/layout.php', 'terms.php', 'refund-policy.php', 'privacy-policy.php'] as $f) {
