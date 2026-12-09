@@ -156,3 +156,22 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--fs-leaf); outli
 .fs-dialog-btn, .qty-btn, .delivery-option, .payment-option, label.delivery-card, label.payment-card { border-radius: var(--fs-r-ctl); }
 .cart-section-card h2, .cart-section-card .section-title { font-size: 18px; }
 #submitConfirmBackdrop ~ .fs-dialog .fs-dialog-confirm { background: var(--fs-saffron); color: #fff; }
+
+/* ---- login, sign-up and reset pages (standalone pages that load this file last) ---- */
+.auth-card { border-radius: var(--fs-r-card); max-width: 420px; }
+.auth-logo-text { font-family: var(--fs-font-head) !important; font-weight: 600; font-size: 24px; letter-spacing: -0.01em; color: var(--fs-ink); }
+.auth-logo-text span { color: var(--fs-leaf); }
+.auth-logo-icon { border-radius: var(--fs-r-ctl); }
+.auth-tabs, .auth-tab, .auth-input, .auth-btn, .auth-guest-btn, .auth-eye-btn { border-radius: var(--fs-r-ctl); }
+.auth-label { font-size: 14px; font-weight: 600; color: var(--fs-ink); }
+.auth-input { font-size: 16px; }
+.auth-remember, .auth-help, .auth-link-btn, .auth-error, .auth-tab { font-size: 14px; }
+.auth-divider { font-size: 13px; color: var(--fs-ink-2); }
+.auth-btn:hover { background: var(--fs-leaf-dark) !important; }
+.auth-link-btn { color: var(--fs-leaf); text-decoration: underline; text-underline-offset: 3px; }
+.auth-guest-btn { border: 1px dashed var(--fs-line-strong); background: transparent; color: var(--fs-ink-2); }
+.verify-notice, .reg-success, .forgot-success { border-radius: var(--fs-r-ctl); }
+.verify-notice p, .reg-success p, .forgot-success p { font-size: 14px; }
+.forgot-link { font-size: 14px; color: var(--fs-leaf); }
+.reset-card { border-radius: var(--fs-r-card) !important; }
+.reset-card input, .reset-card button, .reset-card a.btn, .reset-card .btn { border-radius: var(--fs-r-ctl) !important; }
