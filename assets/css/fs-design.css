@@ -475,3 +475,13 @@ body.dark-mode .veg-photo .veg-initial { color: var(--fs-leaf); }
 .d-veg-row .d-veg-name, .d-veg-row .d-veg-price { text-align: left; }
 .veg-photo { aspect-ratio: 16 / 10; }
 @media (min-width: 768px) { .veggie-list-desktop, div#veggieListDesktop { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 12px !important; } .veg-photo .veg-initial { font-size: 32px; } }
+
+/* cart row thumbnail: small and relevant, never a big picture */
+.ci-img { width: 48px !important; height: 48px !important; border-radius: 6px !important; background: #fff; border: 1px solid var(--fs-line); position: relative; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.ci-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ci-img .ci-initial { display: none; font-family: 'Fraunces', serif; font-size: 20px; font-weight: 600; color: var(--fs-leaf); }
+.ci-img.no-photo { background: var(--fs-leaf-tint); }
+.ci-img.no-photo .ci-initial { display: block; }
+body.dark-mode .ci-img { background: #fff; }
+body.dark-mode .ci-img.no-photo { background: var(--fs-leaf-tint); }
+@media (max-width: 767px) { .ci-img { width: 44px !important; height: 44px !important; grid-row: 1 / 3; align-self: center; } .ci-img .ci-initial { font-size: 18px; } }

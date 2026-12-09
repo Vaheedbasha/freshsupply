@@ -540,6 +540,24 @@ function renderCart() {
   refreshBill();
 }
 
+var BUNDLED_PHOTOS = ['cabbage', 'capsicum', 'carrot', 'cauliflower', 'onion', 'potato', 'spinach', 'tomato'];
+
+/** Small photo for a cart row: the saved image, else a bundled one, else a letter tile. */
+function cartPhotoHtml(item) {
+  var src = (item.img && !/placeholder/i.test(item.img)) ? item.img : '';
+  if (!src) {
+    var first = String(item.name || '').toLowerCase().split(/[^a-z]+/)[0];
+    if (BUNDLED_PHOTOS.indexOf(first) !== -1) {
+      var rel = 'assets/images/vegetables/' + first + '.jpg';
+      src = (typeof fsUrl === 'function') ? fsUrl(rel) : '/' + rel;
+    }
+  }
+  var initial = esc(String(item.name || '?').trim().charAt(0).toUpperCase());
+  return '    <div class="ci-img' + (src ? '' : ' no-photo') + '">'
+    + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.parentElement.classList.add(\x27no-photo\x27);this.remove()">' : '')
+    + '<span class="ci-initial" aria-hidden="true">' + initial + '</span></div>';
+}
+
 function buildRow(item) {
   const weight = isWeightBased(item.unit);
   // For weight items, trash only at minimum preset (250g = 0.25)
@@ -557,7 +575,7 @@ function buildRow(item) {
   return [
     '<div class="ci-row" id="row-' + item.id + '">',
     '  <div class="ci-top">',
-    (item.img && !/placeholder/i.test(item.img) ? '    <div class="ci-img"><img src="' + esc(item.img) + '" alt="" loading="lazy" onerror="this.parentElement.style.display=\x27none\x27"></div>' : ''),
+        cartPhotoHtml(item),
     '    <div class="ci-meta">',
     '      <div class="ci-name">' + esc(item.name) + '</div>',
     '      <div class="ci-price-unit">\u20B9' + Number(item.price) + ' / ' + esc(item.unit) + '</div>',
