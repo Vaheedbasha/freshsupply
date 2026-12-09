@@ -181,27 +181,39 @@ function renderMobileList() {
   list.innerHTML = filtered.map(veg => mobileCard(veg)).join('');
 }
 
-/** A vegetable only gets a picture slot when it has a real photo. */
-function hasPhoto(veg) {
-  return !!veg.image_url && !/placeholder/i.test(veg.image_url);
+/** Photos bundled with the site, matched on the first word of the name. */
+const BUNDLED_PHOTOS = ['cabbage', 'capsicum', 'carrot', 'cauliflower', 'onion', 'potato', 'spinach', 'tomato'];
+
+function vegPhoto(veg) {
+  if (veg.image_url && !/placeholder/i.test(veg.image_url)) return veg.image_url;
+  const first = String(veg.name || '').toLowerCase().split(/[^a-z]+/)[0];
+  if (BUNDLED_PHOTOS.indexOf(first) === -1) return '';
+  const rel = 'assets/images/vegetables/' + first + '.jpg';
+  return (typeof fsUrl === 'function') ? fsUrl(rel) : '/' + rel;
+}
+
+/** Square photo for the card; falls back to a plain tile with the first letter. */
+function photoHtml(veg, unavail) {
+  const src = vegPhoto(veg);
+  const initial = escHtml(String(veg.name || '?').trim().charAt(0).toUpperCase());
+  return '<div class="veg-photo' + (src ? '' : ' no-photo') + '">'
+    + (src ? '<img src="' + escHtml(src) + '" alt="' + escHtml(veg.name) + '" loading="lazy" onerror="this.parentElement.classList.add(\'no-photo\');this.remove()">' : '')
+    + '<span class="veg-initial" aria-hidden="true">' + initial + '</span>'
+    + (unavail ? '<span class="veg-photo-badge">Unavailable</span>' : '')
+    + '</div>';
 }
 
 function mobileCard(veg) {
   const qty     = Cart.qty(veg.veg_id);
-  const imgSrc  = veg.image_url || IMG_FALLBACK;
   const unavail = !parseInt(veg.is_available);
   const inCart  = qty > 0;
   const weight  = isWeightBased(veg.unit);
   return `
     <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''}"
          id="m-card-${veg.veg_id}">
-      ${hasPhoto(veg) ? `<div class="veggie-img-wrap" style="position:relative;">
-        <img src="${escHtml(imgSrc)}" alt="${escHtml(veg.name)}" loading="lazy"
-             onerror="this.parentElement.style.display='none'">
-        ${unavail ? '<div class="veggie-unavail-badge">Unavailable</div>' : ''}
-      </div>` : ''}
+      ${photoHtml(veg, unavail)}
       <div class="veggie-info">
-        <div class="veggie-name">${escHtml(veg.name)}${unavail && !hasPhoto(veg) ? ' <span class="veg-unavail-text">Unavailable</span>' : ''}</div>
+        <div class="veggie-name">${escHtml(veg.name)}</div>
         <div class="veggie-price">
           <strong>&#8377;${parseFloat(veg.price).toLocaleString('en-IN')}</strong>
           <span class="veggie-unit">/ ${escHtml(veg.unit)}</span>
@@ -256,20 +268,15 @@ function renderDesktopList() {
 
 function desktopRow(veg) {
   const qty     = Cart.qty(veg.veg_id);
-  const imgSrc  = veg.image_url || IMG_FALLBACK;
   const unavail = !parseInt(veg.is_available);
   const inCart  = qty > 0;
   const weight  = isWeightBased(veg.unit);
   return `
     <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''}"
          id="d-card-${veg.veg_id}">
-      ${hasPhoto(veg) ? `<div class="d-veg-img" style="position:relative;">
-        <img src="${escHtml(imgSrc)}" alt="${escHtml(veg.name)}" loading="lazy"
-             onerror="this.parentElement.style.display='none'">
-        ${unavail ? '<div class="d-unavail-overlay">Unavailable</div>' : ''}
-      </div>` : ''}
+      ${photoHtml(veg, unavail)}
       <div class="d-veg-info">
-        <span class="d-veg-name">${escHtml(veg.name)}${unavail && !hasPhoto(veg) ? ' <span class="veg-unavail-text">Unavailable</span>' : ''}</span>
+        <span class="d-veg-name">${escHtml(veg.name)}</span>
         <span class="d-veg-price">
           &#8377;${parseFloat(veg.price).toLocaleString('en-IN')}
           <em>/ ${escHtml(veg.unit)}</em>
