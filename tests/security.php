@@ -494,6 +494,81 @@ t('auth pages are not framed or cached with secrets (headers) and still load', f
     }
 });
 
+echo "\nDark theme, My Account and tracking restyle (Phase 3c)\n";
+t('dark theme is defined in the design tokens (page, surface, ink, line)', function () {
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
+    ok(preg_match('/body\.dark-mode\s*\{[^}]*--fs-page\s*:[^}]*--fs-surface\s*:[^}]*--fs-ink\s*:[^}]*--fs-line\s*:/s', $css) === 1, 'no dark token block in fs-design.css');
+});
+t('standalone auth pages follow the saved dark setting', function () {
+    foreach (['login.php', 'reset-password.php'] as $f) {
+        $src = file_get_contents(BASEPATH_T . '/' . $f);
+        ok(strpos($src, 'fs_dark_mode') !== false, "$f ignores the dark setting");
+    }
+});
+t('dark contrast: every text/background pair in the dark tokens passes 4.5:1', function () {
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
+    preg_match('/body\.dark-mode\s*\{([^}]*)\}/s', $css, $m);
+    ok(!empty($m[1]), 'no dark block');
+    preg_match_all('/--(fs-[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})/', $m[1], $mm, PREG_SET_ORDER);
+    $v = []; foreach ($mm as $x) $v[$x[1]] = $x[2];
+    $lum = function ($hex) { $h = ltrim($hex, '#'); $c = [hexdec(substr($h,0,2)), hexdec(substr($h,2,2)), hexdec(substr($h,4,2))];
+        foreach ($c as &$z) { $z /= 255; $z = $z <= 0.03928 ? $z / 12.92 : pow(($z + 0.055) / 1.055, 2.4); }
+        return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2]; };
+    $ratio = function ($a, $b) use ($lum) { $x = $lum($a); $y = $lum($b); if ($x < $y) { [$x, $y] = [$y, $x]; } return ($x + 0.05) / ($y + 0.05); };
+    foreach (['fs-ink', 'fs-ink-2', 'fs-ink-3'] as $ink) foreach (['fs-page', 'fs-surface'] as $bg) {
+        ok(isset($v[$ink], $v[$bg]), "missing $ink or $bg");
+        ok($ratio($v[$ink], $v[$bg]) >= 4.5, "$ink on $bg is " . round($ratio($v[$ink], $v[$bg]), 2) . ':1');
+    }
+});
+t('My Account and tracking pages: no emoji, no long dashes, palette and design file', function () {
+    $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{2604}\x{2606}-\x{27BF}\x{2B50}\x{FE0F}]/u'; // plain text star U+2605 is the rating control, allowed
+    foreach (['my-account.php', 'track-order.php', 'assets/js/dashboard.js', 'assets/js/track-order.js'] as $f) {
+        if (!is_file(BASEPATH_T . '/' . $f)) continue;
+        $src = file_get_contents(BASEPATH_T . '/' . $f);
+        ok(!preg_match($re, $src), "$f has an emoji");
+        ok(!preg_match('/\\u(d83[c-f]|2[67][0-9a-f]{2})/i', $src), "$f has an emoji escape");
+        $vis = preg_replace(['#<!--.*?-->#s', '#/\*.*?\*/#s', '#^\s*//.*$#m', '#<\?php.*?\?>#s'], '', $src);
+        ok(strpos($vis, '—') === false && strpos($vis, '&mdash;') === false, "$f has a long dash");
+        $up = strtoupper($src);
+        foreach (['#2E7D32', '#E53935', '#4CAF50', '#F4F6F4', '#1F2937', '#E8F5E9', '#FEF2F2'] as $old) ok(strpos($up, $old) === false, "$f uses $old");
+    }
+});
+t('My Account hub shows real order counts (not the silent 0/0/0 error fallback)', function () use ($BASE, $pdo) {
+    publicUser($pdo, 'stats_u@example.test', 'Stats#Pass1');
+    $u = (new Client($BASE))->withCsrf();
+    $u->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => 'stats_u@example.test', 'password' => 'Stats#Pass1']), ['Content-Type: application/x-www-form-urlencoded'], false);
+    [, , $o1] = $u->req('POST', '/api/place-order.php', order()); [, , $o2] = $u->req('POST', '/api/place-order.php', order());
+    ok(!empty($o1['success']) && !empty($o2['success']), 'setup orders failed');
+    $pdo->prepare("UPDATE orders SET status='delivered' WHERE order_id=?")->execute([$o1['order_id']]);
+    [$s, , , $html] = $u->req('GET', '/my-account.php');
+    ok($s === 200, "my-account HTTP $s");
+    preg_match('/id="accStatOrders">(\d+)</', $html, $a); preg_match('/id="accStatDelivered">(\d+)</', $html, $b); preg_match('/id="accStatPending">(\d+)</', $html, $c);
+    ok(($a[1] ?? '') === '2', 'total orders shown: ' . ($a[1] ?? 'none') . ', expected 2');
+    ok(($b[1] ?? '') === '1', 'delivered shown: ' . ($b[1] ?? 'none') . ', expected 1');
+    ok(($c[1] ?? '') === '1', 'pending shown: ' . ($c[1] ?? 'none') . ', expected 1');
+});
+t('JavaScript on the restyled pages still parses (node --check on files and inline scripts)', function () {
+    $node = trim((string)@shell_exec(stripos(PHP_OS, 'WIN') === 0 ? 'where node 2>nul' : 'command -v node'));
+    if ($node === '') { echo "  (skipped, node not installed)\n"; return; }
+    $node = strtok($node, "\r\n");
+    $check = function ($code, $label) use ($node) {
+        $tmp = tempnam(sys_get_temp_dir(), 'js') . '.js';
+        file_put_contents($tmp, $code);
+        $out = []; $rc = 0;
+        exec('"' . $node . '" --check ' . escapeshellarg($tmp) . ' 2>&1', $out, $rc);
+        @unlink($tmp);
+        ok($rc === 0, "$label has a JavaScript syntax error: " . substr(implode(' ', $out), 0, 160));
+    };
+    foreach (['assets/js/dashboard.js', 'assets/js/app.js', 'assets/js/cart-page.js'] as $f) {
+        $check(file_get_contents(BASEPATH_T . '/' . $f), $f);
+    }
+    foreach (['my-account.php', 'track-order.php', 'login.php', 'reset-password.php', 'cart.php', 'order-success.php'] as $f) {
+        $src = file_get_contents(BASEPATH_T . '/' . $f);
+        preg_match_all('#<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>#s', $src, $m);
+        foreach ($m[1] as $i => $code) $check(preg_replace('#<\?.*?\?>#s', '0', $code), "$f inline script " . ($i + 1));
+    }
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);
