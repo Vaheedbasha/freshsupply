@@ -7,17 +7,17 @@
 
 /* CSS Variables — Light Mode (default) */
 :root {
-  --green-primary: #2E7D32;
-  --green-soft: #4CAF50;
-  --green-light: #E8F5E9;
-  --green-mid: #43A047;
-  --bg: #F4F6F4;
-  --card-bg: #FFFFFF;
-  --text-primary: #1F2937;
-  --text-secondary: #6B7280;
-  --text-muted: #9CA3AF;
-  --border: #E5E7EB;
-  --border-input: #D1D5DB;
+  --green-primary: #2F5D3A;
+  --green-soft: #4F7F5A;
+  --green-light: #E7EEE1;
+  --green-mid: #3D6B47;
+  --bg: #F7F2E8;
+  --card-bg: #FFFDF8;
+  --text-primary: #2A2A24;
+  --text-secondary: #55554A;
+  --text-muted: #6E6E62;
+  --border: #DDD6C6;
+  --border-input: #C4BBA6;
   --shadow-card: 0 2px 8px rgba(0,0,0,0.05);
   --shadow-hover: 0 4px 16px rgba(46,125,50,0.12);
   --shadow-sticky: 0 2px 12px rgba(0,0,0,0.08);
@@ -27,11 +27,11 @@
   --header-height: 64px;
   --bottom-nav-height: 64px;
   --transition: 0.2s ease;
-  --toast-bg: #1F2937;
+  --toast-bg: #2A2A24;
   --toast-text: #fff;
-  --badge-bg: #E53935;
+  --badge-bg: #A5281B;
   --overlay: rgba(0,0,0,0.45);
-  --skeleton: #E5E7EB;
+  --skeleton: #DDD6C6;
 }
 
 /* Reset & Base */
@@ -84,7 +84,7 @@ body {
 
 /* Visible focus ring for keyboard navigation */
 :focus-visible {
-  outline: 3px solid #4CAF50;
+  outline: 3px solid #4F7F5A;
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -225,7 +225,7 @@ img {
   position: absolute;
   top: -4px;
   right: -4px;
-  background: #E53935;
+  background: #A5281B;
   color: white;
   font-size: 10px;
   font-weight: 700;
@@ -259,7 +259,7 @@ img {
 }
 
 .header-call-btn {
-  background: #E8F5E9;
+  background: #E7EEE1;
   color: var(--green-primary);
 }
 .header-call-btn:hover { background: var(--green-primary); color: #fff; }
@@ -268,7 +268,7 @@ img {
 
 /* Mobile WhatsApp icon button */
 .header-wa-btn {
-  background: #E8F5E9;
+  background: #E7EEE1;
   color: #25D366;
 }
 .header-wa-btn svg { fill: #25D366; }
@@ -283,8 +283,8 @@ img {
   gap: 8px;
   height: 38px;
   padding: 0 14px;
-  background: #E8F5E9;
-  color: #1A7D2E;
+  background: #E7EEE1;
+  color: #2F5D3A;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
@@ -365,7 +365,7 @@ img {
   position: absolute;
   top: 4px;
   right: 10px;
-  background: #E53935;
+  background: #A5281B;
   color: white !important;
   font-size: 9px;
   font-weight: 700;
@@ -482,7 +482,7 @@ img {
 .veggie-card.in-cart {
   border-color: var(--green-soft);
   box-shadow: var(--shadow-hover);
-  background: #F6FBF6;
+  background: #F3F0E6;
 }
 
 .veggie-unit {
@@ -519,7 +519,7 @@ img {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: #F3F4F6;
+  background: #EFE9DB;
   border: none;
   font-size: 18px;
   font-weight: 600;
@@ -822,7 +822,7 @@ img {
   color: var(--text-muted);
   border-color: var(--border);
 }
-.cqty-del-always:hover { color: #E53935; border-color: #E53935; background: #FEF2F2; }
+.cqty-del-always:hover { color: #A5281B; border-color: #A5281B; background: #FBEAE7; }
 .cqty-del-always svg   { stroke: currentColor; }
 
 /* Minus button — normal state */
@@ -833,17 +833,17 @@ img {
 
 /* Minus→Trash — when qty=1, minus btn becomes red trash */
 .cqty-del {
-  color: #E53935;
-  border-color: #FECACA;
-  background: #FEF2F2;
+  color: #A5281B;
+  border-color: #EBC4BE;
+  background: #FBEAE7;
 }
-.cqty-del:hover { background: #E53935; color: #fff; border-color: #E53935; }
+.cqty-del:hover { background: #A5281B; color: #fff; border-color: #A5281B; }
 .cqty-del svg   { stroke: currentColor; }
 
 /* Plus button — green accent */
 .cqty-plus {
   color: var(--green-primary);
-  border-color: #BBF7D0;
+  border-color: #C9D9C0;
   background: var(--green-light);
 }
 .cqty-plus:hover { background: var(--green-primary); color: #fff; border-color: var(--green-primary); }
@@ -879,7 +879,7 @@ img {
   cursor: pointer; padding: 5px; border-radius: 6px;
   transition: var(--transition); display: flex; align-items: center;
 }
-.cart-remove-btn:hover { color: #E53935; background: #FEF2F2; }
+.cart-remove-btn:hover { color: #A5281B; background: #FBEAE7; }
 
 /* Bill Summary */
 .bill-row {
@@ -969,7 +969,7 @@ img {
 
 /* Error state for form controls */
 .form-control.error {
-  border-color: #E53935;
+  border-color: #A5281B;
 }
 .form-control.error:focus {
   box-shadow: 0 0 0 3px rgba(229,57,53,0.15);
@@ -982,7 +982,7 @@ img {
 
 .form-control[readonly] {
   background: var(--bg);
-  color: #374151;
+  color: #3A3A32;
   cursor: default;
 }
 
@@ -998,7 +998,7 @@ img {
 .form-error {
   display: none;
   font-size: 12px;
-  color: #E53935;
+  color: #A5281B;
   font-weight: 500;
   margin-top: 4px;
   padding-left: 2px;
@@ -1054,7 +1054,7 @@ textarea.form-control {
 .form-error {
   display: none;
   font-size: 12px;
-  color: #E53935;
+  color: #A5281B;
   font-weight: 500;
   margin-top: 4px;
   padding-left: 2px;
@@ -1317,7 +1317,7 @@ textarea.form-control {
   font-family: 'Poppins', sans-serif;
   transition: var(--transition);
 }
-.clear-all-btn:hover { color: #E53935; }
+.clear-all-btn:hover { color: #A5281B; }
 
 /* Submit hint */
 .submit-hint {
@@ -1454,12 +1454,12 @@ div#veggieListDesktop {
 
 .d-veg-row:hover {
   box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  background: #FEFFFE;
+  background: #FFFDF8;
 }
 
 .d-veg-row.in-cart {
   border-color: var(--green-soft);
-  background: #F6FBF6;
+  background: #F3F0E6;
 }
 
 /* Vegetable image — small, square */
@@ -1585,7 +1585,7 @@ div#veggieListDesktop {
   padding: 8px 0;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
-  background: #FAFBFA;
+  background: #FAF6EC;
 }
 .summary-items::-webkit-scrollbar { width: 3px; }
 .summary-items::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
@@ -1781,7 +1781,7 @@ div#veggieListDesktop {
 }
 
 .summary-clear-btn:hover {
-  color: #E53935;
+  color: #A5281B;
 }
 
 /* ── Desktop Back to Catalog link ── */
@@ -1793,22 +1793,22 @@ div#veggieListDesktop {
    DARK MODE
    ============================================================ */
 body.dark-mode {
-  --green-primary: #4CAF50;
-  --green-soft: #66BB6A;
+  --green-primary: #4F7F5A;
+  --green-soft: #4F7F5A;
   --green-light: #1B3D1B;
-  --green-mid: #43A047;
+  --green-mid: #3D6B47;
   --bg: #0F1A0F;
   --card-bg: #1A2E1A;
-  --text-primary: #E8EDE8;
-  --text-secondary: #9CA3AF;
-  --text-muted: #6B7280;
+  --text-primary: #DDD6C6;
+  --text-secondary: #6E6E62;
+  --text-muted: #55554A;
   --border: #2D4A2D;
   --border-input: #3D5E3D;
   --shadow-card: 0 2px 8px rgba(0,0,0,0.3);
   --shadow-hover: 0 4px 16px rgba(76,175,80,0.15);
   --shadow-sticky: 0 2px 12px rgba(0,0,0,0.3);
-  --toast-bg: #374151;
-  --toast-text: #E8EDE8;
+  --toast-bg: #3A3A32;
+  --toast-text: #DDD6C6;
   --skeleton: #2D4A2D;
 }
 body.dark-mode .app-header { border-bottom-color: var(--border); }
@@ -1960,11 +1960,11 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   display: flex;
   align-items: center;
   gap: 12px;
-  background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
+  background: linear-gradient(135deg, #E7EEE1 0%, #CFDCC7 100%);
   border-radius: 14px;
   padding: 12px 16px;
   margin-bottom: 14px;
-  border: 1px solid #BBF7D0;
+  border: 1px solid #C9D9C0;
 }
 
 .seasonal-emoji {
@@ -2000,7 +2000,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 
 .skeleton-pulse {
   animation: pulse 1.4s ease-in-out infinite;
-  background: #E5E7EB;
+  background: #DDD6C6;
   border-radius: 6px;
 }
 
@@ -2073,7 +2073,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 .mop-bar {
   width: 100%;
   height: 6px;
-  background: #E5E7EB;
+  background: #DDD6C6;
   border-radius: 10px;
   overflow: hidden;
   margin-bottom: 6px;
@@ -2159,7 +2159,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   padding: 0 14px;
   background: var(--green-light);
   color: var(--green-primary);
-  border: 1.5px solid #BBF7D0;
+  border: 1.5px solid #C9D9C0;
   border-radius: 9px;
   font-family: 'Poppins', sans-serif;
   font-size: 12px;
@@ -2267,7 +2267,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   transition: var(--transition);
 }
 .addr-action-btn:hover { border-color: var(--green-soft); color: var(--green-primary); }
-.addr-del-btn:hover { border-color: #FECACA; color: #E53935; }
+.addr-del-btn:hover { border-color: #EBC4BE; color: #A5281B; }
 .addr-body {
   font-size: 14px;
   color: var(--text-primary);
@@ -2366,15 +2366,15 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 }
 .profile-msg-success {
   display: block;
-  background: #E8F5E9;
-  color: #2E7D32;
-  border: 1px solid #BBF7D0;
+  background: #E7EEE1;
+  color: #2F5D3A;
+  border: 1px solid #C9D9C0;
 }
 .profile-msg-error {
   display: block;
-  background: #FEF2F2;
-  color: #DC2626;
-  border: 1px solid #FECACA;
+  background: #FBEAE7;
+  color: #A5281B;
+  border: 1px solid #EBC4BE;
 }
 
 /* Inline address form */
@@ -2453,7 +2453,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 .inline-addr-form .btn-save:hover { background: var(--green-mid); }
 
 /* Delete confirmation dialog */
-#deleteAddrDialog .fs-dialog-icon { background: #FEF2F2; }
+#deleteAddrDialog .fs-dialog-icon { background: #FBEAE7; }
 
 /* Inline address form grid */
 .inline-addr-grid {
@@ -2533,7 +2533,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 
 /* Star rating */
 .star-rating { display: flex; gap: 4px; justify-content: center; }
-.star-rating .star { color: #D1D5DB; transition: color 0.15s, transform 0.15s; }
+.star-rating .star { color: #C4BBA6; transition: color 0.15s, transform 0.15s; }
 .star-rating .star:hover { transform: scale(1.2); }
 
 /* Cart saved address selector */
@@ -2707,15 +2707,15 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #FEF2F2;
-  color: #E53935;
+  background: #FBEAE7;
+  color: #A5281B;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 16px;
 }
 .fs-dialog-icon svg {
-  stroke: #E53935;
+  stroke: #A5281B;
 }
 
 /* Title */
@@ -2768,11 +2768,11 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 
 /* Confirm — red destructive */
 .fs-dialog-confirm {
-  background: #E53935;
+  background: #A5281B;
   color: #fff;
 }
 .fs-dialog-confirm:hover {
-  background: #C62828;
+  background: #A5281B;
   box-shadow: 0 4px 12px rgba(229,57,53,0.3);
 }
 .fs-dialog-confirm:active { transform: scale(0.97); }
@@ -2835,7 +2835,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: #F3F4F6;
+  background: #EFE9DB;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
@@ -2844,8 +2844,8 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   transition: var(--transition);
   flex-shrink: 0;
 }
-.header-logout-btn:hover { background: #FEF2F2; color: #E53935; }
-.header-logout-btn:hover svg { stroke: #E53935; }
+.header-logout-btn:hover { background: #FBEAE7; color: #A5281B; }
+.header-logout-btn:hover svg { stroke: #A5281B; }
 
 .header-login-btn {
   display: flex;
@@ -2957,8 +2957,8 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 }
 
 .dash-edited-badge {
-  background: #FFF3CD;
-  color: #856404;
+  background: #FBF1E4;
+  color: #7A4A05;
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
@@ -3049,7 +3049,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   padding: 0 16px;
   background: var(--green-light);
   color: var(--green-primary);
-  border: 1.5px solid #BBF7D0;
+  border: 1.5px solid #C9D9C0;
   border-radius: 10px;
   font-family: 'Poppins', sans-serif;
   font-size: 13px;
@@ -3136,7 +3136,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 }
 
 .edit-close-btn {
-  background: #F3F4F6;
+  background: #EFE9DB;
   border: none;
   border-radius: 8px;
   width: 32px;
@@ -3149,7 +3149,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   transition: var(--transition);
   flex-shrink: 0;
 }
-.edit-close-btn:hover { background: #FEF2F2; color: #E53935; }
+.edit-close-btn:hover { background: #FBEAE7; color: #A5281B; }
 
 .edit-dialog-body {
   flex: 1;
@@ -3395,9 +3395,9 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   gap: 6px;
   height: 38px;
   padding: 0 14px;
-  background: #FEF2F2;
-  color: #E53935;
-  border: 1.5px solid #FECACA;
+  background: #FBEAE7;
+  color: #A5281B;
+  border: 1.5px solid #EBC4BE;
   border-radius: 10px;
   font-family: 'Poppins', sans-serif;
   font-size: 13px;
@@ -3407,9 +3407,9 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   white-space: nowrap;
 }
 .dash-cancel-btn:hover {
-  background: #E53935;
+  background: #A5281B;
   color: #fff;
-  border-color: #E53935;
+  border-color: #A5281B;
 }
 .dash-cancel-btn:hover svg { stroke: #fff; }
 .dash-cancel-btn:active { transform: scale(0.97); }
@@ -3417,7 +3417,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 /* Cancelled order card — muted appearance */
 .dash-order-cancelled {
   opacity: 0.62;
-  background: #FAFAFA;
+  background: #FAF6EC;
 }
 .dash-order-cancelled .dash-order-id {
   text-decoration: line-through;
@@ -3431,7 +3431,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 }
 .edit-item-row.edit-item-active {
   opacity: 1;
-  background: #F6FBF6;
+  background: #F3F0E6;
   border-radius: 8px;
 }
 .edit-item-row .edit-qty-btn:disabled {
