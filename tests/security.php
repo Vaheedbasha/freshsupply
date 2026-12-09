@@ -569,6 +569,59 @@ t('JavaScript on the restyled pages still parses (node --check on files and inli
     }
 });
 
+echo "\nInfo pages, theme icon and compact mobile (Phase 3d)\n";
+t('theme toggle is an icon button (sun and moon), not a text label', function () {
+    $h = file_get_contents(BASEPATH_T . '/components/header.php');
+    ok(strpos($h, 'theme-icon-sun') !== false && strpos($h, 'theme-icon-moon') !== false, 'header has no sun and moon icons');
+    ok(strpos($h, 'darkModeIcon') === false, 'header still has the text label span');
+    ok(preg_match('/<button[^>]*dark-toggle-btn[^>]*aria-pressed=/', $h) === 1, 'toggle button has no aria-pressed state');
+    $l = file_get_contents(BASEPATH_T . '/components/layout.php');
+    ok(strpos($l, "'Light'") === false && strpos($l, "'Dark'") === false, 'layout script still writes Light/Dark text');
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
+    ok(strpos($css, '.theme-icon-sun') !== false, 'no CSS to swap the icons');
+});
+t('About, FAQ and Support: no emoji, no long dashes, no shadows, old colours or Poppins', function () {
+    $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B50}\x{FE0F}]/u';
+    foreach (['about.php', 'faq.php', 'customer-support.php'] as $f) {
+        $src = file_get_contents(BASEPATH_T . '/' . $f);
+        ok(!preg_match($re, $src), "$f has an emoji");
+        $vis = preg_replace(['#<!--.*?-->#s', '#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $src);
+        ok(strpos($vis, '—') === false && strpos($vis, '&mdash;') === false, "$f has a long dash");
+        ok(stripos($src, 'box-shadow') === false && stripos($src, 'var(--shadow-card)') === false, "$f has a shadow");
+        $up = strtoupper($src);
+        foreach (['#2E7D32', '#E53935', '#1A7D2E', '#E8F5E9', '#FEF2F2'] as $old) ok(strpos($up, $old) === false, "$f uses $old");
+    }
+});
+t('About and Support make no claims the owner has not confirmed', function () {
+    $all = file_get_contents(BASEPATH_T . '/about.php') . file_get_contents(BASEPATH_T . '/customer-support.php') . file_get_contents(BASEPATH_T . '/faq.php');
+    foreach (['8 AM guaranteed', 'No middlemen', 'middlemen', 'Satisfaction guaranteed', 'satisfaction guaranteed', 'since 2024', 'revolutionize', 'within 24 hours', 'every single day', 'best prices', 'Best Prices'] as $claim) {
+        ok(stripos($all, $claim) === false, "unverified claim still present: $claim");
+    }
+});
+t('public stylesheets use theme tokens for surface backgrounds (so dark mode follows)', function () {
+    foreach (['ordering.css', 'style.css', 'components.css', 'layout.css', 'public-md3.css'] as $f) {
+        $css = file_get_contents(BASEPATH_T . '/assets/css/' . $f);
+        // the old dark block in style.css is allowed to name its own colours
+        $css = preg_replace('/body\.dark-mode[^{]*\{[^}]*\}/s', '', $css);
+        preg_match_all('/background(?:-color)?\s*:\s*#(?:FFFDF8|F7F2E8|FAF6EC|EEF3E9|EFE9DB|E7EEE1|FBEAE7|F6E7D0)\b/i', $css, $m);
+        ok(count($m[0]) === 0, "$f still hard-codes " . count($m[0]) . ' light surface background(s)');
+    }
+});
+t('FAQ does not promise online payment that is not available', function () {
+    $f = file_get_contents(BASEPATH_T . '/faq.php');
+    ok(stripos($f, 'Razorpay may be available') === false, 'FAQ still hints at Razorpay');
+});
+t('dark theme covers the policy draft notice and the info-page cards', function () {
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
+    ok(strpos($css, 'body.dark-mode .policy .draft') !== false, 'no dark rule for the policy draft notice');
+    ok(strpos($css, '.info-card') !== false, 'info-page card style missing');
+});
+t('compact mobile: phone rules exist for page padding, headings and cards', function () {
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
+    ok(preg_match('/@media\s*\(max-width:\s*575px\)\s*\{[^@]*\.page-wrapper/s', $css) === 1, 'no phone block for .page-wrapper spacing');
+    ok(strpos($css, '--fs-tap: 44px') !== false || strpos($css, 'min-height: 44px') !== false, 'no 44px tap target rule');
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

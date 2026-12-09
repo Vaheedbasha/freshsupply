@@ -190,7 +190,7 @@ ob_start();
   color: var(--green-primary);
 }
 .acc-stat-label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
   margin-top: 2px;
   font-weight: 500;
