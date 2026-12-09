@@ -446,6 +446,17 @@ t('cart rows show a small photo (bundled or letter tile), never a large image', 
     ok(strpos($css, '.ci-img { width: 48px !important; height: 48px') !== false, 'cart thumbnail must stay 48px');
     ok(strpos($css, '@media (max-width: 767px) { .ci-img { width: 44px') !== false, 'phone cart thumbnail must stay 44px');
 });
+t('admin login uses the design system: no gradient, shadow, Poppins, emoji or old green', function () use ($BASE) {
+    [$st, , , $html] = (new Client($BASE))->req('GET', '/admin/login.php');
+    ok($st === 200, "admin login HTTP $st");
+    foreach (['linear-gradient', 'box-shadow', 'Poppins', '#2E7D32', '#4CAF50', 'shake'] as $bad) {
+        ok(stripos($html, $bad) === false, "admin login still contains: $bad");
+    }
+    ok(!preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2190}-\x{21FF}]/u', $html), 'admin login still contains an emoji or arrow glyph');
+    ok(strpos($html, 'fs-design.css') !== false && strpos($html, 'fs_dark_mode') !== false, 'admin login must load the tokens and follow the saved theme');
+    ok(stripos($html, 'noindex') !== false, 'admin login should not be indexed');
+    ok(strpos($html, 'role="alert"') === false, 'no error should show on a plain GET');
+});
 t('no emoji in the ordering page markup or its script', function () {
     $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u';
     foreach (['index.php', 'assets/js/app.js', 'components/header.php', 'components/layout.php', 'terms.php', 'refund-policy.php', 'privacy-policy.php'] as $f) {

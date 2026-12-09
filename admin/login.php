@@ -1,6 +1,6 @@
 <?php
 /**
- * FreshSupply — Admin Login (MD3 Redesign)
+ * FreshSupply Admin Login
  * Authenticates against the `admins` table with password_hash().
  * Falls back to legacy ADMIN_PASSWORD for migration.
  */
@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: index.php');
             exit;
         }
-        if (!adminMfaPending()) { if (!adminMfaPending()) { $error = 'Invalid username or password.'; } }
+        if (!adminMfaPending()) { $error = 'Invalid username or password.'; }
     } else {
         $error = 'Please enter both username and password.';
     }
@@ -50,179 +50,82 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>FreshSupply — Admin</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta name="robots" content="noindex, nofollow">
+  <title>FreshSupply Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-design.css', true)) ?>">
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Poppins', sans-serif;
-      background: linear-gradient(145deg, #F4F6F4 0%, #E8F5E9 100%);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      -webkit-font-smoothing: antialiased;
+    *, *::before, *::after { box-sizing: border-box; }
+    body.admin-login {
+      margin: 0; min-height: 100vh; padding: 20px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: var(--fs-page); color: var(--fs-ink);
+      font-family: 'Source Sans 3', system-ui, sans-serif; font-size: 16px; line-height: 1.5;
     }
-    .login-wrap {
-      width: 100%;
-      max-width: 400px;
-      animation: fadeSlideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(30px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    .login-wrap { width: 100%; max-width: 380px; }
     .login-card {
-      background: #fff;
-      border-radius: 24px;
-      padding: 40px 28px 32px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+      background: var(--fs-surface); border: 1px solid var(--fs-line);
+      border-radius: 10px; padding: 28px 24px 24px;
     }
-    .login-brand {
-      text-align: center;
-      margin-bottom: 32px;
+    .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .login-mark {
+      width: 40px; height: 40px; border-radius: 6px; background: var(--fs-leaf);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .login-brand-icon {
-      width: 56px; height: 56px;
-      background: linear-gradient(135deg, #2E7D32 0%, #4CAF50 100%);
-      border-radius: 16px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
-      box-shadow: 0 4px 12px rgba(46,125,50,0.3);
-    }
-    .login-brand h1 {
-      font-size: 22px;
-      font-weight: 700;
-      color: #1F2937;
-    }
-    .login-brand p {
-      font-size: 13px;
-      color: #6B7280;
-      margin-top: 4px;
-    }
+    .login-brand h1 { margin: 0; font-family: 'Fraunces', serif; font-size: 22px; font-weight: 600; line-height: 1.2; color: var(--fs-ink); }
+    .login-brand p { margin: 2px 0 0; font-size: 14px; color: var(--fs-ink-2); }
     .error-msg {
-      background: #FEF2F2;
-      color: #E53935;
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 500;
-      margin-bottom: 20px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      animation: shake 0.4s ease;
+      background: var(--fs-danger-bg); color: var(--fs-danger);
+      border: 1px solid var(--fs-danger); border-radius: 6px;
+      padding: 10px 12px; font-size: 14px; font-weight: 600; margin-bottom: 16px;
     }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-6px); }
-      75% { transform: translateX(6px); }
-    }
-    .form-group {
-      margin-bottom: 18px;
-    }
-    .form-group label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: #6B7280;
-      margin-bottom: 6px;
-      letter-spacing: 0.3px;
-      text-transform: uppercase;
-    }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 14px; font-weight: 600; color: var(--fs-ink-2); margin-bottom: 6px; }
     .form-group input {
-      width: 100%;
-      height: 50px;
-      padding: 0 16px;
-      border: 2px solid #E5E7EB;
-      border-radius: 12px;
-      font-family: 'Poppins', sans-serif;
-      font-size: 15px;
-      outline: none;
-      transition: all 0.2s ease;
-      background: #FAFAFA;
-      color: #1F2937;
+      width: 100%; height: 44px; padding: 0 12px;
+      border: 1px solid var(--fs-line-strong); border-radius: 6px;
+      background: var(--fs-surface); color: var(--fs-ink);
+      font-family: inherit; font-size: 16px;
     }
-    .form-group input:focus {
-      border-color: #2E7D32;
-      background: #fff;
-      box-shadow: 0 0 0 4px rgba(46,125,50,0.1);
-    }
-    .form-group input::placeholder { color: #9CA3AF; }
+    .form-group input::placeholder { color: var(--fs-ink-3); }
+    .form-group input:focus { outline: 2px solid var(--fs-leaf); outline-offset: 1px; border-color: var(--fs-leaf); }
     .login-btn {
-      width: 100%;
-      height: 50px;
-      background: linear-gradient(135deg, #2E7D32 0%, #388E3C 100%);
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      font-family: 'Poppins', sans-serif;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 4px 12px rgba(46,125,50,0.3);
+      width: 100%; height: 44px; border: 0; border-radius: 6px; cursor: pointer;
+      background: var(--fs-leaf); color: #fff;
+      font-family: inherit; font-size: 16px; font-weight: 700;
     }
-    .login-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(46,125,50,0.4); }
-    .login-btn:active { transform: scale(0.98); }
-    .login-hint {
-      text-align: center;
-      margin-top: 20px;
-      font-size: 12px;
-      color: #9CA3AF;
-    }
-    .login-hint strong {
-      color: #6B7280;
-      font-weight: 600;
-    }
-    .login-footer {
-      text-align: center;
-      margin-top: 24px;
-    }
-    .login-footer a {
-      color: #9CA3AF;
-      font-size: 13px;
-      text-decoration: none;
-      transition: color 0.2s;
-    }
-    .login-footer a:hover { color: #2E7D32; }
+    .login-btn:hover { background: var(--fs-leaf-dark); }
+    .login-btn:focus-visible { outline: 2px solid var(--fs-ink); outline-offset: 2px; }
+    body.dark-mode .login-btn { color: #14201A; }
+    .login-footer { text-align: center; margin-top: 18px; }
+    .login-footer a { color: var(--fs-ink-2); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+    .login-footer a:hover { color: var(--fs-leaf); }
     @media (max-width: 480px) {
-      .login-card { padding: 32px 20px 24px; border-radius: 20px; }
-      .login-brand-icon { width: 48px; height: 48px; border-radius: 14px; }
-      .login-brand h1 { font-size: 20px; }
-      .form-group input { height: 46px; font-size: 14px; }
-      .login-btn { height: 46px; font-size: 14px; }
+      body.admin-login { padding: 14px; justify-content: flex-start; padding-top: 12vh; }
+      .login-card { padding: 22px 18px 18px; }
     }
   </style>
 </head>
-<body>
-  <div class="login-wrap">
+<body class="admin-login">
+  <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>
+  <main class="login-wrap">
     <div class="login-card">
       <div class="login-brand">
-        <div class="login-brand-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="login-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22V12"/><path d="M12 12C12 12 6 9 4 3c4 0 8 3 8 9z"/>
             <path d="M12 12c0 0 6-3 8-9-4 0-8 3-8 9z"/>
           </svg>
         </div>
-        <h1>FreshSupply</h1>
-        <p>Sign in to your admin panel</p>
+        <div>
+          <h1>FreshSupply</h1>
+          <p>Admin sign in</p>
+        </div>
       </div>
 
       <?php if ($error): ?>
-        <div class="error-msg">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E53935" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
-          </svg>
-          <?= htmlspecialchars($error) ?>
-        </div>
+        <div class="error-msg" role="alert"><?= htmlspecialchars($error) ?></div>
       <?php endif; ?>
 
       <?php if (adminMfaPending()): ?>
@@ -237,24 +140,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <form method="POST" autocomplete="off">
         <div class="form-group">
           <label for="username">Username</label>
-          <input type="text" id="username" name="username" placeholder="Enter your username" autofocus autocomplete="username">
+          <input type="text" id="username" name="username" autofocus autocomplete="username">
         </div>
         <div class="form-group">
           <label for="password">Password</label>
-          <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password">
+          <input type="password" id="password" name="password" autocomplete="current-password">
         </div>
-        <button type="submit" class="login-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
-          </svg>
-          Sign In
-        </button>
+        <button type="submit" class="login-btn">Sign in</button>
       </form>
       <?php endif; ?>
-</div>
-    <div class="login-footer">
-      <a href="../index.php">← Back to Store</a>
     </div>
-  </div>
+    <div class="login-footer">
+      <a href="../index.php">Back to store</a>
+    </div>
+  </main>
 </body>
 </html>
