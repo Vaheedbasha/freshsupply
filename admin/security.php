@@ -79,6 +79,7 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
   <p>Keep a second way back in: ask whoever manages the database to clear <code>totp_secret</code> if you lose your phone.</p>
   <form method="post"><input type="hidden" name="act" value="start"><button class="btn-green">Set up two-factor</button></form>
 <?php endif; ?>
+<p style="margin:16px 0 0;"><a href="settings.php">Back to settings</a></p>
 </div></div>
 <?php adminThemeScript(); ?>
 </body></html>

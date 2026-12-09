@@ -321,3 +321,8 @@ body {
 }
 @media (max-width: 768px){ .stat-card:last-child:nth-child(odd){grid-column:1/-1} }
 @media (max-width: 1023px){ .sidebar-drawer{ bottom: calc(var(--nav-height, 64px) + env(safe-area-inset-bottom, 0px)); } }
+
+/* phones and tablets: the bottom tab bar is the navigation, so no side menu or menu button */
+@media (max-width: 1023px) {
+  .sidebar-drawer, .sidebar-overlay { display: none !important; }
+}

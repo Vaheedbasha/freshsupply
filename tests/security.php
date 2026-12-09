@@ -673,7 +673,7 @@ t('admin skin has dark tokens and no gradient; chrome has the theme toggle and t
     ok(strpos($css, 'body.dark-mode') !== false, 'no dark tokens in fs-admin.css');
     ok(stripos($css, 'linear-gradient') === false, 'fs-admin.css must not use gradients');
     $chrome = file_get_contents(BASEPATH_T . '/admin/chrome.php');
-    foreach (['adminThemeToggle', 'fs_dark_mode', 'window.toggleSidebar', 'aria-label="Open menu"'] as $k) ok(strpos($chrome, $k) !== false, "chrome.php missing $k");
+    foreach (['adminThemeToggle', 'fs_dark_mode', 'window.toggleSidebar', 'class="tab-bar"'] as $k) ok(strpos($chrome, $k) !== false, "chrome.php missing $k");
 });
 t('signed-in admin pages render the app bar and tab bar', function () use ($BASE) {
     $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');

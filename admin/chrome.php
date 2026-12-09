@@ -68,7 +68,6 @@ function adminChrome(string $active, string $title, array $admin, bool $isFull, 
 
 <header class="app-bar">
   <div class="app-bar-left">
-    <button class="app-bar-hamburger" type="button" onclick="toggleSidebar()" aria-label="Open menu"><?= adminIcon('menu', 22) ?></button>
     <div class="app-bar-logo" aria-hidden="true"><?= adminIcon('vegetables', 18) ?></div>
     <div class="app-bar-title">FreshSupply <span class="app-bar-page"><?= $h($title) ?></span></div>
   </div>
@@ -111,7 +110,8 @@ function adminChrome(string $active, string $title, array $admin, bool $isFull, 
 
 <nav class="tab-bar" aria-label="Admin sections">
   <?php foreach ($items as $it): ?>
-  <a href="<?= $it['href'] ?>" class="tab-item<?= $active === $it['key'] ? ' active' : '' ?>"<?= $active === $it['key'] ? ' aria-current="page"' : '' ?>>
+  <?php $isCur = $active === $it['key'] || ($active === 'security' && $it['key'] === 'settings'); ?>
+  <a href="<?= $it['href'] ?>" class="tab-item<?= $isCur ? ' active' : '' ?>"<?= $isCur ? ' aria-current="page"' : '' ?>>
     <span class="tab-icon"><?= adminIcon($it['icon'], 22) ?></span>
     <span class="tab-label"><?= $h($it['label']) ?></span>
     <?= !empty($it['badge']) ? $badge('navPendingBadge', 'tab-badge') : '' ?>

@@ -216,6 +216,12 @@ $settingMeta = [
     </div>
   </form>
 
+  <div class="card">
+    <h2>Account</h2>
+    <p class="hint" style="margin-bottom:12px;">Add a 6-digit code from your phone to the admin sign-in.</p>
+    <a href="security.php" class="btn-outline" style="text-decoration:none;"><?= adminIcon('security', 18) ?> Two-factor sign-in</a>
+  </div>
+
 </div>
 
 <script>
