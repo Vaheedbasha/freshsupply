@@ -436,6 +436,13 @@ t('design system file is loaded and the catalog uses image cards', function () u
     $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
     ok(strpos($css, '.veg-photo') !== false && strpos($css, 'div#veggieListDesktop') !== false, 'image card CSS (including the desktop grid override) is missing');
 });
+t('service worker serves fresh pages, scripts and styles (network first) and drops old caches', function () {
+    $sw = file_get_contents(BASEPATH_T . '/service-worker.js');
+    ok(preg_match("/CACHE_NAME = 'freshsupply-v([0-9]+)'/", $sw, $m) && (int)$m[1] >= 4, 'cache name must be bumped to v4 or later');
+    ok(strpos($sw, "mode === 'navigate'") !== false, 'page navigations (including clean URLs) must be network first');
+    ok(strpos($sw, 'isCode') !== false && strpos($sw, "cache: 'no-cache'") !== false, 'scripts and styles must be network first');
+    ok(strpos($sw, "includes('/api/')") !== false, 'API calls must never be touched by the worker');
+});
 t('no emoji in the ordering page markup or its script', function () {
     $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u';
     foreach (['index.php', 'assets/js/app.js', 'components/header.php', 'components/layout.php', 'terms.php', 'refund-policy.php', 'privacy-policy.php'] as $f) {
