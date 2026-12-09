@@ -208,9 +208,14 @@ ob_start();
 // Fetch stats for hub display
 try {
     require_once BASEPATH . '/includes/db.php';
-    $stats['total'] = (int)db()->query("SELECT COUNT(*) FROM orders WHERE hotel_id='" . publicOrderKey((int)$user['id']) . "'")->fetchColumn();
-    $stats['delivered'] = (int)db()->query("SELECT COUNT(*) FROM orders WHERE hotel_id='" . publicOrderKey((int)$user['id']) . "' AND status='delivered'")->fetchColumn();
-    $stats['pending'] = (int)db()->query("SELECT COUNT(*) FROM orders WHERE hotel_id='" . publicOrderKey((int)$user['id']) . "' AND (status='pending' OR status='confirmed' OR status='processing' OR status='out_for_delivery')")->fetchColumn();
+    $cnt = function (string $extra = '') use ($user): int {
+        $q = db()->prepare('SELECT COUNT(*) FROM orders WHERE hotel_id = ?' . $extra);
+        $q->execute([publicOrderKey((int)$user['id'])]);
+        return (int)$q->fetchColumn();
+    };
+    $stats['total']     = $cnt();
+    $stats['delivered'] = $cnt(" AND status='delivered'");
+    $stats['pending']   = $cnt(" AND status IN ('pending','confirmed','processing','out_for_delivery')");
 } catch (Exception $e) {
     $stats = ['total'=>0, 'delivered'=>0, 'pending'=>0];
 }

@@ -133,19 +133,50 @@ function loginAdmin(string $username, string $password): bool {
             return false;
         }
         session_regenerate_id(true);
-        $_SESSION['admin_auth']     = true;
-        $_SESSION['admin_id']       = (int)$admin['id'];
-        $_SESSION['admin_username'] = $admin['username'];
-        $_SESSION['admin_role']     = $admin['role'];
+        if (!empty($admin['totp_secret'])) {
+            // Password is right, but this admin has two-factor on: wait for the 6-digit code.
+            $_SESSION['mfa_pending'] = ['id' => (int)$admin['id'], 'username' => $admin['username'], 'role' => $admin['role'], 'exp' => time() + 300];
+            return false;
+        }
+        fs_admin_start_session($admin);
         return true;
     } catch (Exception $e) {
         return false;
     }
 }
 
+/** Mark the session as a signed-in admin. */
+function fs_admin_start_session(array $admin): void {
+    unset($_SESSION['mfa_pending']);
+    $_SESSION['admin_auth']     = true;
+    $_SESSION['admin_id']       = (int)$admin['id'];
+    $_SESSION['admin_username'] = $admin['username'];
+    $_SESSION['admin_role']     = $admin['role'];
+}
+
+/** True while an admin has passed the password step and still owes a 2FA code. */
+function adminMfaPending(): bool {
+    return !empty($_SESSION['mfa_pending']) && ($_SESSION['mfa_pending']['exp'] ?? 0) > time();
+}
+
+/** Second step of sign-in: check the authenticator code. */
+function completeAdminMfa(string $code): bool {
+    if (!adminMfaPending()) return false;
+    require_once BASEPATH . '/includes/db.php';
+    require_once BASEPATH . '/includes/totp.php';
+    $p = $_SESSION['mfa_pending'];
+    $stmt = db()->prepare('SELECT totp_secret FROM admins WHERE id = ? AND is_active = 1');
+    $stmt->execute([$p['id']]);
+    $secret = (string)$stmt->fetchColumn();
+    if ($secret === '' || !fs_totp_verify($secret, $code)) return false;
+    session_regenerate_id(true);
+    fs_admin_start_session($p);
+    return true;
+}
+
 /** Log out the current admin. */
 function logoutAdmin(): void {
-    unset($_SESSION['admin_auth'], $_SESSION['admin_id'], $_SESSION['admin_username'], $_SESSION['admin_role']);
+    unset($_SESSION['admin_auth'], $_SESSION['admin_id'], $_SESSION['admin_username'], $_SESSION['admin_role'], $_SESSION['mfa_pending']);
 }
 
 /**

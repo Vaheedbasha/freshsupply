@@ -11,9 +11,6 @@ ob_start();
 <main class="page-wrapper" id="main-content" tabindex="-1">
   <div style="max-width:720px;margin:0 auto;">
     <div style="text-align:center;margin-bottom:32px;">
-      <div style="width:72px;height:72px;background:var(--green-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;">
-        🔒
-      </div>
       <h1 style="font-size:26px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">Privacy Policy</h1>
       <p style="font-size:14px;color:var(--text-secondary);">Last updated: January 2026</p>
     </div>
@@ -65,8 +62,8 @@ ob_start();
       <h2 style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">5. Contact Us</h2>
       <p style="font-size:14px;color:var(--text-secondary);line-height:1.8;">
         For any questions about this privacy policy, please contact us at:<br>
-        📞 <?= SUPPLIER_PHONE ?><br>
-        💬 WhatsApp: <?= SUPPLIER_WHATSAPP ?>
+        Phone: <?= SUPPLIER_PHONE ?><br>
+        WhatsApp: <?= SUPPLIER_WHATSAPP ?>
       </p>
     </div>
   </div>

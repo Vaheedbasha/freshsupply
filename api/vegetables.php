@@ -170,22 +170,26 @@ if ($method === 'POST' && $action === 'upload_image') {
         exit;
     }
 
-    $file      = $_FILES['image'];
-    $allowed   = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    $maxSize   = 2 * 1024 * 1024; // 2MB
+    $file    = $_FILES['image'];
+    $maxSize = 2 * 1024 * 1024; // 2MB
+    // Decide the type from the file itself. The name and the MIME type the browser sends are user input.
+    $extByMime = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
-    if (!in_array($file['type'], $allowed)) {
-        echo json_encode(['success' => false, 'message' => 'Only JPG, PNG, WebP allowed.']);
+    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+        echo json_encode(['success' => false, 'message' => 'Upload failed. Please try again.']);
         exit;
     }
     if ($file['size'] > $maxSize) {
         echo json_encode(['success' => false, 'message' => 'Max file size is 2MB.']);
         exit;
     }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    if (!isset($extByMime[$mime]) || @getimagesize($file['tmp_name']) === false) {
+        echo json_encode(['success' => false, 'message' => 'Only JPG, PNG or WebP pictures are allowed.']);
+        exit;
+    }
 
-    $ext      = pathinfo($file['name'], PATHINFO_EXTENSION);
-    $filename = strtolower(preg_replace('/[^a-z0-9\-]/', '', str_replace(' ', '-',
-                  pathinfo($file['name'], PATHINFO_FILENAME)))) . '.' . $ext;
+    $filename  = bin2hex(random_bytes(8)) . '.' . $extByMime[$mime]; // never reuse the visitor's file name
     $uploadDir = BASEPATH . '/assets/images/vegetables/';
     $destPath  = $uploadDir . $filename;
     $relPath   = 'assets/images/vegetables/' . $filename;

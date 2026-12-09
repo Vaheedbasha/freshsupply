@@ -192,7 +192,6 @@ if ($method === 'POST' && $action === 'update') {
 
 // ── UPDATE STATUS ONLY ────────────────────────────────────────
 if ($method === 'POST' && $action === 'status') {
-    error_log('[admin-orders] Status action called: ' . json_encode($_GET));
     $raw    = file_get_contents('php://input');
     $data   = json_decode($raw, true);
     $orderId = trim($data['order_id'] ?? '');

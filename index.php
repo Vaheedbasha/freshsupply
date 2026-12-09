@@ -55,7 +55,7 @@ ob_start();
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <div>
         <h2>Vegetables</h2>
-        <p><?= date('l, d M Y') ?> &mdash; Next day delivery</p>
+        <p><?= date('l, d M Y') ?>. Delivered next day</p>
       </div>
       <button class="refresh-prices-btn" id="refreshBtn" onclick="refreshPrices()"
               aria-label="Refresh vegetable prices">
@@ -102,7 +102,7 @@ ob_start();
       <div class="split-products-header">
         <div>
           <h2 class="split-title">Vegetables</h2>
-          <span class="split-sub"><?= date('l, d M Y') ?> &mdash; Next day delivery</span>
+          <span class="split-sub"><?= date('l, d M Y') ?>. Delivered next day</span>
         </div>
         <button class="refresh-prices-btn" id="refreshBtnDesktop" onclick="refreshPrices()"
                 aria-label="Refresh vegetable prices">
