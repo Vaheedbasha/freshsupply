@@ -101,10 +101,18 @@ $admin = currentAdmin();
             <?php endforeach; ?>
           </select>
         </div>
-        <div class="full-width"><label>Image URL</label><input type="text" id="newVegImageUrl" placeholder="https://..."></div>
+        <div class="full-width">
+          <label for="newVegFile">Photo</label>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span class="veg-thumb no-photo" id="newVegPreview" style="width:56px;height:56px;"><span class="veg-thumb-initial" aria-hidden="true">+</span></span>
+            <label class="btn-outline vt-upload"><input type="file" accept="image/jpeg,image/png,image/webp" id="newVegFile" onchange="previewNewPhoto(this)" hidden><?= adminIcon('camera', 16) ?> Choose photo</label>
+            <span id="newVegFileName" style="font-size:13px;color:var(--fs-ink-3);">JPG, PNG or WebP</span>
+          </div>
+        </div>
+        <div class="full-width"><label for="newVegImageUrl">Or paste an image link (optional)</label><input type="text" id="newVegImageUrl" placeholder="https://..."></div>
       </div>
       <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <button onclick="addVegetable()" class="btn-green">Add Vegetable</button>
+        <button id="addVegBtn" onclick="addVegetable()" class="btn-green">Add Vegetable</button>
         <button onclick="toggleAddForm()" class="btn-outline">Cancel</button>
         <span id="addVegMsg" style="font-size:13px;color:var(--fs-leaf);font-weight:500;"></span>
       </div>
@@ -264,15 +272,63 @@ function renderCards() {
   </div>`).join('');
 }
 
-function toggleAddForm() { const f=document.getElementById('addVegForm'); const o=f.style.display==='none'; f.style.display=o?'block':'none'; document.getElementById('addFormToggleIcon').textContent=o?'−':'+'; }
+function toggleAddForm() { const f=document.getElementById('addVegForm'); const o=f.style.display!=='block'; f.style.display=o?'block':'none'; document.getElementById('addFormToggleIcon').textContent=o?'−':'+'; }
+
+/** Phone photos are often over the 2MB limit: scale them down to 800px before sending. */
+async function shrinkPhoto(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file; // the server explains why not
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size <= 300 * 1024) return file;
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); // see-through PNG corners become white, not black
+    x.drawImage(bmp, 0, 0, c.width, c.height);
+    return (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85))) || file;
+  } catch (e) { return file; }
+}
+
+async function sendPhoto(file, vegDbId) {
+  const fd = new FormData();
+  fd.append('image', await shrinkPhoto(file), 'photo.jpg');
+  fd.append('veg_db_id', vegDbId);
+  try { const r = await fetch('../api/vegetables.php?action=upload_image', { method: 'POST', body: fd }); return await r.json(); }
+  catch (e) { return { success: false, message: 'Network error.' }; }
+}
+
+function previewNewPhoto(input) {
+  const box = document.getElementById('newVegPreview');
+  const label = document.getElementById('newVegFileName');
+  const f = input.files[0];
+  box.querySelectorAll('img').forEach(i => i.remove());
+  box.classList.toggle('no-photo', !f);
+  label.textContent = f ? f.name : 'JPG, PNG or WebP';
+  if (!f) return;
+  const img = document.createElement('img');
+  img.alt = ''; img.src = URL.createObjectURL(f);
+  box.prepend(img);
+}
 
 async function addVegetable() {
   const n=document.getElementById('newVegName').value.trim(); const p=parseFloat(document.getElementById('newVegPrice').value);
   const u=document.getElementById('newVegUnit').value; const i=document.getElementById('newVegImageUrl').value.trim();
-  const m=document.getElementById('addVegMsg'); if(!n||!p){m.style.color='var(--fs-danger)';m.textContent='Name and price required.';return;}
-  try { const r=await fetch('../api/vegetables.php?action=add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,price:p,unit:u,image_url:i,is_available:1})}); const d=await r.json();
-    if(d.success){m.style.color='var(--fs-leaf)';m.textContent=n+' added';document.getElementById('newVegName').value='';document.getElementById('newVegPrice').value='';document.getElementById('newVegImageUrl').value='';loadInventory();setTimeout(()=>{m.textContent='';},3000);}
-    else{m.style.color='var(--fs-danger)';m.textContent=d.message;} }catch(e){m.style.color='var(--fs-danger)';m.textContent='Network error.';}
+  const fileInput=document.getElementById('newVegFile'); const file=fileInput.files[0];
+  const m=document.getElementById('addVegMsg'); const say=(text,bad)=>{m.style.color=bad?'var(--fs-danger)':'var(--fs-leaf)';m.textContent=text;};
+  if(!n||!p){say('Name and price required.',true);return;}
+  const btn=document.getElementById('addVegBtn'); btn.disabled=true; say('Saving…'); // one tap, one vegetable
+  try {
+    const r=await fetch('../api/vegetables.php?action=add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,price:p,unit:u,image_url:i,is_available:1})}); const d=await r.json();
+    if(!d.success){say(d.message,true);return;}
+    const photo = file ? await sendPhoto(file, d.id) : null;
+    document.getElementById('newVegName').value='';document.getElementById('newVegPrice').value='';document.getElementById('newVegImageUrl').value='';
+    fileInput.value='';previewNewPhoto(fileInput);
+    if(photo && !photo.success) say(n+' added, but the photo was not saved: '+photo.message+' Use Upload next to it.',true);
+    else { say(n+' added'); setTimeout(()=>{m.textContent='';},3000); }
+    loadInventory();
+  } catch(e){say('Network error.',true);}
+  finally { btn.disabled=false; }
 }
 
 async function saveVeg(id) {
@@ -298,18 +354,17 @@ async function toggleVeg(id) {
   catch(e){showAdminToast('Network error.');}
 }
 
-async function uploadVegImage(id, input) {
-  const f=input.files[0]; const s=document.getElementById('vupload-status-'+id); if(!f)return;
-  s.textContent='Uploading…'; const fd=new FormData(); fd.append('image',f); fd.append('veg_db_id',id);
-  try { const r=await fetch('../api/vegetables.php?action=upload_image',{method:'POST',body:fd}); const d=await r.json();
-    if(d.success){document.getElementById('vimg-'+id).value=d.image_url;s.textContent='Uploaded';loadInventory();setTimeout(()=>{s.textContent='';},3000);}
-    else{s.style.color='var(--fs-danger)';s.textContent=d.message;} }catch(e){s.style.color='var(--fs-danger)';s.textContent='Failed';}
+async function uploadVegImage(id, input, statusId) {
+  const f=input.files[0]; const s=document.getElementById(statusId||'vupload-status-'+id); if(!f)return;
+  s.style.color=''; s.textContent='Uploading…';
+  const d=await sendPhoto(f, id);
+  input.value=''; // lets the same file be picked again
+  if(d.success){showAdminToast('Photo uploaded');loadInventory();}
+  else{s.style.color='var(--fs-danger)';s.textContent=d.message;}
 }
 
-async function uploadCardVegImage(id, input) {
-  const s=document.getElementById('cupload-status-'+id); if(!input.files[0])return;
-  const fakeInput={files:input.files}; s.textContent=''; await uploadVegImage(id,fakeInput);
-}
+/* phone cards have their own status line: the table's one is hidden there */
+function uploadCardVegImage(id, input) { return uploadVegImage(id, input, 'cupload-status-'+id); }
 
 function showAdminToast(msg) {
   let t=document.getElementById('adminToast');
