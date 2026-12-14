@@ -39,9 +39,9 @@ ob_start();
 <!-- ── Submit Confirmation Dialog ── -->
 <div class="fs-dialog-backdrop" id="submitConfirmBackdrop" onclick="closeSubmitConfirm()"></div>
 <div class="fs-dialog" id="submitConfirmDialog">
-  <div class="fs-dialog-icon" style="background:#E7EEE1;">
+  <div class="fs-dialog-icon" style="background:var(--fs-leaf-tint);">
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
-         stroke="#2F5D3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+         stroke="var(--fs-leaf)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
       <polyline points="22 4 12 14.01 9 11.01"/>
     </svg>
@@ -49,28 +49,28 @@ ob_start();
   <h3 class="fs-dialog-title">Place this order?</h3>
   <p class="fs-dialog-msg" id="submitConfirmMsg">Review your order before submitting. This action cannot be undone.</p>
   <div class="fs-dialog-summary" id="submitConfirmSummary"
-       style="background:#F7F2E8;border-radius:12px;padding:14px;margin:0 0 16px;font-size:13px;">
+       style="background:var(--fs-surface-2);border-radius:12px;padding:14px;margin:0 0 16px;font-size:13px;">
     <div style="display:flex;justify-content:space-between;padding:4px 0;">
-      <span style="color:#55554A;">Items</span>
+      <span style="color:var(--fs-ink-2);">Items</span>
       <span style="font-weight:600;" id="confirmItemCount">0</span>
     </div>
     <div style="display:flex;justify-content:space-between;padding:4px 0;">
-      <span style="color:#55554A;">Delivery</span>
+      <span style="color:var(--fs-ink-2);">Delivery</span>
       <span style="font-weight:600;" id="confirmDeliveryDate">-</span>
     </div>
-    <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #DDD6C6;padding-top:8px;margin-top:4px;">
-      <span style="color:#55554A;">Payment</span>
+    <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid var(--fs-line);padding-top:8px;margin-top:4px;">
+      <span style="color:var(--fs-ink-2);">Payment</span>
       <span style="font-weight:600;">Cash on Delivery</span>
     </div>
-    <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid #DDD6C6;margin-top:4px;">
-      <span style="font-weight:700;color:#2A2A24;">Total Payable</span>
-      <span style="font-weight:700;color:#2F5D3A;font-size:16px;" id="confirmTotal">₹0</span>
+    <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid var(--fs-line);margin-top:4px;">
+      <span style="font-weight:700;color:var(--fs-ink);">Total Payable</span>
+      <span style="font-weight:700;color:var(--fs-leaf);font-size:16px;" id="confirmTotal">₹0</span>
     </div>
   </div>
   <div class="fs-dialog-actions">
     <button class="fs-dialog-btn fs-dialog-cancel" onclick="closeSubmitConfirm()">Review Again</button>
     <button class="fs-dialog-btn fs-dialog-confirm" onclick="confirmSubmitOrder()"
-            style="background:#2F5D3A;">
+            style="background:var(--fs-leaf);">
       <span id="confirmSubmitText">Confirm &amp; Place Order</span>
       <div class="spinner" id="confirmSubmitSpinner" style="width:16px;height:16px;border-width:2px;display:none;"></div>
     </button>
@@ -90,15 +90,15 @@ ob_start();
   </div>
   <h3 class="fs-dialog-title">Minimum Order Not Met</h3>
   <p class="fs-dialog-msg">Your current subtotal is <strong id="minOrderCurrent">₹0</strong>. The minimum order value is <strong id="minOrderRequired">₹0</strong>.</p>
-  <div style="background:#F7F2E8;border-radius:12px;padding:12px;margin:0 0 18px;font-size:13px;">
+  <div style="background:var(--fs-surface-2);border-radius:12px;padding:12px;margin:0 0 18px;font-size:13px;">
     <div style="display:flex;justify-content:space-between;padding:4px 0;">
-      <span style="color:#55554A;">Shortfall</span>
+      <span style="color:var(--fs-ink-2);">Shortfall</span>
       <span style="font-weight:700;color:#A5281B;" id="minOrderShortfall">₹0</span>
     </div>
   </div>
   <div class="fs-dialog-actions">
     <button class="fs-dialog-btn fs-dialog-confirm" onclick="closeMinOrderDialog()"
-            style="background:#2F5D3A;">Add More Items</button>
+            style="background:var(--fs-leaf);">Add More Items</button>
   </div>
 </div>
 

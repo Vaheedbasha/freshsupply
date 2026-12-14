@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   hideSkeletons();
   renderMobileList();
   renderDesktopList();
+  revealCards = false;
   updateSummaryPanel();
   updateCartUI();
   updateBottomNavBadge();
@@ -125,9 +126,50 @@ function filterVegetables() {
 
 function getFilteredVegetables() {
   if (!searchQuery) return VEGETABLES;
-  return VEGETABLES.filter(v =>
-    v.name.toLowerCase().includes(searchQuery)
-  );
+  return VEGETABLES.filter(v => v.name.toLowerCase().includes(searchQuery));
+}
+
+let revealCards = true; // entrance animation on first paint only
+
+function revealAttr(i) {
+  return revealCards ? ` style="--i:${Math.min(i, 8)}"` : '';
+}
+
+/** Small photo that flies from the card to the cart when an item is first added. */
+function flyToCart(card) {
+  if (!card || !card.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const img = card.querySelector('.veg-photo img');
+  const target = window.innerWidth < 768
+    ? document.getElementById('navCartBadge')?.closest('.bottom-nav-item')
+    : document.querySelector('.split-summary');
+  if (!img || !target) return;
+  const from = img.getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  const ghost = img.cloneNode();
+  ghost.className = 'fs-fly';
+  ghost.alt = '';
+  Object.assign(ghost.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+  document.body.appendChild(ghost);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + Math.min(to.height / 2, 60) - (from.top + from.height / 2);
+  ghost.animate([
+    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.12)`, opacity: .35 }
+  ], { duration: 560, easing: 'cubic-bezier(.5,-0.1,.3,1)' }).finished.finally(() => ghost.remove());
+}
+
+/** Free-delivery progress in the hero. */
+function updateDeliveryMeter(subtotal) {
+  const fill = document.getElementById('fsDeliveryFill');
+  const text = document.getElementById('fsDeliveryText');
+  if (!fill || !text) return;
+  const min = window.FREE_DELIVERY_MIN || 500;
+  fill.style.transform = `scaleX(${Math.min(1, subtotal / min)})`;
+  text.textContent = subtotal >= min
+    ? 'Free delivery unlocked'
+    : subtotal > 0
+      ? `Add \u20B9${(min - subtotal).toLocaleString('en-IN')} more for free delivery`
+      : `Free delivery on orders above \u20B9${min.toLocaleString('en-IN')}`;
 }
 
 function catalogueEmptyHtml() {
@@ -171,14 +213,14 @@ function renderMobileList() {
   if (!filtered.length) {
     list.innerHTML = VEGETABLES.length
       ? `<div class="veggie-loading" style="text-align:center;padding:32px 16px;">
-           <p style="font-weight:600;margin-bottom:6px;">No results for "${searchQuery}"</p>
+           <p style="font-weight:600;margin-bottom:6px;">No results for "${escHtml(searchQuery)}"</p>
            <span style="font-size:13px;color:var(--text-muted);">Try a different search term</span>
          </div>`
       : catalogueEmptyHtml();
     return;
   }
 
-  list.innerHTML = filtered.map(veg => mobileCard(veg)).join('');
+  list.innerHTML = filtered.map((veg, i) => mobileCard(veg, i)).join('');
 }
 
 /** Photos bundled with the site, matched on the first word of the name. */
@@ -196,21 +238,23 @@ function vegPhoto(veg) {
 function photoHtml(veg, unavail) {
   const src = vegPhoto(veg);
   const initial = escHtml(String(veg.name || '?').trim().charAt(0).toUpperCase());
-  return '<div class="veg-photo' + (src ? '' : ' no-photo') + '">'
+  const HUES = [18, 42, 92, 140, 268, 342];
+  const hue = HUES[[...String(veg.name || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length];
+  return '<div class="veg-photo' + (src ? '' : ' no-photo') + '" style="--h:' + hue + '">'
     + (src ? '<img src="' + escHtml(src) + '" alt="' + escHtml(veg.name) + '" loading="lazy" onerror="this.parentElement.classList.add(\'no-photo\');this.remove()">' : '')
     + '<span class="veg-initial" aria-hidden="true">' + initial + '</span>'
     + (unavail ? '<span class="veg-photo-badge">Unavailable</span>' : '')
     + '</div>';
 }
 
-function mobileCard(veg) {
+function mobileCard(veg, i) {
   const qty     = Cart.qty(veg.veg_id);
   const unavail = !parseInt(veg.is_available);
   const inCart  = qty > 0;
   const weight  = isWeightBased(veg.unit);
   return `
-    <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''}"
-         id="m-card-${veg.veg_id}">
+    <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
+         id="m-card-${veg.veg_id}"${revealAttr(i)}>
       ${photoHtml(veg, unavail)}
       <div class="veggie-info">
         <div class="veggie-name">${escHtml(veg.name)}</div>
@@ -256,24 +300,24 @@ function renderDesktopList() {
   if (!filtered.length) {
     list.innerHTML = VEGETABLES.length
       ? `<div class="veggie-loading" style="text-align:center;padding:32px 16px;">
-           <p style="font-weight:600;margin-bottom:6px;">No results for "${searchQuery}"</p>
+           <p style="font-weight:600;margin-bottom:6px;">No results for "${escHtml(searchQuery)}"</p>
            <span style="font-size:13px;color:var(--text-muted);">Try a different search term</span>
          </div>`
       : catalogueEmptyHtml();
     return;
   }
 
-  list.innerHTML = filtered.map(veg => desktopRow(veg)).join('');
+  list.innerHTML = filtered.map((veg, i) => desktopRow(veg, i)).join('');
 }
 
-function desktopRow(veg) {
+function desktopRow(veg, i) {
   const qty     = Cart.qty(veg.veg_id);
   const unavail = !parseInt(veg.is_available);
   const inCart  = qty > 0;
   const weight  = isWeightBased(veg.unit);
   return `
-    <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''}"
-         id="d-card-${veg.veg_id}">
+    <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
+         id="d-card-${veg.veg_id}"${revealAttr(i)}>
       ${photoHtml(veg, unavail)}
       <div class="d-veg-info">
         <span class="d-veg-name">${escHtml(veg.name)}</span>
@@ -347,6 +391,10 @@ function applyQtyChange(vegId, qty, ctx) {
   // Update card highlight + minus button state
   const prefix = ctx === 'm' ? 'm-card-' : 'd-card-';
   const card   = document.getElementById(prefix + vegId);
+  if (qty > 0 && !Cart.has(vegId)) {
+    flyToCart(card);
+    if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8);
+  }
   if (card) {
     card.classList.toggle('in-cart', qty > 0);
     const minus = card.querySelector('.qty-btn.minus');
@@ -561,6 +609,8 @@ function updateCartUI() {
     badge.classList.toggle('hidden', uniqueCount === 0);
   }
 
+  updateDeliveryMeter(subtotal);
+
   // Mobile sticky cart bar
   const bar = document.getElementById('stickyCartBar');
   if (bar) {
@@ -569,8 +619,16 @@ function updateCartUI() {
     const totalEl = bar.querySelector('.cart-bar-total');
     if (countEl) countEl.textContent =
       `${uniqueCount} ${uniqueCount === 1 ? 'Item' : 'Items'}`;
-    if (totalEl) totalEl.textContent =
-      `\u20B9${subtotal.toLocaleString('en-IN')}`;
+    if (totalEl) {
+      const next = `\u20B9${subtotal.toLocaleString('en-IN')}`;
+      if (totalEl.textContent !== next) {
+        const btn = bar.querySelector('.sticky-cart-btn');
+        btn.classList.remove('fs-bump');
+        void btn.offsetWidth; // restart the animation
+        btn.classList.add('fs-bump');
+      }
+      totalEl.textContent = next;
+    }
   }
 }
 

@@ -35,17 +35,30 @@ ob_start();
 
 
 
-<!-- Search bar -->
-<div class="veg-search-wrap">
-  <svg class="veg-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-       stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="11" cy="11" r="8"/>
-    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-  </svg>
-  <input type="text" class="veg-search-input" id="vegSearch"
-         placeholder="Search vegetables…" oninput="filterVegetables()"
-         aria-label="Search vegetables" autocomplete="off">
-</div>
+<!-- Hero: greeting, search and free-delivery progress -->
+<section class="fs-hero-wrap">
+  <div class="fs-hero-inner">
+    <h1 class="fs-hero-title">Fresh vegetables, delivered tomorrow</h1>
+    <p class="fs-hero-sub"><?= date('l, d M') ?>. Order today, delivered next day.</p>
+    <div class="veg-search-wrap">
+      <svg class="veg-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" class="veg-search-input" id="vegSearch"
+             placeholder="Search vegetables…" oninput="filterVegetables()"
+             aria-label="Search vegetables" autocomplete="off">
+    </div>
+    <div class="fs-delivery">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      <div class="fs-delivery-body">
+        <div id="fsDeliveryText">Free delivery on orders above &#8377;<?= (int)getStoreSetting('free_delivery_threshold', '500') ?></div>
+        <div class="fs-delivery-track" aria-hidden="true"><div class="fs-delivery-fill" id="fsDeliveryFill"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <div id="main-content" tabindex="-1">
 
@@ -55,7 +68,7 @@ ob_start();
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <div>
         <h2>Vegetables</h2>
-        <p><?= date('l, d M Y') ?>. Delivered next day</p>
+        <p>Today's prices</p>
       </div>
       <button class="refresh-prices-btn" id="refreshBtn" onclick="refreshPrices()"
               aria-label="Refresh vegetable prices">
@@ -102,7 +115,7 @@ ob_start();
       <div class="split-products-header">
         <div>
           <h2 class="split-title">Vegetables</h2>
-          <span class="split-sub"><?= date('l, d M Y') ?>. Delivered next day</span>
+          <span class="split-sub">Today's prices</span>
         </div>
         <button class="refresh-prices-btn" id="refreshBtnDesktop" onclick="refreshPrices()"
                 aria-label="Refresh vegetable prices">
@@ -197,7 +210,7 @@ ob_start();
 
 <script>
 window.TRANSPORT_FEE     = <?= $transport ?>;
-window.FREE_DELIVERY_MIN = <?= (int)getStoreSetting('free_delivery_min', '500') ?>;
+window.FREE_DELIVERY_MIN = <?= (int)getStoreSetting('free_delivery_threshold', '500') ?>;
 window.STORE_OPEN        = <?= $storeOpen ? 'true' : 'false' ?>;
 window.MIN_ORDER         = <?= $minOrder ?>;
 

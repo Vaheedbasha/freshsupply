@@ -33,23 +33,23 @@ if ($token && $email) {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <meta name="theme-color" content="#2F5D3A">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#065F46">
   <title>FreshSupply | Reset Password</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: var(--fs-font-body);
-      background: #F7F2E8;
+      background: var(--fs-surface-2);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 24px 16px;
-      color: #2A2A24;
+      color: var(--fs-ink);
     }
     .reset-card {
       width: 100%;
@@ -67,53 +67,53 @@ if ($token && $email) {
     }
     .reset-logo-icon {
       width: 44px; height: 44px;
-      background: #2F5D3A;
+      background: var(--fs-leaf);
       border-radius: 12px;
       display: flex; align-items: center; justify-content: center;
     }
     .reset-logo-text { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
-    .reset-logo-text span { color: #2F5D3A; }
+    .reset-logo-text span { color: var(--fs-leaf); }
 
     h2 {
       font-size: 18px;
       font-weight: 700;
       text-align: center;
       margin-bottom: 6px;
-      color: #2A2A24;
+      color: var(--fs-ink);
     }
     .reset-subtitle {
       text-align: center;
       font-size: 13px;
-      color: #55554A;
+      color: var(--fs-ink-2);
       margin-bottom: 22px;
     }
 
     .auth-input-group { margin-bottom: 14px; }
     .auth-label {
       display: block; font-size: 13px; font-weight: 500;
-      color: #55554A; margin-bottom: 6px;
+      color: var(--fs-ink-2); margin-bottom: 6px;
     }
     .auth-input {
       width: 100%; height: 46px; padding: 0 14px;
       border: 1.5px solid #C4BBA6; border-radius: 12px;
       font-family: var(--fs-font-body); font-size: 15px; font-weight: 500;
-      color: #2A2A24; background: #F7F2E8; outline: none;
+      color: var(--fs-ink); background: var(--fs-surface-2); outline: none;
       transition: border-color 0.2s;
     }
     .auth-input:focus {
       border-color: #4F7F5A; background: #fff;
       }
-    .auth-input::placeholder { color: #6E6E62; font-weight: 400; }
+    .auth-input::placeholder { color: var(--fs-ink-3); font-weight: 400; }
 
     .auth-password-wrap { position: relative; }
     .auth-eye-btn {
       position: absolute; right: 12px; top: 50%;
       transform: translateY(-50%);
       background: none; border: none; cursor: pointer;
-      color: #6E6E62; padding: 4px;
+      color: var(--fs-ink-3); padding: 4px;
       display: flex; align-items: center;
     }
-    .auth-eye-btn:hover { color: #2A2A24; }
+    .auth-eye-btn:hover { color: var(--fs-ink); }
 
     .auth-error {
       display: none;
@@ -126,8 +126,8 @@ if ($token && $email) {
 
     .auth-success {
       display: none;
-      background: #E7EEE1; border: 1px solid #C9D9C0;
-      color: #2F5D3A; font-size: 13px; font-weight: 500;
+      background: var(--fs-leaf-tint); border: 1px solid var(--fs-line);
+      color: var(--fs-leaf); font-size: 13px; font-weight: 500;
       padding: 16px 18px; border-radius: 12px;
       margin-bottom: 14px; text-align: center;
     }
@@ -135,7 +135,7 @@ if ($token && $email) {
 
     .auth-btn {
       width: 100%; height: 50px;
-      background: #2F5D3A; color: #fff;
+      background: var(--fs-leaf); color: #fff;
       border: none; border-radius: 12px;
       font-family: var(--fs-font-body); font-size: 15px; font-weight: 600;
       cursor: pointer; transition: 0.2s;
@@ -157,9 +157,9 @@ if ($token && $email) {
 
     .auth-help {
       text-align: center; font-size: 13px;
-      color: #6E6E62; margin-top: 18px;
+      color: var(--fs-ink-3); margin-top: 18px;
     }
-    .auth-help a { color: #2F5D3A; font-weight: 600; text-decoration: none; }
+    .auth-help a { color: var(--fs-leaf); font-weight: 600; text-decoration: none; }
     .auth-help a:hover { text-decoration: underline; }
 
     /* ── Expired/Invalid state ── */
@@ -174,11 +174,12 @@ if ($token && $email) {
       margin: 0 auto 16px;
     }
     .invalid-state h3 { font-size: 16px; font-weight: 700; color: #A5281B; margin-bottom: 8px; }
-    .invalid-state p { font-size: 13px; color: #55554A; margin-bottom: 16px; }
+    .invalid-state p { font-size: 13px; color: var(--fs-ink-2); margin-bottom: 16px; }
   </style>
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-design.css', true)) ?>">
+  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-premium.css', true)) ?>">
 </head>
-<body>
+<body class="fs-auth">
   <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>
 
 <div class="reset-card">

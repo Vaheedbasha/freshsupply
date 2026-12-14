@@ -15,24 +15,24 @@ $defaultTab = $_GET['tab']      ?? 'public';
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <meta name="theme-color" content="#2F5D3A">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#065F46">
   <title>FreshSupply | Login</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: var(--fs-font-body);
-      background: #F7F2E8;
+      background: var(--fs-surface-2);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 24px 16px;
-      color: #2A2A24;
+      color: var(--fs-ink);
     }
 
     /* ── Card ── */
@@ -54,17 +54,17 @@ $defaultTab = $_GET['tab']      ?? 'public';
     }
     .auth-logo-icon {
       width: 44px; height: 44px;
-      background: #2F5D3A;
+      background: var(--fs-leaf);
       border-radius: 12px;
       display: flex; align-items: center; justify-content: center;
     }
     .auth-logo-text { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
-    .auth-logo-text span { color: #2F5D3A; }
+    .auth-logo-text span { color: var(--fs-leaf); }
 
     /* ── Tabs ── */
     .auth-tabs {
       display: flex;
-      background: #F7F2E8;
+      background: var(--fs-surface-2);
       border-radius: 12px;
       padding: 4px;
       gap: 4px;
@@ -76,10 +76,10 @@ $defaultTab = $_GET['tab']      ?? 'public';
       font-family: var(--fs-font-body);
       font-size: 13px; font-weight: 600;
       cursor: pointer; transition: 0.2s;
-      background: transparent; color: #6E6E62;
+      background: transparent; color: var(--fs-ink-3);
     }
     .auth-tab.active {
-      background: #fff; color: #2A2A24;
+      background: var(--fs-surface); color: var(--fs-ink);
       }
 
     /* ── Tab panels ── */
@@ -90,13 +90,13 @@ $defaultTab = $_GET['tab']      ?? 'public';
     .auth-input-group { margin-bottom: 14px; }
     .auth-label {
       display: block; font-size: 13px; font-weight: 500;
-      color: #55554A; margin-bottom: 6px;
+      color: var(--fs-ink-2); margin-bottom: 6px;
     }
     .auth-input {
       width: 100%; height: 46px; padding: 0 14px;
       border: 1.5px solid #C4BBA6; border-radius: 12px;
       font-family: var(--fs-font-body); font-size: 15px; font-weight: 500;
-      color: #2A2A24; background: #F7F2E8; outline: none;
+      color: var(--fs-ink); background: var(--fs-surface-2); outline: none;
       transition: border-color 0.2s;
     }
     .auth-input:focus {
@@ -104,7 +104,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
       }
     .auth-input.error { border-color: #A5281B; }
     .auth-input.error:focus { }
-    .auth-input::placeholder { color: #6E6E62; font-weight: 400; }
+    .auth-input::placeholder { color: var(--fs-ink-3); font-weight: 400; }
 
     /* Password wrap */
     .auth-password-wrap { position: relative; }
@@ -112,10 +112,10 @@ $defaultTab = $_GET['tab']      ?? 'public';
       position: absolute; right: 12px; top: 50%;
       transform: translateY(-50%);
       background: none; border: none; cursor: pointer;
-      color: #6E6E62; padding: 4px;
+      color: var(--fs-ink-3); padding: 4px;
       display: flex; align-items: center;
     }
-    .auth-eye-btn:hover { color: #2A2A24; }
+    .auth-eye-btn:hover { color: var(--fs-ink); }
 
     /* ── Error box ── */
     .auth-error {
@@ -131,7 +131,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
     .auth-remember {
       display: flex; align-items: center; gap: 10px;
       margin-top: 14px; cursor: pointer;
-      font-size: 13px; color: #55554A; font-weight: 500;
+      font-size: 13px; color: var(--fs-ink-2); font-weight: 500;
       user-select: none;
     }
     .auth-remember input[type="checkbox"] { display: none; }
@@ -142,13 +142,13 @@ $defaultTab = $_GET['tab']      ?? 'public';
       transition: border-color 0.18s, background 0.18s;
     }
     .auth-remember input:checked ~ .auth-remember-box {
-      background: #2F5D3A; border-color: #2F5D3A;
+      background: var(--fs-leaf); border-color: var(--fs-leaf);
     }
 
     /* ── Main button ── */
     .auth-btn {
       width: 100%; height: 50px;
-      background: #2F5D3A; color: #fff;
+      background: var(--fs-leaf); color: #fff;
       border: none; border-radius: 12px;
       font-family: var(--fs-font-body); font-size: 15px; font-weight: 600;
       cursor: pointer; transition: 0.2s;
@@ -164,21 +164,21 @@ $defaultTab = $_GET['tab']      ?? 'public';
       display: flex; align-items: center; justify-content: center; gap: 8px;
       width: 100%; height: 46px; border-radius: 12px;
       border: 1.5px dashed #C4BBA6;
-      background: transparent; color: #55554A;
+      background: transparent; color: var(--fs-ink-2);
       font-family: var(--fs-font-body); font-size: 14px; font-weight: 500;
       cursor: pointer; transition: 0.2s; margin-top: 10px;
     }
     .auth-guest-btn:hover {
-      border-color: #4F7F5A; color: #2F5D3A; background: #E7EEE1;
+      border-color: #4F7F5A; color: var(--fs-leaf); background: var(--fs-leaf-tint);
     }
 
     /* ── Divider ── */
     .auth-divider {
       display: flex; align-items: center; gap: 10px;
-      font-size: 12px; color: #6E6E62; margin: 14px 0;
+      font-size: 12px; color: var(--fs-ink-3); margin: 14px 0;
     }
     .auth-divider::before,
-    .auth-divider::after { content: ''; flex: 1; height: 1px; background: #DDD6C6; }
+    .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--fs-line); }
 
     /* ── Forgot password link ── */
     .forgot-link {
@@ -186,13 +186,13 @@ $defaultTab = $_GET['tab']      ?? 'public';
       text-align: right;
       font-size: 12.5px;
       font-weight: 500;
-      color: #2F5D3A;
+      color: var(--fs-leaf);
       text-decoration: none;
       margin-top: 4px;
       cursor: pointer;
       transition: color 0.2s;
     }
-    .forgot-link:hover { color: #234A2D; text-decoration: underline; }
+    .forgot-link:hover { color: var(--fs-leaf-dark); text-decoration: underline; }
 
     /* ── Forgot password form ── */
     .forgot-back-link {
@@ -200,7 +200,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
       align-items: center;
       gap: 6px;
       font-size: 13px;
-      color: #55554A;
+      color: var(--fs-ink-2);
       cursor: pointer;
       margin-bottom: 18px;
       border: none;
@@ -210,11 +210,11 @@ $defaultTab = $_GET['tab']      ?? 'public';
       font-weight: 500;
       transition: color 0.2s;
     }
-    .forgot-back-link:hover { color: #2A2A24; }
+    .forgot-back-link:hover { color: var(--fs-ink); }
 
     .forgot-desc {
       font-size: 13px;
-      color: #55554A;
+      color: var(--fs-ink-2);
       margin-bottom: 18px;
       line-height: 1.5;
     }
@@ -222,18 +222,18 @@ $defaultTab = $_GET['tab']      ?? 'public';
     /* ── Forgot success ── */
     .forgot-success {
       display: none;
-      background: #E7EEE1; border: 1px solid #C9D9C0;
+      background: var(--fs-leaf-tint); border: 1px solid var(--fs-line);
       border-radius: 12px; padding: 20px;
       text-align: center;
     }
     .forgot-success.show { display: block; }
-    .forgot-success h4 { font-size: 16px; font-weight: 700; color: #2F5D3A; margin-bottom: 8px; }
-    .forgot-success p  { font-size: 13px; color: #2F5D3A; }
+    .forgot-success h4 { font-size: 16px; font-weight: 700; color: var(--fs-leaf); margin-bottom: 8px; }
+    .forgot-success p  { font-size: 13px; color: var(--fs-leaf); }
 
     /* ── Help text ── */
     .auth-help {
       text-align: center; font-size: 12.5px;
-      color: #6E6E62; margin-top: 18px; line-height: 1.6;
+      color: var(--fs-ink-3); margin-top: 18px; line-height: 1.6;
     }
     /* ── Dialog styling (standalone page, no base.css loaded) ── */
     .fs-dialog-backdrop { position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:10000;opacity:0;pointer-events:none;transition:opacity 0.22s ease;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px); }
@@ -241,15 +241,15 @@ $defaultTab = $_GET['tab']      ?? 'public';
     .fs-dialog { position:fixed;top:50%;left:50%;transform:translate(-50%,-48%) scale(0.94);z-index:10001;background:#fff;border-radius:20px;padding:28px 24px 22px;width:min(88vw,360px);text-align:center;opacity:0;pointer-events:none;transition:opacity 0.22s ease,transform 0.22s cubic-bezier(0.34,1.56,0.64,1); }
     .fs-dialog.visible { opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1); }
     .fs-dialog-icon { width:56px;height:56px;border-radius:50%;background:#FBEAE7;color:#A5281B;display:flex;align-items:center;justify-content:center;margin:0 auto 16px; }
-    .fs-dialog-title { font-size:17px;font-weight:700;color:#2A2A24;margin:0 0 8px; }
-    .fs-dialog-msg { font-size:13.5px;color:#55554A;line-height:1.55;margin:0 0 22px; }
+    .fs-dialog-title { font-size:17px;font-weight:700;color:var(--fs-ink);margin:0 0 8px; }
+    .fs-dialog-msg { font-size:13.5px;color:var(--fs-ink-2);line-height:1.55;margin:0 0 22px; }
     .fs-dialog-actions { display:flex;gap:10px; }
     .fs-dialog-btn { flex:1;height:46px;border-radius:12px;border:none;font-family:'Source Sans 3',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:0.2s; }
     .fs-dialog-confirm { color:#fff; }
     .fs-dialog-confirm:hover { opacity:0.9; }
 
     .auth-link-btn {
-      background: none; border: none; color: #2F5D3A;
+      background: none; border: none; color: var(--fs-leaf);
       font-weight: 600; cursor: pointer; font-size: 13px;
       font-family: var(--fs-font-body); padding: 0;
     }
@@ -267,23 +267,23 @@ $defaultTab = $_GET['tab']      ?? 'public';
 
     /* ── Verify notice ── */
     .verify-notice {
-      background: #E7EEE1; border: 1px solid #CFDCC7;
+      background: var(--fs-leaf-tint); border: 1px solid #CFDCC7;
       border-radius: 12px; padding: 16px 18px;
       text-align: center; display: none; margin-top: 12px;
     }
     .verify-notice.show { display: block; }
-    .verify-notice h4 { font-size: 15px; font-weight: 700; color: #2F5D3A; margin-bottom: 6px; }
-    .verify-notice p  { font-size: 13px; color: #2F5D3A; }
+    .verify-notice h4 { font-size: 15px; font-weight: 700; color: var(--fs-leaf); margin-bottom: 6px; }
+    .verify-notice p  { font-size: 13px; color: var(--fs-leaf); }
 
     /* ── Register success ── */
     .reg-success {
-      background: #E7EEE1; border: 1px solid #C9D9C0;
+      background: var(--fs-leaf-tint); border: 1px solid var(--fs-line);
       border-radius: 12px; padding: 20px;
       text-align: center; display: none;
     }
     .reg-success.show { display: block; }
-    .reg-success h4 { font-size: 16px; font-weight: 700; color: #2F5D3A; margin-bottom: 8px; }
-    .reg-success p  { font-size: 13px; color: #2F5D3A; }
+    .reg-success h4 { font-size: 16px; font-weight: 700; color: var(--fs-leaf); margin-bottom: 8px; }
+    .reg-success p  { font-size: 13px; color: var(--fs-leaf); }
 
     /* ── Error token notice ── */
     .token-error {
@@ -295,9 +295,9 @@ $defaultTab = $_GET['tab']      ?? 'public';
 
     /* Demo credentials */
     .demo-creds {
-      background: #EEF3E9; border: 1px solid #C9D9C0;
+      background: #EEF3E9; border: 1px solid var(--fs-line);
       border-radius: 12px; padding: 14px 16px;
-      margin-bottom: 18px; font-size: 12.5px; color: #2F5D3A;
+      margin-bottom: 18px; font-size: 12.5px; color: var(--fs-leaf);
     }
     .demo-creds-title {
       font-weight: 700; font-size: 13px; margin-bottom: 8px;
@@ -305,21 +305,22 @@ $defaultTab = $_GET['tab']      ?? 'public';
     }
     .demo-creds-row {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; padding: 6px 0; border-top: 1px solid #E7EEE1;
+      gap: 8px; padding: 6px 0; border-top: 1px solid var(--fs-leaf-tint);
     }
     .demo-creds-row:first-of-type { border-top: none; }
     .demo-creds-row span { line-height: 1.4; }
     .demo-fill-btn {
-      flex-shrink: 0; background: #fff; border: 1px solid #C9D9C0;
-      color: #2F5D3A; font-family: var(--fs-font-body);
+      flex-shrink: 0; background: #fff; border: 1px solid var(--fs-line);
+      color: var(--fs-leaf); font-family: var(--fs-font-body);
       font-size: 11px; font-weight: 600; padding: 5px 10px;
       border-radius: 7px; cursor: pointer; transition: 0.15s;
     }
-    .demo-fill-btn:hover { background: #E7EEE1; }
+    .demo-fill-btn:hover { background: var(--fs-leaf-tint); }
   </style>
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-design.css', true)) ?>">
+  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-premium.css', true)) ?>">
 </head>
-<body>
+<body class="fs-auth">
   <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>
 
 <div class="auth-card">
@@ -344,9 +345,9 @@ $defaultTab = $_GET['tab']      ?? 'public';
   <?php endif; ?>
 
   <?php if ($reset === '1'): ?>
-  <div style="background:#E7EEE1;border:1px solid #C9D9C0;border-radius:12px;padding:16px;text-align:center;margin-bottom:16px;">
-    <h4 style="font-size:15px;font-weight:700;color:#2F5D3A;margin:0 0 4px;">Password Reset Successful</h4>
-    <p style="font-size:13px;color:#2F5D3A;margin:0;">Your password has been updated. Please login with your new password.</p>
+  <div style="background:var(--fs-leaf-tint);border:1px solid var(--fs-line);border-radius:12px;padding:16px;text-align:center;margin-bottom:16px;">
+    <h4 style="font-size:15px;font-weight:700;color:var(--fs-leaf);margin:0 0 4px;">Password Reset Successful</h4>
+    <p style="font-size:13px;color:var(--fs-leaf);margin:0;">Your password has been updated. Please login with your new password.</p>
   </div>
   <?php endif; ?>
 
@@ -409,10 +410,10 @@ $defaultTab = $_GET['tab']      ?? 'public';
       <!-- Guest button -->
       <button class="auth-guest-btn" onclick="guestMode()" aria-label="Continue without logging in">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        Continue as guest, no account needed
+        Continue as guest
       </button>
 
-      <p style="text-align:center;font-size:13px;color:#6E6E62;margin-top:16px;">
+      <p style="text-align:center;font-size:13px;color:var(--fs-ink-3);margin-top:16px;">
         Don't have an account?
         <button onclick="showRegister()" class="auth-link-btn" aria-label="Create a new account">Sign Up</button>
       </p>
@@ -422,7 +423,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
     <!-- REGISTER FORM -->
     <div id="pub-register-form" style="display:none;">
 
-      <h3 style="font-size:16px;font-weight:700;margin:0 0 18px;color:#2A2A24;">Create Account</h3>
+      <h3 style="font-size:16px;font-weight:700;margin:0 0 18px;color:var(--fs-ink);">Create Account</h3>
 
       <div class="auth-error" id="pubRegError">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
@@ -469,7 +470,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
         <div class="spin" id="pubRegSpinner" aria-hidden="true"></div>
       </button>
 
-      <p style="text-align:center;font-size:13px;color:#6E6E62;margin-top:14px;">
+      <p style="text-align:center;font-size:13px;color:var(--fs-ink-3);margin-top:14px;">
         Already have an account?
         <button onclick="showLogin()" class="auth-link-btn" aria-label="Login to existing account">Login</button>
       </p>
@@ -484,7 +485,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
         Back to Login
       </button>
 
-      <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;color:#2A2A24;">Forgot Password?</h3>
+      <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;color:var(--fs-ink);">Forgot Password?</h3>
       <p class="forgot-desc">Enter your email address and we'll send you a link to reset your password.</p>
 
       <div class="auth-error" id="pubForgotError">
@@ -512,7 +513,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
         <div class="spin" id="pubForgotSpinner" aria-hidden="true"></div>
       </button>
 
-      <p style="text-align:center;font-size:13px;color:#6E6E62;margin-top:14px;">
+      <p style="text-align:center;font-size:13px;color:var(--fs-ink-3);margin-top:14px;">
         Remember your password?
         <button onclick="showLoginFromForgot()" class="auth-link-btn" aria-label="Back to login">Login</button>
       </p>

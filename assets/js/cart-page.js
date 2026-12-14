@@ -942,7 +942,7 @@ async function confirmSubmitOrder() {
             name: obj.payload.customer_name || '',
             contact: obj.payload.customer_phone || '',
           },
-          theme: { color: '#2F5D3A' },
+          theme: { color: 'var(--fs-leaf)' },
           handler: function(response) {
             resolve(response);
           },
@@ -1039,11 +1039,11 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId) {
     var actionsHtml = '';
     // Track Order button
     if (displayOrderId) {
-      actionsHtml += '<a href="track-order.php?order_id=' + encodeURIComponent(displayOrderId) + '" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;background:#EFE9DB;color:#3A3A32;border-radius:14px;font-size:14px;font-weight:600;text-decoration:none;transition:0.2s;width:100%;box-sizing:border-box;">Track This Order</a>';
+      actionsHtml += '<a href="track-order.php?order_id=' + encodeURIComponent(displayOrderId) + '" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;background:var(--fs-surface-2);color:#3A3A32;border-radius:14px;font-size:14px;font-weight:600;text-decoration:none;transition:0.2s;width:100%;box-sizing:border-box;">Track This Order</a>';
     }
     // My Orders button for logged-in users
     if (isLoggedIn) {
-      actionsHtml += '<a href="my-account.php" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;background:transparent;color:#55554A;border:1.5px solid #DDD6C6;border-radius:14px;font-size:13px;font-weight:600;text-decoration:none;transition:0.2s;width:100%;box-sizing:border-box;margin-top:8px;">View My Orders</a>';
+      actionsHtml += '<a href="my-account.php" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;background:transparent;color:var(--fs-ink-2);border:1.5px solid var(--fs-line);border-radius:14px;font-size:13px;font-weight:600;text-decoration:none;transition:0.2s;width:100%;box-sizing:border-box;margin-top:8px;">View My Orders</a>';
     }
     actionsEl.innerHTML = actionsHtml;
 
@@ -1061,13 +1061,13 @@ function startRedirectCountdown() {
   let countdown = 15;
   let cancelled = false;
   const bar = document.createElement('div');
-  bar.style.cssText = 'display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#6E6E62;margin-top:12px;animation:fadeInUp 0.4s ease;';
+  bar.style.cssText = 'display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--fs-ink-3);margin-top:12px;animation:fadeInUp 0.4s ease;';
   bar.innerHTML = `
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
     </svg>
-    Redirecting to your orders in <span id="successRedirectCount" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:#EFE9DB;border-radius:50%;font-size:11px;font-weight:700;color:#55554A;">15</span>s
-    <a href="javascript:void(0)" onclick="window._cancelRedirect=true;this.parentElement.style.display='none'" style="color:#2F5D3A;font-weight:600;text-decoration:none;margin-left:4px;">Stay</a>
+    Redirecting to your orders in <span id="successRedirectCount" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:var(--fs-surface-2);border-radius:50%;font-size:11px;font-weight:700;color:var(--fs-ink-2);">15</span>s
+    <a href="javascript:void(0)" onclick="window._cancelRedirect=true;this.parentElement.style.display='none'" style="color:var(--fs-leaf);font-weight:600;text-decoration:none;margin-left:4px;">Stay</a>
   `;
 
   const container = document.getElementById('successActions');

@@ -1,9 +1,11 @@
 /**
  * FreshSupply — Service Worker
- * Provides offline support via Cache-First strategy for static assets.
+ * Offline support. Pages, scripts and styles are fetched from the network first so a
+ * deploy reaches visitors at once; the cache is only the fallback when offline.
+ * Images and fonts are cache-first (they rarely change).
  */
 
-const CACHE_NAME = 'freshsupply-v3';
+const CACHE_NAME = 'freshsupply-v4';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/cart.js',
@@ -37,7 +39,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch — Cache-first for static, network-first for API
+// Fetch: network first for pages, scripts and styles; cache first for images and fonts; API never touched
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
@@ -47,15 +49,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // PHP pages — network-first (never serve stale cached PHP)
-  if (url.pathname.endsWith('.php')) {
+  // Pages (including clean URLs), scripts and styles: network first, cache only when offline
+  const isDoc = event.request.mode === 'navigate' || event.request.destination === 'document';
+  const isCode = /\.(php|js|css|json)$/.test(url.pathname);
+  if (isDoc || isCode) {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match(event.request))
+      fetch(event.request, { cache: 'no-cache' }).then((response) => {
+        if (response && response.status === 200 && isCode) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      }).catch(() => caches.match(event.request))
     );
     return;
   }
 
-  // Static assets — cache-first
+  // Images and fonts: cache first, refresh in the background
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const fetchPromise = fetch(event.request).then((response) => {
