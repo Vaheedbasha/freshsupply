@@ -20,3 +20,5 @@ an admin panel, and email notifications.
 - `.htaccess` blocks web access to logs, scripts and tooling files.
 - Demo data and phone numbers in this repo are placeholders.
 - Hosting: Hostinger's GIT page deploys the live site from the `main` branch.
+- Uploaded vegetable photos are kept in the database (table `veg_photos`), not in the site folder,
+  so publishing cannot remove them. Include that table in database backups.

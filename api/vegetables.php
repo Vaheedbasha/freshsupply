@@ -14,6 +14,7 @@ header('Content-Type: application/json');
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
+require_once BASEPATH . '/includes/veg_photos.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 
@@ -189,17 +190,11 @@ if ($method === 'POST' && $action === 'upload_image') {
         exit;
     }
 
-    $filename  = bin2hex(random_bytes(8)) . '.' . $extByMime[$mime]; // never reuse the visitor's file name
-    $uploadDir = BASEPATH . '/assets/images/vegetables/';
-    $destPath  = $uploadDir . $filename;
-    $relPath   = 'assets/images/vegetables/' . $filename;
-
-    if (!is_dir($uploadDir)) {
-        mkdir($uploadDir, 0755, true);
-    }
-
-    if (!move_uploaded_file($file['tmp_name'], $destPath)) {
-        echo json_encode(['success' => false, 'message' => 'Upload failed. Check folder permissions.']);
+    try {
+        $relPath = fs_photo_save((string)file_get_contents($file['tmp_name']), $extByMime[$mime]);
+    } catch (Throwable $e) {
+        error_log('photo upload: ' . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'Could not save the photo. Try a smaller one.']);
         exit;
     }
 
@@ -210,7 +205,7 @@ if ($method === 'POST' && $action === 'upload_image') {
         $stmt->execute([$relPath, $vegId]);
     }
 
-    echo json_encode(['success' => true, 'image_url' => $relPath, 'filename' => $filename]);
+    echo json_encode(['success' => true, 'image_url' => $relPath]);
     exit;
 }
 

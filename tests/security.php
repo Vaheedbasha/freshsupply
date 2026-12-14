@@ -314,8 +314,21 @@ t('upload: a real image is stored under a random safe name', function () use ($B
     [$s, , $j] = $a->req('POST', '/api/vegetables.php?action=upload_image', ['image' => new CURLFile($tmp, 'image/png', 'x.php.png')], [], false);
     @unlink($tmp);
     ok(is_array($j) && !empty($j['success']), 'valid image refused: ' . json_encode($j));
-    ok(preg_match('#^assets/images/vegetables/[a-f0-9]{16,}\.png$#', $j['image_url']) === 1, 'unsafe stored name: ' . $j['image_url']);
-    @unlink(BASEPATH_T . '/' . $j['image_url']);
+    ok(preg_match('#^photo\.php\?f=[a-f0-9]{16}\.png$#', $j['image_url']) === 1, 'unsafe stored name: ' . $j['image_url']);
+    try {
+        [$s, $hdr, , $bytes] = (new Client($BASE))->req('GET', '/' . $j['image_url']);
+        ok($s === 200 && $bytes === $PNG, "uploaded photo did not come back unchanged (HTTP $s)");
+        ok(stripos($hdr, 'Content-Type: image/png') !== false, 'photo has the wrong content type');
+        ok(stripos($hdr, 'Set-Cookie') === false, 'a cacheable photo set a cookie');
+    } finally {
+        $pdo->prepare('DELETE FROM veg_photos WHERE name=?')->execute([substr($j['image_url'], strlen('photo.php?f='))]);
+    }
+});
+t('photo.php serves only stored photo names', function () use ($BASE) {
+    foreach (['', '../includes/config.php', 'aaaaaaaaaaaaaaaa.php', 'aaaaaaaaaaaaaaaa.jpg', "aaaaaaaaaaaaaaaa.jpg' OR 1=1"] as $f) {
+        [$s] = (new Client($BASE))->req('GET', '/photo.php?f=' . rawurlencode($f));
+        ok($s === 404, "photo.php?f=$f returned HTTP $s");
+    }
 });
 t('upload folder refuses to run scripts', function () {
     $f = BASEPATH_T . '/assets/images/vegetables/.htaccess';

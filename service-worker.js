@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
 
   // Pages (including clean URLs), scripts and styles: network first, cache only when offline
   const isDoc = event.request.mode === 'navigate' || event.request.destination === 'document';
-  const isCode = /\.(php|js|css|json)$/.test(url.pathname);
+  const isCode = /\.(php|js|css|json)$/.test(url.pathname) && !url.pathname.endsWith('/photo.php');
   if (isDoc || isCode) {
     event.respondWith(
       fetch(event.request, { cache: 'no-cache' }).then((response) => {

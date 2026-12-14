@@ -200,7 +200,7 @@ function esc(s) { return (s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;').re
 /** Same photo rule as the shop: saved image, else the photo that ships with the site, else a letter tile. */
 const BUNDLED_PHOTOS = ['cabbage', 'capsicum', 'carrot', 'cauliflower', 'onion', 'potato', 'spinach', 'tomato'];
 function vegPhotoSrc(v) {
-  if (v.image_url && !/placeholder/i.test(v.image_url)) return v.image_url;
+  if (v.image_url && !/placeholder/i.test(v.image_url)) return /^(https?:|data:|\/|\.\.\/)/i.test(v.image_url) ? v.image_url : '../' + v.image_url;
   const first = String(v.name || '').toLowerCase().split(/[^a-z]+/)[0];
   return BUNDLED_PHOTOS.indexOf(first) === -1 ? '' : '../assets/images/vegetables/' + first + '.jpg';
 }
