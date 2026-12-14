@@ -219,13 +219,20 @@ body.dark-mode .veggie-card .qty-btn.plus, body.dark-mode .d-veg-row .qty-btn.pl
   background: transparent !important; color: var(--fs-on-leaf) !important;
   font-size: 22px; font-weight: 700; line-height: 1;
 }
+/* draw the signs: the font sets "+" and "-" low in their line */
+.veggie-card .qty-btn, .d-veg-row .qty-btn { display: flex; align-items: center; justify-content: center; padding: 0; font-size: 0 !important; }
+.veggie-card .qty-btn::before, .d-veg-row .qty-btn::before {
+  content: ""; width: 14px; height: 14px; flex-shrink: 0;
+  background: linear-gradient(currentColor, currentColor) center / 14px 2.5px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 2.5px 14px no-repeat;
+}
+.veggie-card .qty-btn.minus::before, .d-veg-row .qty-btn.minus::before { background: linear-gradient(currentColor, currentColor) center / 14px 2.5px no-repeat; }
 .veggie-card:not(.in-cart) .qty-btn.minus, .d-veg-row:not(.in-cart) .qty-btn.minus,
 .veggie-card:not(.in-cart) .qty-input, .d-veg-row:not(.in-cart) .qty-input { display: none; }
 .veggie-card:not(.in-cart) .qty-btn.plus, .d-veg-row:not(.in-cart) .qty-btn.plus,
 body.dark-mode .veggie-card:not(.in-cart) .qty-btn.plus, body.dark-mode .d-veg-row:not(.in-cart) .qty-btn.plus {
   width: 100% !important; color: var(--fs-leaf) !important;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: 19px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 .veggie-card:not(.in-cart) .qty-btn.plus::after, .d-veg-row:not(.in-cart) .qty-btn.plus::after { content: "Add"; font-size: 14px; font-weight: 800; }
 .veggie-card.in-cart .qty-control, .d-veg-row.in-cart .qty-control { background: var(--fs-leaf); animation: fsPop .35s var(--fs-spring); }
@@ -445,3 +452,12 @@ body.dark-mode .cart-addr-form, body.dark-mode .cart-addr-form .addr-form-title 
 #deleteAddrBackdrop ~ .fs-dialog .fs-dialog-confirm, #cancelOrderBackdrop ~ .fs-dialog .fs-dialog-confirm,
 body.dark-mode #deleteAddrBackdrop ~ .fs-dialog .fs-dialog-confirm, body.dark-mode #cancelOrderBackdrop ~ .fs-dialog .fs-dialog-confirm { background: #B91C1C !important; color: #fff !important; }
 body:not(.dark-mode) .fs-dialog-confirm:not(.danger) { background: var(--fs-leaf); }
+
+/* same for the cart page (the bin button keeps its icon) */
+.cqty-btn.cqty-minus, .cqty-btn.cqty-plus { display: flex; align-items: center; justify-content: center; padding: 0; font-size: 0 !important; }
+.cqty-btn.cqty-minus::before, .cqty-btn.cqty-plus::before {
+  content: ""; width: 12px; height: 12px; flex-shrink: 0;
+  background: linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 2px 12px no-repeat;
+}
+.cqty-btn.cqty-minus::before { background: linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat; }
