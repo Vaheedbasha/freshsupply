@@ -712,6 +712,14 @@ function refreshBill() {
   }
   const totEl = document.getElementById('billTotal');
   if (totEl) totEl.textContent = '\u20B9' + total.toLocaleString('en-IN');
+  const barTotal = document.getElementById('placeBarTotal');
+  if (barTotal) barTotal.textContent = '\u20B9' + total.toLocaleString('en-IN');
+  const barNote = document.getElementById('placeBarNote');
+  if (barNote) {
+    const short = (window.MIN_ORDER || 100) - subtotal;
+    barNote.textContent = short > 0 ? 'Add \u20B9' + short.toLocaleString('en-IN') + ' more'
+      : transport ? 'incl. \u20B9' + transport + ' delivery' : 'Free delivery';
+  }
   updateMinOrderProgress(subtotal);
 }
 

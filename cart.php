@@ -398,7 +398,7 @@ ob_start();
           </div>
           <input type="hidden" id="customerType"    value="guest">
           <input type="hidden" id="sessionVerified" value="1">
-          <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">
+          <p class="cart-account-hint" style="font-size:12px;color:var(--text-muted);margin-top:8px;">
             Want to track your orders?
             <a href="login.php" style="color:var(--green-primary);font-weight:600;">Create a free account</a>
           </p>
@@ -451,7 +451,7 @@ ob_start();
           <div class="form-group">
             <label class="form-label" for="orderInstructions" style="display:none">Special Instructions</label>
             <textarea class="form-control" id="orderInstructions"
-                      placeholder="Optional. For example: fresh tomatoes only, deliver before 8 AM."></textarea>
+                      placeholder="Optional, e.g. deliver before 8 AM"></textarea>
           </div>
         </div>
 
@@ -488,7 +488,11 @@ ob_start();
         </div>
 
         <!-- Submit -->
-        <div class="section-gap">
+        <div class="section-gap place-bar">
+          <div class="place-sum d-md-none" aria-live="polite">
+            <strong id="placeBarTotal">&#8377;0</strong>
+            <span id="placeBarNote"></span>
+          </div>
           <button class="submit-btn" id="submitOrderBtn" onclick="submitOrder()">
             <span id="submitBtnText">Place Order</span>
             <div class="spinner" id="submitSpinner"></div>

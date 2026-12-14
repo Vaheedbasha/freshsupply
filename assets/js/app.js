@@ -164,12 +164,21 @@ function updateDeliveryMeter(subtotal) {
   const text = document.getElementById('fsDeliveryText');
   if (!fill || !text) return;
   const min = window.FREE_DELIVERY_MIN || 500;
+  const rs = n => '\u20B9' + n.toLocaleString('en-IN');
   fill.style.transform = `scaleX(${Math.min(1, subtotal / min)})`;
   text.textContent = subtotal >= min
     ? 'Free delivery unlocked'
-    : subtotal > 0
-      ? `Add \u20B9${(min - subtotal).toLocaleString('en-IN')} more for free delivery`
-      : `Free delivery on orders above \u20B9${min.toLocaleString('en-IN')}`;
+    : subtotal === 0
+      ? `Min. order ${rs(window.MIN_ORDER || 100)} \u00B7 Delivery ${rs(TRANSPORT)}, free above ${rs(min)}`
+      : `${rs(TRANSPORT)} delivery \u00B7 add ${rs(min - subtotal)} more for free`;
+}
+
+/** The line under the item count in the floating cart bar. */
+function cartBarNote(subtotal) {
+  const minOrder = window.MIN_ORDER || 100;
+  if (subtotal < minOrder) return `Add \u20B9${(minOrder - subtotal).toLocaleString('en-IN')} to order`;
+  if (subtotal < (window.FREE_DELIVERY_MIN || 500)) return `+ \u20B9${TRANSPORT} delivery`;
+  return 'Free delivery';
 }
 
 function catalogueEmptyHtml() {
@@ -247,12 +256,17 @@ function photoHtml(veg, unavail) {
     + '</div>';
 }
 
-/** Pack size the price is for, shown under the photo: "1 kg", "1 pc". */
-function packLabel(unit) {
+/** Short unit shown after the price: "kg", "pc". */
+function unitShort(unit) {
   const u = String(unit || '').trim();
-  if (/^\d/.test(u)) return u;
-  const short = { kg: 'kg', piece: 'pc', gram: 'g', bunch: 'bunch', dozen: 'dozen' };
-  return '1 ' + (short[u.toLowerCase()] || u);
+  return { kg: 'kg', piece: 'pc', gram: 'g', bunch: 'bunch', dozen: 'dozen' }[u.toLowerCase()] || u;
+}
+
+/** What one tap on ADD puts in the cart, shown under the photo: "250g", "1 pc". */
+function packLabel(unit) {
+  if (isWeightBased(unit)) return weightLabel(WEIGHT_VALUES[1]);
+  const u = unitShort(unit);
+  return /^\d/.test(u) ? u : '1 ' + u;
 }
 
 function mobileCard(veg, i) {
@@ -293,7 +307,7 @@ function mobileCard(veg, i) {
         <div class="veggie-name">${escHtml(veg.name)}</div>
         <div class="veggie-price">
           <strong>&#8377;${parseFloat(veg.price).toLocaleString('en-IN')}</strong>
-          <span class="veggie-unit">/ ${escHtml(veg.unit)}</span>
+          <span class="veggie-unit">/ ${escHtml(unitShort(veg.unit))}</span>
         </div>
       </div>
     </div>`;
@@ -359,7 +373,7 @@ function desktopRow(veg, i) {
         <span class="d-veg-name">${escHtml(veg.name)}</span>
         <span class="d-veg-price">
           &#8377;${parseFloat(veg.price).toLocaleString('en-IN')}
-          <em>/ ${escHtml(veg.unit)}</em>
+          <em>/ ${escHtml(unitShort(veg.unit))}</em>
         </span>
       </div>
     </div>`;
@@ -633,6 +647,8 @@ function updateCartUI() {
     const totalEl = bar.querySelector('.cart-bar-total');
     if (countEl) countEl.textContent =
       `${uniqueCount} ${uniqueCount === 1 ? 'Item' : 'Items'}`;
+    const noteEl = bar.querySelector('.cart-bar-note');
+    if (noteEl) noteEl.textContent = cartBarNote(subtotal);
     if (totalEl) {
       const next = `\u20B9${subtotal.toLocaleString('en-IN')}`;
       if (totalEl.textContent !== next) {

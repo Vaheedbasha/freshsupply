@@ -160,13 +160,6 @@ ob_start();
   font-weight: 700;
   margin-bottom: 2px;
 }
-.acc-user-detail {
-  font-size: 12px;
-  opacity: 0.85;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* ── Quick Stats Row ── */
 .acc-stats {
@@ -238,29 +231,14 @@ try {
 <main class="page-wrapper" id="main-content">
 
   <!-- ══════════════════════════════════════════════ -->
-  <!-- WELCOME HEADER -->
-  <!-- ══════════════════════════════════════════════ -->
-  <div class="acc-welcome">
-    <div class="acc-avatar"><?= htmlspecialchars(strtoupper(substr($user['name'], 0, 1))) ?></div>
-    <div class="acc-user-info">
-      <div class="acc-user-name"><?= htmlspecialchars($user['name']) ?></div>
-      <div class="acc-user-detail"><?= htmlspecialchars($user['phone']) ?> · <?= htmlspecialchars($user['email']) ?></div>
-    </div>
-    <a href="index.php" class="acc-order-link d-none d-md-flex">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 5v14M5 12h14"/>
-      </svg>
-      Order
-    </a>
-  </div>
-
-  <!-- ══════════════════════════════════════════════ -->
   <!-- PAGES CONTAINER -->
   <!-- ══════════════════════════════════════════════ -->
   <div class="acc-pages">
 
     <!-- ══ HUB (Default Page) ════════════════════ -->
     <div class="acc-page active" id="accHub">
+
+      <h1 class="acc-hello">Hi, <?= htmlspecialchars($user['name']) ?></h1>
 
       <div class="acc-stats" id="accStats">
         <div class="acc-stat">
