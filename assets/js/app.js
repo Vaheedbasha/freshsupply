@@ -247,6 +247,14 @@ function photoHtml(veg, unavail) {
     + '</div>';
 }
 
+/** Pack size the price is for, shown under the photo: "1 kg", "1 pc". */
+function packLabel(unit) {
+  const u = String(unit || '').trim();
+  if (/^\d/.test(u)) return u;
+  const short = { kg: 'kg', piece: 'pc', gram: 'g', bunch: 'bunch', dozen: 'dozen' };
+  return '1 ' + (short[u.toLowerCase()] || u);
+}
+
 function mobileCard(veg, i) {
   const qty     = Cart.qty(veg.veg_id);
   const unavail = !parseInt(veg.is_available);
@@ -255,14 +263,9 @@ function mobileCard(veg, i) {
   return `
     <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="m-card-${veg.veg_id}"${revealAttr(i)}>
+      <div class="veg-media">
       ${photoHtml(veg, unavail)}
-      <div class="veggie-info">
-        <div class="veggie-name">${escHtml(veg.name)}</div>
-        <div class="veggie-price">
-          <strong>&#8377;${parseFloat(veg.price).toLocaleString('en-IN')}</strong>
-          <span class="veggie-unit">/ ${escHtml(veg.unit)}</span>
-        </div>
-      </div>
+      <div class="veg-strip"><span class="veg-pack">${escHtml(packLabel(veg.unit))}</span></div>
       <div class="qty-control">
         <button class="qty-btn minus"
                 id="m-minus-${veg.veg_id}"
@@ -284,6 +287,14 @@ function mobileCard(veg, i) {
                 onclick="${weight ? `cycleQty('${veg.veg_id}',1,'m')` : `updateQty('${veg.veg_id}',1,'m')`}"
                 ${unavail ? 'disabled' : ''}
                 aria-label="Increase quantity of ${escHtml(veg.name)}">+</button>
+      </div>
+      </div>
+      <div class="veggie-info">
+        <div class="veggie-name">${escHtml(veg.name)}</div>
+        <div class="veggie-price">
+          <strong>&#8377;${parseFloat(veg.price).toLocaleString('en-IN')}</strong>
+          <span class="veggie-unit">/ ${escHtml(veg.unit)}</span>
+        </div>
       </div>
     </div>`;
 }
@@ -318,14 +329,9 @@ function desktopRow(veg, i) {
   return `
     <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="d-card-${veg.veg_id}"${revealAttr(i)}>
+      <div class="veg-media">
       ${photoHtml(veg, unavail)}
-      <div class="d-veg-info">
-        <span class="d-veg-name">${escHtml(veg.name)}</span>
-        <span class="d-veg-price">
-          &#8377;${parseFloat(veg.price).toLocaleString('en-IN')}
-          <em>/ ${escHtml(veg.unit)}</em>
-        </span>
-      </div>
+      <div class="veg-strip"><span class="veg-pack">${escHtml(packLabel(veg.unit))}</span></div>
       <div class="qty-control d-qty">
         <button class="qty-btn minus"
                 id="d-minus-${veg.veg_id}"
@@ -347,6 +353,14 @@ function desktopRow(veg, i) {
                 onclick="${weight ? `cycleQty('${veg.veg_id}',1,'d')` : `updateQty('${veg.veg_id}',1,'d')`}"
                 ${unavail ? 'disabled' : ''}
                 aria-label="Increase quantity of ${escHtml(veg.name)}">+</button>
+      </div>
+      </div>
+      <div class="d-veg-info">
+        <span class="d-veg-name">${escHtml(veg.name)}</span>
+        <span class="d-veg-price">
+          &#8377;${parseFloat(veg.price).toLocaleString('en-IN')}
+          <em>/ ${escHtml(veg.unit)}</em>
+        </span>
       </div>
     </div>`;
 }
