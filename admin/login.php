@@ -52,60 +52,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <title>FreshSupply Admin</title>
+  <meta name="theme-color" content="#065F46">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-design.css', true)) ?>">
-  <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    body.admin-login {
-      margin: 0; min-height: 100vh; padding: 20px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: var(--fs-page); color: var(--fs-ink);
-      font-family: 'Source Sans 3', system-ui, sans-serif; font-size: 16px; line-height: 1.5;
-    }
-    .login-wrap { width: 100%; max-width: 380px; }
-    .login-card {
-      background: var(--fs-surface); border: 1px solid var(--fs-line);
-      border-radius: 10px; padding: 28px 24px 24px;
-    }
-    .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
-    .login-mark {
-      width: 40px; height: 40px; border-radius: 6px; background: var(--fs-leaf);
-      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .login-brand h1 { margin: 0; font-family: 'Fraunces', serif; font-size: 22px; font-weight: 600; line-height: 1.2; color: var(--fs-ink); }
-    .login-brand p { margin: 2px 0 0; font-size: 14px; color: var(--fs-ink-2); }
-    .error-msg {
-      background: var(--fs-danger-bg); color: var(--fs-danger);
-      border: 1px solid var(--fs-danger); border-radius: 6px;
-      padding: 10px 12px; font-size: 14px; font-weight: 600; margin-bottom: 16px;
-    }
-    .form-group { margin-bottom: 16px; }
-    .form-group label { display: block; font-size: 14px; font-weight: 600; color: var(--fs-ink-2); margin-bottom: 6px; }
-    .form-group input {
-      width: 100%; height: 44px; padding: 0 12px;
-      border: 1px solid var(--fs-line-strong); border-radius: 6px;
-      background: var(--fs-surface); color: var(--fs-ink);
-      font-family: inherit; font-size: 16px;
-    }
-    .form-group input::placeholder { color: var(--fs-ink-3); }
-    .form-group input:focus { outline: 2px solid var(--fs-leaf); outline-offset: 1px; border-color: var(--fs-leaf); }
-    .login-btn {
-      width: 100%; height: 44px; border: 0; border-radius: 6px; cursor: pointer;
-      background: var(--fs-leaf); color: #fff;
-      font-family: inherit; font-size: 16px; font-weight: 700;
-    }
-    .login-btn:hover { background: var(--fs-leaf-dark); }
-    .login-btn:focus-visible { outline: 2px solid var(--fs-ink); outline-offset: 2px; }
-    body.dark-mode .login-btn { color: #14201A; }
-    .login-footer { text-align: center; margin-top: 18px; }
-    .login-footer a { color: var(--fs-ink-2); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
-    .login-footer a:hover { color: var(--fs-leaf); }
-    @media (max-width: 480px) {
-      body.admin-login { padding: 14px; justify-content: flex-start; padding-top: 12vh; }
-      .login-card { padding: 22px 18px 18px; }
-    }
-  </style>
+  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
 </head>
 <body class="admin-login">
   <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>

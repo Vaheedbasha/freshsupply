@@ -74,7 +74,7 @@ $settingMeta = [
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>FreshSupply Admin: Settings</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/admin-app.css">
   <style>
     .app-content { max-width: 900px; margin: 0 auto; padding: 24px; }
@@ -98,7 +98,7 @@ $settingMeta = [
     @media (max-width: 768px) { .card { padding: 16px; } .card h2 { font-size: 14px; } .form-control { max-width: 100%; height: 46px; } }
     @media (max-width: 480px) { .card { padding: 12px; } .btn-green { width: 100%; justify-content: center; } .section-title { font-size: 13px; } }
   </style>
-  <link rel="stylesheet" href="../assets/css/fs-admin.css">
+  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
 </head>
 <body>
 <?php adminThemeInit(); ?>

@@ -40,7 +40,7 @@ catch (Exception $e) {}
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>FreshSupply Admin: Dashboard</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/admin-app.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
   <style>
@@ -87,13 +87,29 @@ catch (Exception $e) {}
     @media (max-width: 768px) { .card { padding: 16px; } .card h2 { font-size: 14px; } .chart-box { padding: 12px; } .stat-card { padding: 14px 10px; } .quick-action-btn { min-width: 100%; } }
     @media (max-width: 480px) { .card { padding: 12px; } .stat-card { padding: 12px 8px; } }
   </style>
-  <link rel="stylesheet" href="../assets/css/fs-admin.css">
+  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
 </head>
 <body>
 <?php adminThemeInit(); ?>
 <?php adminChrome('index', 'Dashboard', $admin, $isFull, null); ?>
 
 <div class="app-content">
+
+  <?php
+  $nowIst = new DateTime('now', new DateTimeZone('Asia/Kolkata'));
+  $hour = (int)$nowIst->format('G');
+  $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+  ?>
+  <section class="admin-hero">
+    <div>
+      <h1><?= $greeting ?>, <?= htmlspecialchars($admin['username']) ?></h1>
+      <p><?= $nowIst->format('l, d F') ?></p>
+    </div>
+    <div class="admin-hero-actions">
+      <a class="primary" href="orders.php?status=pending"><?= adminIcon('orders', 18) ?> Pending orders</a>
+      <?php if ($isFull): ?><a href="vegetables.php"><?= adminIcon('vegetables', 18) ?> Update prices</a><?php endif; ?>
+    </div>
+  </section>
 
   <?php if (isset($_GET['msg'])): ?>
     <div class="app-alert app-alert-success" role="status"><?= htmlspecialchars($_GET['msg']) ?></div>
@@ -102,22 +118,27 @@ catch (Exception $e) {}
   <!-- Stat Cards -->
   <div class="stat-grid" id="statGrid">
     <div class="stat-card">
+      <span class="stat-icon" aria-hidden="true"><?= adminIcon('orders', 20) ?></span>
       <div class="stat-value" id="statTotalOrders"><?= (int)$stats['total_orders'] ?></div>
       <div class="stat-label">Total Orders</div>
     </div>
     <div class="stat-card">
+      <span class="stat-icon is-info" aria-hidden="true"><?= adminIcon('store', 20) ?></span>
       <div class="stat-value" id="statDelivered"><?= (int)$stats['delivered'] ?></div>
       <div class="stat-label">Delivered</div>
     </div>
     <div class="stat-card">
+      <span class="stat-icon is-warn" aria-hidden="true"><?= adminIcon('alert', 20) ?></span>
       <div class="stat-value" id="statPending"><?= (int)$stats['pending'] ?></div>
       <div class="stat-label">Pending</div>
     </div>
     <div class="stat-card">
+      <span class="stat-icon" aria-hidden="true"><?= adminIcon('dashboard', 20) ?></span>
       <div class="stat-value" id="statRevenue">₹<?= number_format((float)$stats['total_revenue'], 0) ?></div>
       <div class="stat-label">Total Revenue</div>
     </div>
     <div class="stat-card">
+      <span class="stat-icon is-info" aria-hidden="true"><?= adminIcon('vegetables', 20) ?></span>
       <div class="stat-value" id="statVegCount"><?= (int)$vegCount ?></div>
       <div class="stat-label">Active Vegetables</div>
     </div>
@@ -208,7 +229,7 @@ async function loadCharts(isRefresh) {
             borderColor: cv('--fs-surface'), borderWidth: 2
           }]
         },
-        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: cv('--fs-ink-2'), font: { family: 'Source Sans 3', size: 13 }, padding: 12 } } } }
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: cv('--fs-ink-2'), font: { family: 'Plus Jakarta Sans', size: 12 }, padding: 12 } } } }
       });
     } else {
       chartInstances.statusChart.data.datasets[0].data = [data.delivered||0, data.pending||0, data.confirmed||0, data.cancelled||0];
@@ -221,7 +242,7 @@ async function loadCharts(isRefresh) {
         chartInstances.weeklyChart = new Chart(document.getElementById('weeklyChart'), {
           type: 'bar',
           data: { labels: data.weekly.map(w => w.day || ''), datasets: [{ label: 'Orders', data: data.weekly.map(w => w.count || 0), backgroundColor: cv('--fs-leaf'), borderRadius: 4 }] },
-          options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, color: cv('--fs-ink-2'), font: { size: 12 } }, grid: { color: cv('--fs-line') } }, x: { ticks: { color: cv('--fs-ink-2'), font: { size: 12 } }, grid: { display: false } } } }
+          options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 6, color: cv('--fs-ink-2'), font: { size: 12 } }, grid: { color: cv('--fs-line') } }, x: { ticks: { color: cv('--fs-ink-2'), font: { size: 12 } }, grid: { display: false } } } }
         });
       } else {
         chartInstances.weeklyChart.data.labels = data.weekly.map(w => w.day || '');

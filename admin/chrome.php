@@ -138,7 +138,7 @@ function syncAdminThemeButton(){
   var dark=document.body.classList.contains('dark-mode');
   var b=document.getElementById('adminThemeToggle');
   if(b){b.setAttribute('aria-pressed',dark?'true':'false');b.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');}
-  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#1F3A27':'#2F5D3A');
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#0B2E22':'#065F46');
 }
 function toggleAdminTheme(){
   document.body.classList.toggle('dark-mode');
