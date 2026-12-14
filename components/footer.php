@@ -44,12 +44,12 @@ $anyUser     = $publicUser;
     <span class="bottom-nav-badge hidden" id="navCartBadge" aria-hidden="true">0</span>
   </a>
 
-  <?php if ($publicUser): ?>
-  <!-- Account (logged-in users): Orders + Profile + Addresses -->
+  <!-- Account: guests and members; the help and policy pages live inside it -->
+  <?php $inAccount = in_array($currentPage, ['my-account', 'track-order', 'customer-support', 'about', 'faq', 'privacy-policy', 'terms', 'refund-policy'], true); ?>
   <a href="my-account.php"
-     class="bottom-nav-item <?= $currentPage === 'my-account' ? 'active' : '' ?>"
+     class="bottom-nav-item <?= $inAccount ? 'active' : '' ?>"
      <?= $currentPage === 'my-account' ? 'aria-current="page"' : '' ?>
-     aria-label="My Account - orders, profile, and saved addresses">
+     aria-label="Account, help and policies">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
          stroke="currentColor" stroke-width="1.8"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -58,36 +58,6 @@ $anyUser     = $publicUser;
     </svg>
     <span>Account</span>
   </a>
-  <?php else: ?>
-  <!-- Call supplier (shown for guests) -->
-  <a href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>"
-     class="bottom-nav-item"
-     aria-label="Call supplier at <?= htmlspecialchars(SUPPLIER_PHONE) ?>">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-         stroke="currentColor" stroke-width="1.8"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4A2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.8a16 16 0 0 0 6.29 6.29l.95-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7a2 2 0 0 1 1.72 2.03z"/>
-    </svg>
-    <span>Call</span>
-  </a>
-  <?php endif; ?>
-
-  <?php if (!$publicUser): ?>
-  <!-- Guest: Login -->
-  <a href="login.php"
-     class="bottom-nav-item <?= $currentPage === 'login' ? 'active' : '' ?>"
-     <?= $currentPage === 'login' ? 'aria-current="page"' : '' ?>
-     aria-label="Login or sign up">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-         stroke="currentColor" stroke-width="1.8"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
-      <polyline points="10 17 15 12 10 7"/>
-      <line x1="15" y1="12" x2="3" y2="12"/>
-    </svg>
-    <span>Login</span>
-  </a>
-  <?php endif; ?>
 
 </nav>
 

@@ -2,19 +2,17 @@
 /**
  * FreshSupply, my-account.php
  * Mobile-first Account hub with separate page navigation.
- * Pages: Hub (default), My Orders, Profile, Saved Addresses,
- *        Track Order, Customer Support, About, FAQ, Privacy Policy
+ * Members: Hub (default), My Orders, Profile, Saved Addresses, help links.
+ * Guests: log in, track an order, help links.
  */
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/auth.php';
 
-requirePublicLogin();
+$user        = currentPublicUser();   // null for a guest
+$pageTitle   = $user ? 'My Account' : 'Account';
+$pageScripts = $user ? ['assets/js/dashboard.js'] : [];
 
-$user        = currentPublicUser();
-$pageTitle   = 'My Account';
-$pageScripts = ['assets/js/dashboard.js'];
-
-$freshConfig = json_encode([
+$freshConfig = !$user ? '{}' : json_encode([
     'transport'         => TRANSPORT_FEE,
     'supplier_phone'    => SUPPLIER_PHONE,
     'supplier_whatsapp' => SUPPLIER_WHATSAPP,
@@ -202,7 +200,26 @@ ob_start();
 .dash-panel.active { display: block; }
 </style>
 
+<?php if (!$user): /* ── guest: log in, track an order, help ── */ ?>
+<main class="page-wrapper acc-narrow" id="main-content">
+  <div class="acc-welcome">
+    <div class="acc-avatar" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </div>
+    <div class="acc-user-info">
+      <h1 class="acc-user-name">Guest</h1>
+      <div class="acc-guest-note">Log in to see your orders and save addresses.</div>
+    </div>
+  </div>
+  <a href="login.php" class="acc-login-btn">Log in or sign up</a>
+  <?php $guest = true; include __DIR__ . '/components/account-links.php'; ?>
+</main>
 <?php
+$pageBody = ob_get_clean();
+include 'components/layout.php';
+exit;
+endif;
+
 // Fetch stats for hub display
 try {
     require_once BASEPATH . '/includes/db.php';
@@ -229,7 +246,7 @@ try {
       <div class="acc-user-name"><?= htmlspecialchars($user['name']) ?></div>
       <div class="acc-user-detail"><?= htmlspecialchars($user['phone']) ?> · <?= htmlspecialchars($user['email']) ?></div>
     </div>
-    <a href="index.php" style="color:#fff;opacity:0.85;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;display:flex;align-items:center;gap:4px;">
+    <a href="index.php" class="acc-order-link d-none d-md-flex">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 5v14M5 12h14"/>
       </svg>
@@ -272,16 +289,6 @@ try {
           </svg>
         </div>
 
-        <div class="acc-hub-card" onclick="accNav('track')">
-          <div class="acc-hub-info">
-            <div class="acc-hub-title">Track Order</div>
-            <div class="acc-hub-desc">Track any order by ID and phone</div>
-          </div>
-          <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6"/>
-          </svg>
-        </div>
-
         <div class="acc-hub-card" onclick="accNav('profile')">
           <div class="acc-hub-info">
             <div class="acc-hub-title">My Profile</div>
@@ -302,27 +309,11 @@ try {
           </svg>
         </div>
 
-        <div class="acc-hub-card" onclick="accNav('support')">
-          <div class="acc-hub-info">
-            <div class="acc-hub-title">Customer Support</div>
-            <div class="acc-hub-desc">Call, WhatsApp, or send feedback</div>
-          </div>
-          <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6"/>
-          </svg>
-        </div>
-
-        <div class="acc-hub-card" onclick="accNav('about')">
-          <div class="acc-hub-info">
-            <div class="acc-hub-title">About &amp; Help</div>
-            <div class="acc-hub-desc">About us, FAQ, privacy policy</div>
-          </div>
-          <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6"/>
-          </svg>
-        </div>
-
       </div>
+
+      <?php $guest = false; include __DIR__ . '/components/account-links.php'; ?>
+
+      <button type="button" class="acc-logout d-md-none" onclick="openLogoutModal()">Log out</button>
     </div>
 
     <!-- ══ MY ORDERS PAGE ════════════════════════ -->
@@ -343,33 +334,6 @@ try {
       </div>
       <div id="ordersContainer">
         <div class="dash-loading"><div class="dash-loading-spinner"></div><span>Loading your orders…</span></div>
-      </div>
-    </div>
-
-    <!-- ══ TRACK ORDER PAGE ═══════════════════════ -->
-    <div class="acc-page" id="accTrack">
-      <div class="acc-page-header">
-        <button class="acc-back-btn" onclick="accNav('hub')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
-        </button>
-        <div class="acc-page-title">Track Order</div>
-      </div>
-      <div id="accTrackContent">
-        <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:20px;">
-          <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">Enter your Order ID and Phone number to track any order.</p>
-          <div class="form-group">
-            <label class="form-label" for="accTrackId">Order ID</label>
-            <input type="text" class="form-control" id="accTrackId" placeholder="e.g. ORD-XXXXXX">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="accTrackPhone">Phone Number</label>
-            <input type="tel" class="form-control" id="accTrackPhone" placeholder="10-digit mobile number">
-          </div>
-          <button class="submit-btn" onclick="doAccTrack()" style="height:46px;font-size:14px;">Track Order</button>
-          <div id="accTrackResult" style="margin-top:14px;"></div>
-        </div>
       </div>
     </div>
 
@@ -518,89 +482,6 @@ try {
       </div>
     </div>
 
-    <!-- ══ CUSTOMER SUPPORT PAGE ══════════════════ -->
-    <div class="acc-page" id="accSupport">
-      <div class="acc-page-header">
-        <button class="acc-back-btn" onclick="accNav('hub')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
-        </button>
-        <div class="acc-page-title">Customer Support</div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
-        <a href="tel:+<?= fs_phone_e164(SUPPLIER_PHONE) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;text-align:center;text-decoration:none;">
-          <div style="font-size:13px;font-weight:600;color:var(--text-primary);">Call Us</div>
-          <div style="font-size:12px;color:var(--text-muted);"><?= SUPPLIER_PHONE ?></div>
-        </a>
-        <a href="https://wa.me/<?= fs_phone_e164(SUPPLIER_WHATSAPP) ?>" style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;text-align:center;text-decoration:none;">
-          <div style="font-size:13px;font-weight:600;color:var(--text-primary);">WhatsApp</div>
-          <div style="font-size:12px;color:var(--text-muted);">Chat with us</div>
-        </a>
-      </div>
-      <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:18px;">
-        <h3 style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:12px;">Send Feedback</h3>
-        <form action="customer-support.php" method="POST" target="_blank">
-          <input type="hidden" name="submit_feedback" value="1">
-          <div class="form-group">
-            <label class="form-label" for="accFbName">Name</label>
-            <input type="text" class="form-control" name="fb_name" id="accFbName" required placeholder="Your name">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="accFbEmail">Email</label>
-            <input type="email" class="form-control" name="fb_email" id="accFbEmail" required placeholder="your@email.com">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="accFbMsg">Message</label>
-            <textarea class="form-control" name="fb_message" id="accFbMsg" required style="height:80px;" placeholder="How can we help?"></textarea>
-          </div>
-          <button type="submit" class="submit-btn" style="height:44px;font-size:13px;">Send Feedback</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- ══ ABOUT & HELP PAGE ══════════════════════ -->
-    <div class="acc-page" id="accAbout">
-      <div class="acc-page-header">
-        <button class="acc-back-btn" onclick="accNav('hub')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
-        </button>
-        <div class="acc-page-title">About &amp; Help</div>
-      </div>
-      <div class="acc-hub-grid">
-        <a href="about.php" class="acc-hub-card">
-          <div class="acc-hub-info">
-            <div class="acc-hub-title">About FreshSupply</div>
-            <div class="acc-hub-desc">Our story, mission, and values</div>
-          </div>
-          <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-        <a href="faq.php" class="acc-hub-card">
-          <div class="acc-hub-info">
-            <div class="acc-hub-title">FAQ</div>
-            <div class="acc-hub-desc">Frequently asked questions</div>
-          </div>
-          <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-        <a href="privacy-policy.php" class="acc-hub-card">
-          <div class="acc-hub-info">
-            <div class="acc-hub-title">Privacy Policy</div>
-            <div class="acc-hub-desc">How we protect your data</div>
-          </div>
-          <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-        <a href="customer-support.php" class="acc-hub-card">
-          <div class="acc-hub-info">
-            <div class="acc-hub-title">Contact Us</div>
-            <div class="acc-hub-desc">Full feedback form &amp; support</div>
-          </div>
-          <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-        </a>
-      </div>
-    </div>
-
   </div>
 </main>
 
@@ -683,9 +564,10 @@ window.FRESH_CONFIG = <?= $freshConfig ?>;
 function accNav(page) {
   // Hide all pages
   document.querySelectorAll('.acc-page').forEach(p => p.classList.remove('active'));
-  // Show target page
-  const target = document.getElementById('acc' + page.charAt(0).toUpperCase() + page.slice(1));
-  if (target) target.classList.add('active');
+  // Show target page (an old or unknown link lands on the hub)
+  let target = document.getElementById('acc' + page.charAt(0).toUpperCase() + page.slice(1));
+  if (!target) { page = 'hub'; target = document.getElementById('accHub'); }
+  target.classList.add('active');
   // Update URL hash
   if (page === 'hub') {
     history.replaceState(null, '', window.location.pathname);
@@ -705,133 +587,6 @@ function accNav(page) {
   }
 })();
 
-// ── Track Order within Account (inline results) ─────────────
-async function doAccTrack() {
-  const orderId = document.getElementById('accTrackId').value.trim();
-  const phone = document.getElementById('accTrackPhone').value.trim();
-  const result = document.getElementById('accTrackResult');
-
-  if (!orderId || !phone) {
-    result.innerHTML = '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:10px 14px;border-radius:10px;font-size:13px;">Please enter both Order ID and Phone number.</div>';
-    return;
-  }
-
-  result.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;"><div class="dash-loading-spinner"></div><br>Looking up order…</div>';
-
-  try {
-    const res = await fetch(fsUrl('api/orders.php?action=history'));
-    const data = await res.json();
-    if (!data.success || !data.orders) {
-      result.innerHTML = '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:10px 14px;border-radius:10px;font-size:13px;">Could not retrieve order data. Please try again.</div>';
-      return;
-    }
-    const order = data.orders.find(o => o.order_id === orderId);
-    if (!order) {
-      result.innerHTML = '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:10px 14px;border-radius:10px;font-size:13px;">Order not found with this Order ID and Phone number.</div>';
-      return;
-    }
-
-    // ── Build inline order tracking card ──
-    const STATUS_ORDER = ['pending', 'confirmed', 'processing', 'out_for_delivery', 'delivered'];
-    const STATUS_META = {
-      pending:          { label: 'Pending',          color: 'var(--st-pending-fg)', bg: 'var(--st-pending-bg)', icon: '' },
-      confirmed:        { label: 'Confirmed',        color: 'var(--st-confirmed-fg)', bg: 'var(--st-confirmed-bg)', icon: '' },
-      processing:       { label: 'Processing',       color: 'var(--st-processing-fg)', bg: 'var(--st-processing-bg)', icon: '' },
-      out_for_delivery: { label: 'Out for Delivery', color: 'var(--st-out-fg)', bg: 'var(--st-out-bg)', icon: '' },
-      delivered:        { label: 'Delivered',        color: 'var(--st-delivered-fg)', bg: 'var(--st-delivered-bg)', icon: '' },
-      failed:           { label: 'Failed',           color: 'var(--st-failed-fg)', bg: 'var(--st-failed-bg)', icon: '' },
-      cancelled:        { label: 'Cancelled',        color: 'var(--st-failed-fg)', bg: 'var(--st-failed-bg)', icon: '' },
-    };
-
-    const s = order.status || 'pending';
-    const sc = STATUS_META[s] || STATUS_META.pending;
-    const items = Array.isArray(order.items) ? order.items : [];
-    const currentIdx = STATUS_ORDER.indexOf(s);
-    const isFailed = s === 'failed' || s === 'cancelled';
-    const isCancelled = s === 'cancelled';
-
-    // Status pipeline steps
-    const steps = [
-      ['confirmed', 'Confirmed'],
-      ['processing', 'Processing'],
-      ['out_for_delivery', 'Out for Delivery'],
-      ['delivered', 'Delivered'],
-    ];
-
-    let pipelineHtml = !isFailed && currentIdx >= 0
-      ? `<div style="display:flex;align-items:center;gap:0;margin-bottom:16px;padding:8px 0;">
-          ${steps.map((step, i) => {
-            const stepIdx = STATUS_ORDER.indexOf(step[0]);
-            const done = stepIdx <= currentIdx;
-            return `<div style="flex:1;text-align:center;">
-              <div style="width:30px;height:30px;border-radius:50%;margin:0 auto 3px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;${done ? 'background:var(--fs-leaf);color:#fff;' : 'background:var(--fs-surface-2);color:var(--fs-ink-3);'}">${i+1}</div>
-              <div style="font-size:9px;color:${done ? 'var(--fs-leaf)' : 'var(--fs-ink-3)'};font-weight:500;">${step[1]}</div>
-            </div>${i < steps.length - 1 ? `<div style="flex:0.4;height:2px;background:${done ? 'var(--fs-leaf)' : 'var(--fs-line)'};margin-bottom:17px;"></div>` : ''}`;
-          }).join('')}</div>`
-      : (isCancelled
-        ? '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:14px;text-align:center;">Order Cancelled</div>'
-        : '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:14px;text-align:center;">Order Failed</div>');
-
-    // Items table
-    let itemsHtml = '';
-    if (items.length > 0) {
-      itemsHtml = `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:12px;">
-        <thead><tr style="border-bottom:1px solid var(--border);">
-          <th style="text-align:left;padding:6px 4px;color:var(--text-muted);font-weight:500;">Item</th>
-          <th style="text-align:center;padding:6px 4px;color:var(--text-muted);font-weight:500;">Qty</th>
-          <th style="text-align:right;padding:6px 4px;color:var(--text-muted);font-weight:500;">Price</th>
-          <th style="text-align:right;padding:6px 4px;color:var(--text-muted);font-weight:500;">Total</th>
-        </tr></thead>
-        <tbody>${items.map(itm => {
-          const name = esc(itm.name || 'Unknown');
-          const qty = parseFloat(itm.qty || 0);
-          const unit = esc(itm.unit || 'Kg');
-          const price = parseFloat(itm.price || 0);
-          const lineTotal = qty * price;
-          return `<tr style="border-bottom:1px solid var(--bg);">
-            <td style="padding:8px 4px;font-weight:600;">${name}</td>
-            <td style="text-align:center;padding:8px 4px;color:var(--text-secondary);">${qty} ${unit}</td>
-            <td style="text-align:right;padding:8px 4px;color:var(--text-secondary);">\u20B9${Number(price).toLocaleString('en-IN')}</td>
-            <td style="text-align:right;padding:8px 4px;font-weight:700;">\u20B9${Number(lineTotal).toLocaleString('en-IN')}</td>
-          </tr>`;
-        }).join('')}</tbody></table>`;
-    }
-
-    const orderDate = order.delivery_date
-      ? new Date(order.delivery_date + 'T00:00:00').toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric' })
-      : '\u2014';
-
-    result.innerHTML = `
-      <div style="margin-top:16px;background:var(--card-bg);border-radius:14px;padding:20px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
-          <div>
-            <div style="font-size:11px;color:var(--text-muted);">Order ID</div>
-            <div style="font-size:15px;font-weight:700;">${esc(order.order_id)}</div>
-          </div>
-          <span style="background:${sc.bg};color:${sc.color};padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;">${sc.icon} ${sc.label}</span>
-        </div>
-        ${pipelineHtml}
-        <div style="border-top:1px solid var(--border);padding-top:12px;">
-          <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px;">
-            <span style="color:var(--text-secondary);">Delivery Date</span>
-            <span style="font-weight:600;">${orderDate}</span>
-          </div>
-          ${order.delivery_address ? `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px;">
-            <span style="color:var(--text-secondary);">Address</span>
-            <span style="font-weight:600;text-align:right;max-width:220px;">${esc(order.delivery_address)}</span>
-          </div>` : ''}
-          <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px;border-top:1px solid var(--border);margin-top:4px;padding-top:8px;">
-            <span style="color:var(--text-secondary);">Total</span>
-            <span style="font-weight:700;color:var(--fs-leaf);font-size:16px;">\u20B9${Number(order.total).toLocaleString('en-IN')}</span>
-          </div>
-        </div>
-        ${itemsHtml}
-        ${order.failure_reason ? `<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:8px 12px;border-radius:8px;font-size:12px;margin-top:12px;"><strong>Reason:</strong> ${esc(order.failure_reason)}</div>` : ''}
-      </div>`;
-  } catch (e) {
-    result.innerHTML = '<div style="background:var(--fs-danger-bg);color:var(--fs-danger);padding:10px 14px;border-radius:10px;font-size:13px;">Network error. Please try again.</div>';
-  }
-}
 </script>
 
 <?php
