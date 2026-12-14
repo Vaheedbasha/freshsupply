@@ -421,3 +421,13 @@ body.admin-login::before { content: ""; position: absolute; top: 0; left: 0; rig
 
 body.admin-login, body.admin-login *, body.admin-login *::before { box-sizing: border-box; }
 body.admin-login .login-btn { border-radius: var(--fs-r-pill) !important; }
+
+/* sign in: remember me, forgot password, messages */
+body.admin-login .login-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: -2px 0 14px; font-size: 14px; }
+body.admin-login .login-remember { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; font-weight: 600; color: var(--fs-ink-2); cursor: pointer; }
+body.admin-login .login-remember input { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--fs-leaf); }
+body.admin-login .login-row a, body.admin-login .login-back a { color: var(--fs-leaf); font-weight: 700; }
+body.admin-login .login-back { margin: 14px 0 0; text-align: center; font-size: 14px; }
+body.admin-login .login-help { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--fs-ink-2); }
+body.admin-login .ok-msg { margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: var(--fs-leaf-tint); color: var(--fs-ink); font-size: 14px; line-height: 1.5; }
+

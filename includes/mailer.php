@@ -48,6 +48,15 @@ function buildEmailHtml(string $type, string $name, string $actionUrl): string
             $altLine  = 'If the button does not work, copy and paste this link into your browser:';
             break;
 
+        case 'admin_reset':
+            $heading  = 'Reset Your Admin Password';
+            $intro    = 'We received a request to reset the password of your admin sign-in.';
+            $detail   = 'Click the button below to set a new password.';
+            $expiry   = 'This link works once and expires in 30 minutes.';
+            $btnText  = 'Reset Password';
+            $altLine  = 'If the button does not work, copy and paste this link into your browser:';
+            break;
+
         default:
             $heading  = '';
             $intro    = '';
@@ -57,7 +66,7 @@ function buildEmailHtml(string $type, string $name, string $actionUrl): string
             $altLine  = '';
     }
 
-    $ignoreLine = $type === 'reset'
+    $ignoreLine = ($type === 'reset' || $type === 'admin_reset')
         ? 'If you did not request a password reset, please ignore this email.'
         : 'If you did not sign up, please ignore this email.';
     $hostDomain = $_SERVER['HTTP_HOST'] ?? '';

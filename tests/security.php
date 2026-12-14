@@ -372,6 +372,109 @@ t('admin 2FA codes are rate limited', function () use ($BASE, $pdo) {
     ok($s === 429, "expected 429, got $s");
 });
 
+echo "\nAdmin keep me signed in and forgotten password\n";
+require_once BASEPATH_T . '/includes/admin_recovery.php';
+$FORM = ['Content-Type: application/x-www-form-urlencoded'];
+function adminForm(Client $c, string $path, array $data): array {
+    return $c->req('POST', $path, http_build_query($data), ['Content-Type: application/x-www-form-urlencoded'], false);
+}
+function rememberCookie(string $headers): string {
+    return preg_match('/^Set-Cookie:\s*fs_admin_remember=([a-f0-9]{24}%3A[a-f0-9]{64})/mi', $headers, $m) ? $m[1] : '';
+}
+/** A browser that holds nothing but the remember cookie. */
+function dashboardWith(string $BASE, string $cookie): int {
+    [$s] = (new Client($BASE))->req('GET', '/admin/index.php', null, ['Cookie: fs_admin_remember=' . $cookie], false);
+    return $s;
+}
+function signInRemembered(string $BASE, string $pass = 'Sec#Test-12345'): array {
+    $c = (new Client($BASE))->withCsrf();
+    [, $h] = adminForm($c, '/admin/login.php', ['username' => 'sectest_admin', 'password' => $pass, 'remember' => '1']);
+    return [$c, rememberCookie($h), $h];
+}
+t('keep me signed in: only when ticked, HttpOnly, and it signs the device back in', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $c = (new Client($BASE))->withCsrf();
+    [, $h] = adminForm($c, '/admin/login.php', ['username' => 'sectest_admin', 'password' => 'Sec#Test-12345']);
+    ok(rememberCookie($h) === '', 'a remember cookie was set without ticking the box');
+    [, $cookie, $h] = signInRemembered($BASE);
+    ok($cookie !== '', 'no remember cookie after ticking the box');
+    ok(preg_match('/fs_admin_remember=[^\r\n]*HttpOnly[^\r\n]*SameSite=Lax/i', $h) === 1, 'cookie is missing HttpOnly or SameSite');
+    ok(dashboardWith($BASE, $cookie) === 200, 'the cookie alone did not sign the admin in');
+    ok(dashboardWith($BASE, substr($cookie, 0, -1) . (substr($cookie, -1) === 'a' ? 'b' : 'a')) === 302, 'a tampered cookie was accepted');
+});
+t('keep me signed in: logging out or disabling the admin ends it', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    [$c, $cookie] = signInRemembered($BASE);
+    $c->req('GET', '/admin/index.php?logout=1');
+    ok(dashboardWith($BASE, $cookie) === 302, 'the cookie still works after logging out');
+    [, $cookie] = signInRemembered($BASE);
+    $pdo->exec("UPDATE admins SET is_active=0 WHERE username='sectest_admin'");
+    ok(dashboardWith($BASE, $cookie) === 302, 'a disabled admin was signed back in');
+});
+t('keep me signed in: with two-factor the device is remembered only after the code', function () use ($BASE, $pdo) {
+    require_once BASEPATH_T . '/includes/totp.php';
+    $secret = fs_totp_new_secret(); ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345', $secret);
+    [$c, $cookie] = signInRemembered($BASE);
+    ok($cookie === '', 'remembered before the two-factor code');
+    [, $h] = adminForm($c, '/admin/login.php', ['totp_code' => fs_totp_code($secret)]);
+    ok(rememberCookie($h) !== '', 'not remembered after the right code');
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+});
+t('forgot password gives the same answer for real and unknown usernames', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    // only ask for the real account when no mail can actually be sent
+    $names = fs_admin_reset_recipient([]) === '' ? ['nobody_here', 'sectest_admin'] : ['nobody_here', 'nobody_else'];
+    $seen = [];
+    foreach ($names as $name) {
+        [$s, , , $html] = adminForm((new Client($BASE))->withCsrf(), '/admin/forgot.php', ['username' => $name]);
+        ok($s === 200, "forgot HTTP $s");
+        preg_match('/class="ok-msg"[^>]*>(.*?)<\/div>/s', $html, $m);
+        $seen[] = $m[1] ?? '';
+    }
+    ok($seen[0] !== '' && $seen[0] === $seen[1], 'the answers differ, so usernames can be discovered');
+});
+t('forgot password is rate limited', function () use ($BASE) {
+    $c = (new Client($BASE))->withCsrf(); $s = 0;
+    for ($i = 0; $i < 7; $i++) { [$s] = adminForm($c, '/admin/forgot.php', ['username' => 'nobody_' . $i]); }
+    ok($s === 429, "expected 429, got $s");
+});
+t('reset link: works once, ends remembered devices, and expired or wrong links fail', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $id = (int)$pdo->query("SELECT id FROM admins WHERE username='sectest_admin'")->fetchColumn();
+    [, $cookie] = signInRemembered($BASE);
+    $token = fs_admin_new_reset_token($id);
+    $stored = (string)$pdo->query("SELECT reset_hash FROM admins WHERE id=$id")->fetchColumn();
+    ok($stored !== $token && $stored === hash('sha256', $token), 'the token must be stored hashed');
+    $c = (new Client($BASE))->withCsrf();
+    $post = fn(string $tok, string $p, string $q) => adminForm($c, '/admin/reset.php', ['id' => $id, 'token' => $tok, 'password' => $p, 'confirm' => $q]);
+    [, , , $html] = $c->req('GET', "/admin/reset.php?id=$id&token=$token");
+    ok(strpos($html, 'name="password"') !== false, 'a good link does not show the form');
+    [, , , $html] = $c->req('GET', "/admin/reset.php?id=$id&token=" . str_repeat('0', 64));
+    ok(strpos($html, 'expired or has already been used') !== false, 'a wrong token was accepted');
+    [$s] = $post($token, 'short', 'short');                        ok($s === 200, 'a short password was accepted');
+    [$s] = $post($token, 'New#Pass-123456', 'Other#Pass-123456');  ok($s === 200, 'mismatched passwords were accepted');
+    [$s, $h] = $post($token, 'New#Pass-123456', 'New#Pass-123456');
+    ok($s === 302 && stripos($h, 'login.php?reset=1') !== false, "reset did not finish (HTTP $s)");
+    [$s] = $post($token, 'Third#Pass-123456', 'Third#Pass-123456'); ok($s === 200, 'the link worked twice');
+    ok(dashboardWith($BASE, $cookie) === 302, 'a remembered device survived the password change');
+    ok(adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345')->req('GET', '/admin/index.php')[0] === 302, 'the old password still works');
+    ok(adminLogin($BASE, 'sectest_admin', 'New#Pass-123456')->req('GET', '/admin/index.php')[0] === 200, 'the new password does not work');
+    $token = fs_admin_new_reset_token($id);
+    $pdo->exec("UPDATE admins SET reset_expires=" . (time() - 1) . " WHERE id=$id");
+    ok(fs_admin_reset_lookup($id, $token) === null, 'an expired link was accepted');
+});
+t('changing the recovery email needs the current password', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    $email = fn() => (string)$pdo->query("SELECT email FROM admins WHERE username='sectest_admin'")->fetchColumn();
+    $a->req('GET', '/admin/security.php');
+    $a->withCsrf();
+    adminForm($a, '/admin/security.php', ['act' => 'email', 'email' => 'thief@example.test', 'password' => 'wrong']);
+    ok($email() === '', 'the recovery email changed without the password');
+    adminForm($a, '/admin/security.php', ['act' => 'email', 'email' => 'owner@example.test', 'password' => 'Sec#Test-12345']);
+    ok($email() === 'owner@example.test', 'the recovery email was not saved');
+});
+
 echo "\nSource hygiene\n";
 t('no request data or passwords written to logs', function () {
     foreach (['api', 'includes', 'admin'] as $d) foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(BASEPATH_T . "/$d")) as $f) {

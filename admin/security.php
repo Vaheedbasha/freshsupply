@@ -20,17 +20,31 @@ try { db()->exec('ALTER TABLE admins ADD COLUMN totp_secret VARCHAR(64) NULL'); 
 $row = db()->prepare('SELECT totp_secret FROM admins WHERE id = ?');
 $row->execute([$admin['id']]);
 $enabled = (string)$row->fetchColumn() !== '';
+fs_admin_auth_schema();
 $msg = ''; $err = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['act'] ?? '';
     if (!fs_rate_limit('admin_mfa_setup', fs_client_ip(), 10, 900)) { fs_too_many(900); }
-    if ($act === 'start' && !$enabled) {
+    if ($act === 'email') {
+        // The current password is needed, so an unlocked screen cannot redirect recovery.
+        $new = trim((string)($_POST['email'] ?? ''));
+        $q = db()->prepare('SELECT password_hash FROM admins WHERE id = ?'); $q->execute([$admin['id']]);
+        if (!password_verify((string)($_POST['password'] ?? ''), (string)$q->fetchColumn())) {
+            $err = 'That password is not right, so the recovery email was not changed.';
+        } elseif ($new !== '' && !filter_var($new, FILTER_VALIDATE_EMAIL)) {
+            $err = 'That does not look like an email address.';
+        } else {
+            db()->prepare('UPDATE admins SET email = ?, reset_hash = NULL, reset_expires = NULL WHERE id = ?')->execute([$new === '' ? null : $new, $admin['id']]);
+            $msg = $new === '' ? 'Recovery email removed.' : 'Recovery email saved.';
+        }
+    } elseif ($act === 'start' && !$enabled) {
         $_SESSION['mfa_setup_secret'] = fs_totp_new_secret();
     } elseif ($act === 'confirm' && !$enabled && !empty($_SESSION['mfa_setup_secret'])) {
         if (fs_totp_verify($_SESSION['mfa_setup_secret'], (string)($_POST['code'] ?? ''))) {
             db()->prepare('UPDATE admins SET totp_secret = ? WHERE id = ?')->execute([$_SESSION['mfa_setup_secret'], $admin['id']]);
             unset($_SESSION['mfa_setup_secret']);
+            fs_admin_forget_all((int)$admin['id']); // remembered devices must pass the new code
             $enabled = true; $msg = 'Two-factor sign-in is now on.';
         } else { $err = 'That code did not match. Check the time on your phone and try again.'; }
     } elseif ($act === 'disable' && $enabled) {
@@ -42,11 +56,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $setup = $_SESSION['mfa_setup_secret'] ?? null;
+$q = db()->prepare('SELECT email FROM admins WHERE id = ?');
+$q->execute([$admin['id']]);
+$recovery = (string)$q->fetchColumn();
 $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 ?><!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Two-factor</title>
+<title>FreshSupply Admin: Security</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/admin-app.css">
@@ -59,9 +76,11 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 .sec-card form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sec-card button{min-height:44px;padding:0 18px}
 .sec-card .setup-key{font-size:18px;letter-spacing:1px}
+.sec-card input[type=email],.sec-card input[type=password]{min-height:44px;padding:0 12px;font-size:16px;width:100%}
+.sec-card + .sec-card{margin-top:14px}
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('security', 'Two-factor', $admin, isFullAdmin(), null); ?>
+<?php adminChrome('security', 'Security', $admin, isFullAdmin(), null); ?>
 <div class="app-content"><div class="card sec-card">
 <h2>Two-factor sign-in</h2>
 <?php if ($msg): ?><div class="app-alert app-alert-success" role="status"><?= $h($msg) ?></div><?php endif; ?>
@@ -79,6 +98,14 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
   <p>Keep a second way back in: ask whoever manages the database to clear <code>totp_secret</code> if you lose your phone.</p>
   <form method="post"><input type="hidden" name="act" value="start"><button class="btn-green">Set up two-factor</button></form>
 <?php endif; ?>
+</div>
+<div class="card sec-card">
+<h2>Password recovery email</h2>
+<p><?= $recovery !== '' ? 'Reset links for ' . $h($admin['username']) . ' go to <strong>' . $h($recovery) . '</strong>.' : 'No address is set, so reset links go to the shop\'s own email.' ?></p>
+<form method="post"><input type="hidden" name="act" value="email">
+  <input type="email" name="email" value="<?= $h($recovery) ?>" placeholder="your@email.com" aria-label="Recovery email" autocomplete="email" maxlength="190">
+  <input type="password" name="password" placeholder="Your current password" aria-label="Your current password" autocomplete="current-password" required>
+  <button class="btn-green">Save email</button></form>
 <p style="margin:16px 0 0;"><a href="settings.php">Back to settings</a></p>
 </div></div>
 <?php adminThemeScript(); ?>

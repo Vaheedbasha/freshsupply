@@ -3,6 +3,7 @@
  * FreshSupply — auth.php
  */
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/admin_recovery.php';
 
 // ── PUBLIC USER ───────────────────────────────────────────────
 function isPublicLoggedIn(): bool {
@@ -88,9 +89,10 @@ function isOrderCancellable(string $createdAt): bool {
 // ADMIN AUTH — Role-Based Access (admins table)
 // ══════════════════════════════════════════════════════════════
 
-/** Check if an admin is currently logged in. */
+/** Check if an admin is logged in, signing a remembered device back in if needed. */
 function isAdminLoggedIn(): bool {
-    return !empty($_SESSION['admin_auth']) && isset($_SESSION['admin_id']) && !empty($_SESSION['admin_role']);
+    if (!empty($_SESSION['admin_auth']) && isset($_SESSION['admin_id']) && !empty($_SESSION['admin_role'])) return true;
+    return !empty($_COOKIE[FS_ADMIN_REMEMBER_COOKIE]) && fs_admin_restore();
 }
 
 /** Get current admin user data, or null if not logged in. */
@@ -176,6 +178,7 @@ function completeAdminMfa(string $code): bool {
 
 /** Log out the current admin. */
 function logoutAdmin(): void {
+    fs_admin_forget();
     unset($_SESSION['admin_auth'], $_SESSION['admin_id'], $_SESSION['admin_username'], $_SESSION['admin_role'], $_SESSION['mfa_pending']);
 }
 
