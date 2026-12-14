@@ -17,6 +17,8 @@ $defaultTab = $_GET['tab']      ?? 'public';
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#065F46">
+  <link rel="manifest" href="<?= htmlspecialchars(assetUrl('manifest.json', true)) ?>">
+  <link rel="apple-touch-icon" href="<?= htmlspecialchars(assetUrl('assets/images/icons/apple-touch-icon.png', true)) ?>">
   <title>FreshSupply | Login</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
   <link rel="preconnect" href="https://fonts.googleapis.com">

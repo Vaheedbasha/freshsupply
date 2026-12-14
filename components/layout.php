@@ -18,7 +18,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="FreshSupply">
   <link rel="manifest" href="<?= htmlspecialchars(assetUrl('manifest.json', true)) ?>">
-  <link rel="apple-touch-icon" href="<?= htmlspecialchars(assetUrl('assets/images/vegetables/placeholder.svg', true)) ?>">
+  <link rel="apple-touch-icon" href="<?= htmlspecialchars(assetUrl('assets/images/icons/apple-touch-icon.png', true)) ?>">
   <title>FreshSupply | <?= htmlspecialchars($pageTitle ?? 'Order') ?></title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
   <link rel="stylesheet" href="<?= htmlspecialchars($styleCss) ?>">
@@ -92,23 +92,28 @@ $styleCss = assetUrl('assets/css/style.css', true);
     });
   }
   
-  // ── PWA Install Prompt ───────────────────────────────────────
-  let deferredPrompt = null;
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    // Show install button on supported browsers
-    const installBtn = document.getElementById('pwaInstallBtn');
-    if (installBtn) installBtn.style.display = 'flex';
-  });
-  
-  window.installPWA = function() {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+  // ── Install app (the row under Account) ─────────────────────
+  // Android and desktop Chrome hand us a prompt; iPhone only has Share > Add to Home Screen.
+  (function () {
     const btn = document.getElementById('pwaInstallBtn');
-    if (btn) btn.style.display = 'none';
-  };
+    if (!btn) return; // other pages: leave the browser's own install offer alone
+    const box = document.getElementById('pwaInstallBox');
+    const help = document.getElementById('pwaInstallHelp');
+    const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let prompt = null;
+    const show = on => { box.hidden = !on; if (!on) help.hidden = true; };
+    if (installed) return;
+    if (isIos) show(true);
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; show(true); });
+    window.addEventListener('appinstalled', () => show(false));
+    btn.addEventListener('click', () => {
+      if (!prompt) { help.hidden = !help.hidden; btn.setAttribute('aria-expanded', String(!help.hidden)); return; }
+      prompt.prompt();
+      prompt.userChoice.then(choice => { prompt = null; if (choice.outcome === 'accepted') show(false); });
+    });
+  })();
   
   // ── Theme toggle (icon button; the icon swap is CSS, this only keeps state) ──
   function syncThemeButton() {

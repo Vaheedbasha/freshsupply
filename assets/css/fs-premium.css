@@ -628,3 +628,7 @@ body:not(.dark-mode) .fs-dialog-confirm:not(.danger) { background: var(--fs-leaf
   body:has(.cart-right-col :is(input[type="text"], input[type="tel"], input[type="email"], textarea):focus) .cart-right-col .place-bar { position: static; border: 0; box-shadow: none; background: none; padding: 0; }
 }
 
+/* Install app (hidden until the phone can actually install) */
+.acc-install { margin-top: 12px; }
+button.acc-row { width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+.acc-install-help { margin: 0; padding: 0 16px 12px; font-size: 13px; line-height: 1.45; color: var(--fs-ink-2); }

@@ -13,6 +13,13 @@ $accLinks += [
     'refund-policy.php'    => 'Refund and Cancellation',
 ];
 ?>
+<div class="acc-list acc-install" id="pwaInstallBox" hidden>
+  <button type="button" class="acc-row" id="pwaInstallBtn" aria-expanded="false">
+    <span>Install app</span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 21h14"/></svg>
+  </button>
+  <p class="acc-install-help" id="pwaInstallHelp" hidden>Tap the <strong>Share</strong> button in your browser, then <strong>Add to Home Screen</strong>.</p>
+</div>
 <h2 class="acc-section-title">Help and information</h2>
 <nav class="acc-list" aria-label="Help and information">
   <?php foreach ($accLinks as $href => $label): ?>
