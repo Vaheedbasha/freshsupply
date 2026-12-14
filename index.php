@@ -62,6 +62,17 @@ ob_start();
 
 <div id="main-content" tabindex="-1">
 
+<!-- Install offer: shown on phones until installed or closed -->
+<div class="install-bar d-md-none" id="installBar" hidden>
+  <img src="<?= htmlspecialchars(assetUrl('assets/images/icons/icon-192.png', true)) ?>" alt="" width="32" height="32">
+  <div class="install-bar-text" aria-live="polite">
+    <strong>Get the FreshSupply app</strong>
+    <span id="installBarHint">Open it from your home screen</span>
+  </div>
+  <button type="button" class="install-bar-btn" id="installBarBtn">Install</button>
+  <button type="button" class="install-bar-close" id="installBarClose" aria-label="Close install offer">&times;</button>
+</div>
+
 <!-- ── MOBILE ─────────────────────────────────────────────── -->
 <main class="page-wrapper d-md-none">
   <div class="page-section-title">

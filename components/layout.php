@@ -92,27 +92,59 @@ $styleCss = assetUrl('assets/css/style.css', true);
     });
   }
   
-  // ── Install app (the row under Account) ─────────────────────
-  // Android and desktop Chrome hand us a prompt; iPhone only has Share > Add to Home Screen.
+  // ── Install app (bar on the shop page, row under Account) ───
+  // Chrome offers its install prompt only after a tap and about 30 seconds on the site, and
+  // iPhone never does. So phones see the option at once, with the menu steps until a prompt exists.
   (function () {
-    const btn = document.getElementById('pwaInstallBtn');
-    if (!btn) return; // other pages: leave the browser's own install offer alone
+    const bar = document.getElementById('installBar');
     const box = document.getElementById('pwaInstallBox');
-    const help = document.getElementById('pwaInstallHelp');
+    if (!bar && !box) return; // other pages: leave the browser's own install offer alone
     const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (installed) return;
     const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
       || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isPhone = isIos || /android/i.test(navigator.userAgent);
+    const steps = isIos ? 'Tap Share, then Add to Home Screen' : 'Tap the \u22ee menu, then Add to Home screen';
+    const KEY = 'fs_install_closed', TWO_WEEKS = 14 * 24 * 3600 * 1000;
+    let closed = false;
+    try { closed = Date.now() - Number(localStorage.getItem(KEY) || 0) < TWO_WEEKS; } catch (e) {}
     let prompt = null;
-    const show = on => { box.hidden = !on; if (!on) help.hidden = true; };
-    if (installed) return;
-    if (isIos) show(true);
-    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; show(true); });
-    window.addEventListener('appinstalled', () => show(false));
-    btn.addEventListener('click', () => {
-      if (!prompt) { help.hidden = !help.hidden; btn.setAttribute('aria-expanded', String(!help.hidden)); return; }
+    const help = document.getElementById('pwaInstallHelp');
+    const show = () => { if (box) box.hidden = false; if (bar && !closed) bar.hidden = false; };
+    const hideBar = () => {
+      closed = true;
+      if (bar) bar.hidden = true;
+      try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+    };
+    const ask = () => {
       prompt.prompt();
-      prompt.userChoice.then(choice => { prompt = null; if (choice.outcome === 'accepted') show(false); });
+      prompt.userChoice.then(choice => {
+        prompt = null;
+        if (choice.outcome === 'accepted') { hideBar(); if (box) box.hidden = true; }
+      });
+    };
+    if (isPhone) show();
+    window.addEventListener('beforeinstallprompt', e => {
+      if (!box && closed) return;
+      e.preventDefault(); prompt = e; show();
     });
+    window.addEventListener('appinstalled', () => { hideBar(); if (box) box.hidden = true; });
+    if (bar) {
+      document.getElementById('installBarBtn').addEventListener('click', () => {
+        if (prompt) return ask();
+        document.getElementById('installBarHint').textContent = steps;
+      });
+      document.getElementById('installBarClose').addEventListener('click', hideBar);
+    }
+    if (box) {
+      const btn = document.getElementById('pwaInstallBtn');
+      help.textContent = steps + '.';
+      btn.addEventListener('click', () => {
+        if (prompt) return ask();
+        help.hidden = !help.hidden;
+        btn.setAttribute('aria-expanded', String(!help.hidden));
+      });
+    }
   })();
   
   // ── Theme toggle (icon button; the icon swap is CSS, this only keeps state) ──
