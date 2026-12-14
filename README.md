@@ -19,3 +19,4 @@ an admin panel, and email notifications.
 
 - `.htaccess` blocks web access to logs, scripts and tooling files.
 - Demo data and phone numbers in this repo are placeholders.
+- Hosting: Hostinger's GIT page deploys the live site from the `main` branch.
