@@ -809,6 +809,70 @@ t('signed-in admin pages render the app bar and tab bar', function () use ($BASE
     }
 });
 
+echo "\nSessions follow the account (deleted or switched-off accounts are signed out)\n";
+function pubLoginClient(string $BASE, string $email, string $pass): Client {
+    $c = (new Client($BASE))->withCsrf();
+    $c->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => $email, 'password' => $pass]), ['Content-Type: application/x-www-form-urlencoded'], false);
+    return $c;
+}
+function orderOwner(PDO $pdo, string $orderId): string {
+    $q = $pdo->prepare('SELECT hotel_id FROM orders WHERE order_id=?'); $q->execute([$orderId]);
+    return (string)$q->fetchColumn();
+}
+foreach ([
+    'deleted'     => 'DELETE FROM public_users WHERE id=?',
+    'switched off' => 'UPDATE public_users SET is_active=0 WHERE id=?',
+    'unverified'  => 'UPDATE public_users SET email_verified=0 WHERE id=?',
+] as $label => $sql) {
+    t("customer whose account is $label is treated as a guest on the next request", function () use ($BASE, $pdo, $sql) {
+        $id = publicUser($pdo, 'sess_check@example.test', 'Sess#Check-1');
+        $c = pubLoginClient($BASE, 'sess_check@example.test', 'Sess#Check-1');
+        [, , $j] = $c->req('POST', '/api/place-order.php', order());
+        ok(!empty($j['success']) && orderOwner($pdo, $j['order_id']) === 'PUB' . $id, 'signed-in order was not owned by the account: ' . json_encode($j));
+        $pdo->prepare($sql)->execute([$id]);
+        [, , $j2] = $c->req('POST', '/api/place-order.php', order());
+        ok(!empty($j2['success']), 'guest order failed: ' . json_encode($j2));
+        ok(strpos(orderOwner($pdo, $j2['order_id']), 'GUEST-') === 0, 'the old session still acted as the account: ' . orderOwner($pdo, $j2['order_id']));
+        [$s, , , $html] = $c->req('GET', '/my-account.php');
+        ok(strpos($html, 'Hi, Sec User') === false, 'the account page still greeted a dead account');
+        $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['sess_check@example.test']);
+    });
+}
+t('customer account that is fine keeps working and picks up a changed name', function () use ($BASE, $pdo) {
+    $id = publicUser($pdo, 'sess_check@example.test', 'Sess#Check-1');
+    $c = pubLoginClient($BASE, 'sess_check@example.test', 'Sess#Check-1');
+    $pdo->prepare("UPDATE public_users SET name='Renamed Person' WHERE id=?")->execute([$id]);
+    [, , $j] = $c->req('POST', '/api/place-order.php', order());
+    ok(!empty($j['success']) && orderOwner($pdo, $j['order_id']) === 'PUB' . $id, 'a healthy account lost its session');
+    [$s, , , $html] = $c->req('GET', '/my-account.php');
+    ok($s === 200 && strpos($html, 'Renamed Person') !== false, 'session name was not refreshed from the account');
+    $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['sess_check@example.test']);
+});
+foreach (['removed' => 'DELETE FROM admins WHERE username=?', 'switched off' => 'UPDATE admins SET is_active=0 WHERE username=?'] as $label => $sql) {
+    t("admin who is $label loses access on the next request", function () use ($BASE, $pdo, $sql) {
+        ensureAdmin($pdo, 'sectest_sess', 'Sec#Sess-12345');
+        $a = adminLogin($BASE, 'sectest_sess', 'Sec#Sess-12345');
+        [$s] = $a->req('GET', '/api/admin-orders.php?action=dashboard_stats');
+        ok($s === 200, "admin API HTTP $s before the change");
+        $pdo->prepare($sql)->execute(['sectest_sess']);
+        [$s] = $a->req('GET', '/api/admin-orders.php?action=dashboard_stats');
+        ok($s === 403 || $s === 401, "admin API still open after the account changed (HTTP $s)");
+        [$s2, $hdr] = $a->req('GET', '/admin/orders.php');
+        ok($s2 === 302 || stripos($hdr, 'Location:') !== false, "admin page still opened (HTTP $s2)");
+        $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['sectest_sess']);
+    });
+}
+t('admin role change applies on the next request', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_sess', 'Sec#Sess-12345');
+    $a = adminLogin($BASE, 'sectest_sess', 'Sec#Sess-12345');
+    [$s] = $a->req('GET', '/admin/settings.php');
+    ok($s === 200, "full admin could not open the settings page (HTTP $s)");
+    $pdo->prepare("UPDATE admins SET role='order_manager' WHERE username=?")->execute(['sectest_sess']);
+    [$s2] = $a->req('GET', '/admin/settings.php');
+    ok($s2 !== 200, 'a demoted admin still opened a full-admin page');
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['sectest_sess']);
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

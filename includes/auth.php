@@ -7,8 +7,37 @@ require_once __DIR__ . '/admin_recovery.php';
 
 // ── PUBLIC USER ───────────────────────────────────────────────
 function isPublicLoggedIn(): bool {
-    if (isset($_SESSION['pub_user_id'],$_SESSION['pub_user_name']) && ($_SESSION['user_type']??'')==='public') return true;
+    if (isset($_SESSION['pub_user_id'],$_SESSION['pub_user_name']) && ($_SESSION['user_type']??'')==='public') {
+        // A session is only as good as the account behind it: deleted, disabled or unverified accounts are signed out.
+        if (_publicAccountOk((int)$_SESSION['pub_user_id'])) return true;
+        logoutPublicUser();
+        return false;
+    }
     return (bool)_resolvePublicCookie();
+}
+/**
+ * Does this customer account still exist and may it sign in? Looked up once per request and,
+ * while it passes, the name, email and phone in the session are refreshed from the database.
+ * If the database cannot be reached the person stays signed in rather than everyone being logged out.
+ */
+function _publicAccountOk(int $id, bool $forget = false): bool {
+    static $seen = [];
+    if ($forget) { unset($seen[$id]); return false; }
+    if (isset($seen[$id])) return $seen[$id];
+    try {
+        require_once BASEPATH.'/includes/db.php';
+        $q = db()->prepare('SELECT name, email, phone FROM public_users WHERE id=? AND is_active=1 AND email_verified=1 LIMIT 1');
+        $q->execute([$id]);
+        $row = $q->fetch();
+        if (!$row) return $seen[$id] = false;
+        $_SESSION['pub_user_name']  = $row['name'];
+        $_SESSION['pub_user_email'] = $row['email'];
+        $_SESSION['pub_user_phone'] = $row['phone'];
+        return $seen[$id] = true;
+    } catch (Throwable $e) {
+        error_log('[FreshSupply] account check failed: ' . $e->getMessage());
+        return true;
+    }
 }
 function currentPublicUser(): ?array {
     if (!isPublicLoggedIn()) return null;
@@ -21,6 +50,7 @@ function loginPublicUser(array $user, bool $remember=false): void {
     $_SESSION['pub_user_id']=$user['id']; $_SESSION['pub_user_name']=$user['name'];
     $_SESSION['pub_user_email']=$user['email']; $_SESSION['pub_user_phone']=$user['phone'];
     $_SESSION['user_type']='public';
+    _publicAccountOk((int)$user['id'], true); // check this account afresh on the next request
     if ($remember && isset($user['password'])) {
         $hash='pub:'.$user['id'].':'.hash_hmac('sha256',$user['email'].$user['id'],$user['password']);
         setcookie(REMEMBER_COOKIE,$hash,['expires'=>time()+(REMEMBER_DAYS*86400),'path'=>'/','httponly'=>true,'samesite'=>'Lax']);
@@ -42,8 +72,11 @@ function _resolvePublicCookie(): ?array {
     } catch (Exception $e) { return null; }
 }
 function logoutPublicUser(): void {
+    if (isset($_SESSION['pub_user_id'])) _publicAccountOk((int)$_SESSION['pub_user_id'], true);
     unset($_SESSION['pub_user_id'],$_SESSION['pub_user_name'],$_SESSION['pub_user_email'],$_SESSION['pub_user_phone'],$_SESSION['user_type']);
-    setcookie(REMEMBER_COOKIE,'',['expires'=>time()-86400,'path'=>'/','httponly'=>true,'samesite'=>'Lax']);
+    // Headers are already gone when a page notices mid-way that the account is deleted; the cookie is harmless then
+    // because it can only restore an account that still exists.
+    if (!headers_sent()) setcookie(REMEMBER_COOKIE,'',['expires'=>time()-86400,'path'=>'/','httponly'=>true,'samesite'=>'Lax']);
 }
 
 // ── SHARED ────────────────────────────────────────────────────
@@ -91,8 +124,33 @@ function isOrderCancellable(string $createdAt): bool {
 
 /** Check if an admin is logged in, signing a remembered device back in if needed. */
 function isAdminLoggedIn(): bool {
-    if (!empty($_SESSION['admin_auth']) && isset($_SESSION['admin_id']) && !empty($_SESSION['admin_role'])) return true;
+    if (!empty($_SESSION['admin_auth']) && isset($_SESSION['admin_id']) && !empty($_SESSION['admin_role'])) {
+        // Same rule as customers: an admin who was removed or switched off loses access straight away,
+        // and a changed role takes effect on the next page.
+        $state = _adminAccountState((int)$_SESSION['admin_id']);
+        if ($state === 'ok') return true;
+        if ($state === 'gone') logoutAdmin();
+        return false;
+    }
     return !empty($_COOKIE[FS_ADMIN_REMEMBER_COOKIE]) && fs_admin_restore();
+}
+/** 'ok' (active, session refreshed), 'gone' (missing or switched off) or 'error' (database unreachable: refuse this request only). */
+function _adminAccountState(int $id): string {
+    static $seen = [];
+    if (isset($seen[$id])) return $seen[$id];
+    try {
+        require_once BASEPATH.'/includes/db.php';
+        $q = db()->prepare('SELECT username, role FROM admins WHERE id = ? AND is_active = 1 LIMIT 1');
+        $q->execute([$id]);
+        $row = $q->fetch();
+        if (!$row) return $seen[$id] = 'gone';
+        $_SESSION['admin_username'] = $row['username'];
+        $_SESSION['admin_role']     = $row['role'];
+        return $seen[$id] = 'ok';
+    } catch (Throwable $e) {
+        error_log('[FreshSupply] admin account check failed: ' . $e->getMessage());
+        return 'error';
+    }
 }
 
 /** Get current admin user data, or null if not logged in. */
