@@ -136,7 +136,9 @@ $defaultTab = $_GET['tab']      ?? 'public';
       font-size: 13px; color: var(--fs-ink-2); font-weight: 500;
       user-select: none;
     }
-    .auth-remember input[type="checkbox"] { display: none; }
+    .auth-remember input[type="checkbox"] { position: absolute; opacity: 0; width: 20px; height: 20px; margin: 0; }
+    .auth-remember { position: relative; }
+    .auth-remember input:focus-visible ~ .auth-remember-box { outline: 3px solid var(--fs-leaf-tint); outline-offset: 1px; border-color: var(--fs-leaf); }
     .auth-remember-box {
       width: 20px; height: 20px; border-radius: 6px;
       border: 2px solid #C4BBA6; background: #fff;
@@ -193,7 +195,17 @@ $defaultTab = $_GET['tab']      ?? 'public';
       margin-top: 4px;
       cursor: pointer;
       transition: color 0.2s;
+      background: none; border: 0; padding: 0; font-family: inherit;
     }
+    .auth-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+    .auth-row .auth-remember, .auth-row .forgot-link { margin-top: 0; }
+    .req { color: var(--fs-danger); font-weight: 700; }
+    body.dark-mode .req, body.dark-mode .auth-field-error { color: #F2A59C; }
+    .auth-hint { font-size: 11.5px; font-weight: 400; color: var(--fs-ink-3); margin-left: 4px; }
+    .auth-field-error { font-size: 12px; font-weight: 500; color: var(--fs-danger); margin-top: 4px; }
+    .auth-title { font-size: 16px; font-weight: 700; margin: 0 0 14px; color: var(--fs-ink); }
+    .auth-consent { font-size: 11.5px; line-height: 1.45; text-align: center; color: var(--fs-ink-3); margin-top: 12px; }
+    .auth-consent a { color: var(--fs-leaf); font-weight: 600; white-space: nowrap; }
     .forgot-link:hover { color: var(--fs-leaf-dark); text-decoration: underline; }
 
     /* ── Forgot password form ── */
@@ -363,39 +375,41 @@ $defaultTab = $_GET['tab']      ?? 'public';
         <span id="pubLoginErrorMsg"></span>
       </div>
 
+      <form id="pubLoginFormEl" onsubmit="pubLogin();return false;" novalidate>
       <div class="auth-input-group">
-        <label class="auth-label" for="pubEmail">Email Address</label>
-        <input type="email" class="auth-input" id="pubEmail"
-               placeholder="your@email.com" autocomplete="email"
-               onkeydown="if(event.key==='Enter') pubLogin()">
+        <label class="auth-label" for="pubEmail">Email Address <span class="req" aria-hidden="true">*</span></label>
+        <input type="email" class="auth-input" id="pubEmail" name="email"
+               placeholder="your@email.com" autocomplete="email" inputmode="email"
+               autocapitalize="none" spellcheck="false" aria-required="true">
       </div>
 
       <div class="auth-input-group">
-        <label class="auth-label" for="pubPassword">Password</label>
+        <label class="auth-label" for="pubPassword">Password <span class="req" aria-hidden="true">*</span></label>
         <div class="auth-password-wrap">
-          <input type="password" class="auth-input" id="pubPassword"
-                 placeholder="Your password" autocomplete="current-password"
-                 onkeydown="if(event.key==='Enter') pubLogin()">
+          <input type="password" class="auth-input" id="pubPassword" name="password"
+                 placeholder="Your password" autocomplete="current-password" aria-required="true">
           <button class="auth-eye-btn" onclick="togglePwd('pubPassword')" type="button" aria-label="Toggle password visibility">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
       </div>
 
+      <div class="auth-row">
       <label class="auth-remember">
-        <input type="checkbox" id="pubRemember" checked>
+        <input type="checkbox" id="pubRemember" name="remember" checked>
         <span class="auth-remember-box">
           <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 6 5 9 10 3"/></svg>
         </span>
-        Keep me logged in for <?= REMEMBER_DAYS ?> days
+        Keep me logged in
       </label>
+      <button type="button" class="forgot-link" onclick="showForgotPassword()">Forgot password?</button>
+      </div>
 
-      <a class="forgot-link" onclick="showForgotPassword()" role="button" tabindex="0">Forgot Password?</a>
-
-      <button class="auth-btn" onclick="pubLogin()" id="pubLoginBtn" aria-label="Login to your account">
+      <button type="submit" class="auth-btn" id="pubLoginBtn">
         <span id="pubLoginTxt">Login</span>
         <div class="spin" id="pubLoginSpinner" aria-hidden="true"></div>
       </button>
+      </form>
 
       <!-- Verify notice -->
       <div class="verify-notice" id="pubVerifyNotice">
@@ -425,52 +439,54 @@ $defaultTab = $_GET['tab']      ?? 'public';
     <!-- REGISTER FORM -->
     <div id="pub-register-form" style="display:none;">
 
-      <h3 style="font-size:16px;font-weight:700;margin:0 0 18px;color:var(--fs-ink);">Create Account</h3>
+      <h3 class="auth-title">Create Account</h3>
 
       <div class="auth-error" id="pubRegError">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         <span id="pubRegErrorMsg"></span>
       </div>
 
+      <form id="pubRegFormEl" onsubmit="pubRegister();return false;" novalidate>
       <div class="auth-input-group">
-        <label class="auth-label" for="regName">Full Name</label>
-        <input type="text" class="auth-input" id="regName" placeholder="Your full name" autocomplete="name">
+        <label class="auth-label" for="regName">Full Name <span class="req" aria-hidden="true">*</span></label>
+        <input type="text" class="auth-input" id="regName" name="name" placeholder="Your full name" autocomplete="name" aria-required="true">
       </div>
       <div class="auth-input-group">
-        <label class="auth-label" for="regEmail">Email Address</label>
-        <input type="email" class="auth-input" id="regEmail" placeholder="your@email.com" autocomplete="email">
+        <label class="auth-label" for="regEmail">Email Address <span class="req" aria-hidden="true">*</span></label>
+        <input type="email" class="auth-input" id="regEmail" name="email" placeholder="your@email.com" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" aria-required="true">
       </div>
       <div class="auth-input-group">
-        <label class="auth-label" for="regPhone">Phone Number</label>
-        <input type="tel" class="auth-input" id="regPhone" placeholder="10-digit mobile number" maxlength="10">
+        <label class="auth-label" for="regPhone">Mobile Number <span class="req" aria-hidden="true">*</span></label>
+        <input type="tel" class="auth-input" id="regPhone" name="phone" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" autocomplete="tel-national" aria-required="true">
       </div>
       <div class="auth-input-group">
-        <label class="auth-label" for="regPassword">Password</label>
+        <label class="auth-label" for="regPassword">Password <span class="req" aria-hidden="true">*</span><span class="auth-hint">at least 8 characters</span></label>
         <div class="auth-password-wrap">
-          <input type="password" class="auth-input" id="regPassword" placeholder="Min. 8 characters">
+          <input type="password" class="auth-input" id="regPassword" name="password" placeholder="Choose a password" autocomplete="new-password" aria-required="true">
           <button class="auth-eye-btn" onclick="togglePwd('regPassword')" type="button" aria-label="Toggle password visibility">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
-      </div>
-      <div class="auth-input-group">
-        <label class="auth-label" for="regConfirm">Confirm Password</label>
-        <input type="password" class="auth-input" id="regConfirm" placeholder="Repeat password">
       </div>
 
       <!-- Register success -->
       <div class="reg-success" id="pubRegSuccess" data-email="">
         <h4>Check your email!</h4>
         <p>We've sent a verification link.<br>Click it to activate your account.</p>
-        <button onclick="resendRegVerify()" class="auth-link-btn" style="margin-top:10px;" aria-label="Resend verification email">
+        <button type="button" onclick="resendRegVerify()" class="auth-link-btn" style="margin-top:10px;" aria-label="Resend verification email">
           Resend verification email
         </button>
       </div>
 
-      <button class="auth-btn" onclick="pubRegister()" id="pubRegBtn" aria-label="Create your account">
+      <p class="auth-consent" id="pubRegConsent">By creating an account you agree to our
+        <a href="terms.php" target="_blank" rel="noopener">Terms</a> and
+        <a href="privacy-policy.php" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+
+      <button type="submit" class="auth-btn" id="pubRegBtn">
         <span id="pubRegTxt">Create Account</span>
         <div class="spin" id="pubRegSpinner" aria-hidden="true"></div>
       </button>
+      </form>
 
       <p style="text-align:center;font-size:13px;color:var(--fs-ink-3);margin-top:14px;">
         Already have an account?
@@ -503,17 +519,19 @@ $defaultTab = $_GET['tab']      ?? 'public';
         </button>
       </div>
 
+      <form id="pubForgotFormEl" onsubmit="sendForgotPassword();return false;" novalidate>
       <div class="auth-input-group">
-        <label class="auth-label" for="forgotEmail">Email Address</label>
-        <input type="email" class="auth-input" id="forgotEmail"
-               placeholder="your@email.com" autocomplete="email"
-               onkeydown="if(event.key==='Enter') sendForgotPassword()">
+        <label class="auth-label" for="forgotEmail">Email Address <span class="req" aria-hidden="true">*</span></label>
+        <input type="email" class="auth-input" id="forgotEmail" name="email"
+               placeholder="your@email.com" autocomplete="email" inputmode="email"
+               autocapitalize="none" spellcheck="false" aria-required="true">
       </div>
 
-      <button class="auth-btn" onclick="sendForgotPassword()" id="pubForgotBtn" aria-label="Send reset link">
+      <button type="submit" class="auth-btn" id="pubForgotBtn">
         <span id="pubForgotTxt">Send Reset Link</span>
         <div class="spin" id="pubForgotSpinner" aria-hidden="true"></div>
       </button>
+      </form>
 
       <p style="text-align:center;font-size:13px;color:var(--fs-ink-3);margin-top:14px;">
         Remember your password?
@@ -592,7 +610,46 @@ function showLogin() {
 function togglePwd(inputId) {
   const input = document.getElementById(inputId);
   input.type  = input.type === 'password' ? 'text' : 'password';
+  const eye = input.parentElement.querySelector('.auth-eye-btn');
+  if (eye) eye.setAttribute('aria-pressed', input.type === 'text' ? 'true' : 'false');
 }
+
+// ── Sign-up checks (the server still checks everything again) ──
+const REG_RULES = {
+  regName:     v => v.trim().length >= 2 ? '' : 'Enter your full name.',
+  regEmail:    v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Enter a valid email, like name@gmail.com.',
+  regPhone:    v => /^\d{10}$/.test(v) ? '' : 'Enter your 10-digit mobile number.',
+  regPassword: v => v.length >= 8 ? '' : 'Use at least 8 characters.'
+};
+function setFieldError(input, msg) {
+  const group = input.closest('.auth-input-group');
+  let note = group.querySelector('.auth-field-error');
+  if (!note) {
+    note = document.createElement('p');
+    note.className = 'auth-field-error';
+    note.id = input.id + '-err';
+    group.appendChild(note);
+    input.setAttribute('aria-describedby', note.id);
+  }
+  note.textContent = msg;
+  note.hidden = !msg;
+  input.classList.toggle('error', !!msg);
+  input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+}
+function checkRegField(id) {
+  const input = document.getElementById(id);
+  const msg = REG_RULES[id](input.value);
+  setFieldError(input, msg);
+  return !msg;
+}
+Object.keys(REG_RULES).forEach(id => {
+  const input = document.getElementById(id);
+  input.addEventListener('blur', () => { if (input.value !== '') checkRegField(id); });
+  input.addEventListener('input', () => {
+    if (id === 'regPhone') input.value = input.value.replace(/\D/g, '').slice(0, 10);
+    if (input.classList.contains('error')) checkRegField(id);
+  });
+});
 
 // ── Guest mode ────────────────────────────────────────────────
 function guestMode() {
@@ -641,16 +698,17 @@ async function pubRegister() {
   const email    = document.getElementById('regEmail').value.trim();
   const phone    = document.getElementById('regPhone').value.trim();
   const password = document.getElementById('regPassword').value;
-  const confirm  = document.getElementById('regConfirm').value;
 
   clearError('pubRegError');
+  const firstBad = Object.keys(REG_RULES).filter(id => !checkRegField(id))[0];
+  if (firstBad) { document.getElementById(firstBad).focus(); return; }
   setBtnLoading('pubRegBtn','pubRegTxt','pubRegSpinner','Creating account…');
 
   const form = new FormData();
   form.append('action','register');
   form.append('name', name); form.append('email', email);
   form.append('phone', phone); form.append('password', password);
-  form.append('confirm', confirm);
+  form.append('confirm', password); // one password box: the server's match check is satisfied
 
   try {
     const res  = await fetch('api/public-auth.php', { method:'POST', body:form });
@@ -659,6 +717,8 @@ async function pubRegister() {
       document.getElementById('pubRegSuccess').classList.add('show');
       document.getElementById('pubRegSuccess').dataset.email = email;
       document.getElementById('pubRegBtn').style.display = 'none';
+      document.getElementById('pubRegConsent').style.display = 'none';
+      document.querySelectorAll('#pubRegFormEl .auth-input-group').forEach(g => { g.style.display = 'none'; });
     } else {
       showError('pubRegError','pubRegErrorMsg', data.message);
       resetBtn('pubRegBtn','pubRegTxt','pubRegSpinner','Create Account');

@@ -643,3 +643,25 @@ button.acc-row { width: 100%; border: 0; background: none; font-family: inherit;
 body.dark-mode .install-bar-btn { color: #14201A; }
 .install-bar-close { flex-shrink: 0; width: 32px; height: 34px; border: 0; background: none;
   color: var(--fs-ink-3); font-size: 20px; line-height: 1; cursor: pointer; }
+
+/* ---------------- sign in and sign up: compact on phones ---------------- */
+@media (max-width: 575px) {
+  body.fs-auth { padding: 0 12px 20px; }
+  body.fs-auth::before { height: 120px; border-radius: 0 0 26px 26px; }
+  body.fs-auth .auth-card, body.fs-auth .reset-card { margin-top: 14px; padding: 16px 16px 14px; border-radius: 22px !important; }
+  body.fs-auth .auth-logo { margin-bottom: 12px; gap: 8px; }
+  body.fs-auth .auth-logo-icon { width: 34px; height: 34px; border-radius: 11px !important; }
+  body.fs-auth .auth-logo-icon svg { width: 18px; height: 18px; }
+  body.fs-auth .auth-logo-text { font-size: 19px; }
+  body.fs-auth .auth-title { margin-bottom: 10px; }
+  body.fs-auth .auth-input-group { margin-bottom: 10px; }
+  body.fs-auth .auth-label { font-size: 12.5px; margin-bottom: 3px; }
+  body.fs-auth .auth-input { height: 42px; font-size: 16px; border-radius: 10px; padding: 0 12px; } /* 16px stops iPhone zooming in */
+  body.fs-auth .auth-row { margin-top: 8px; }
+  body.fs-auth .auth-remember { font-size: 12.5px; gap: 8px; }
+  body.fs-auth .auth-btn { height: 46px; min-height: 46px; margin-top: 10px; box-shadow: 0 6px 14px rgba(4,120,87,.22); }
+  body.fs-auth .auth-divider { margin: 10px 0; }
+  body.fs-auth .auth-guest-btn { height: 42px; min-height: 42px; margin-top: 0; padding: 0 16px; }
+  body.fs-auth .auth-consent { margin-top: 8px; }
+  body.fs-auth .token-error { margin-bottom: 10px; padding: 10px; }
+}
