@@ -52,7 +52,7 @@ ob_start();
       <ul style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px;margin-top:8px;">
         <li>Access your personal data</li>
         <li>Correct inaccurate data</li>
-        <li>Delete your account and associated data</li>
+        <li>Delete your account and associated data. You can do this yourself in Account, Profile, Password &amp; account. It removes your profile, saved addresses and reviews. We keep past orders as shop records for delivery and tax purposes, no longer linked to your account.</li>
         <li>Opt out of marketing communications</li>
         <li>Request a copy of your data</li>
       </ul>

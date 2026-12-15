@@ -706,3 +706,24 @@ body.dark-mode .install-bar-btn { color: #14201A; }
 .success-nudge { width: 100%; padding: 12px 14px; border-radius: var(--fs-r-ctl); background: var(--fs-leaf-tint); font-size: 13px; color: var(--fs-ink-2); text-align: center; }
 .success-nudge a { color: var(--fs-leaf); font-weight: 700; text-decoration: underline; }
 @media (min-width: 768px) { .success-screen { padding-bottom: 48px; } }
+
+/* Account: password, delete account */
+.profile-card + .profile-card { margin-top: 12px; }
+.pf-hint { font-weight: 500; color: var(--fs-ink-3, #5a6f65); font-size: 12px; }
+.pf-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--fs-ink-3, #5a6f65); }
+.pf-list { margin: 12px 0 14px; padding-left: 18px; font-size: 13px; line-height: 1.55; color: var(--fs-ink-2, #3d5248); }
+.pf-link-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: 12px; padding: 14px 16px; text-align: left; background: var(--card-bg); border: 1.5px solid var(--border); border-radius: var(--radius-card); color: var(--text-primary); font-family: inherit; cursor: pointer; }
+.pf-link-row span { display: flex; flex-direction: column; gap: 2px; }
+.pf-link-row small { color: var(--fs-ink-3, #5a6f65); font-size: 12px; }
+.pf-danger { border-color: var(--fs-danger-bd, #EBC4BE); }
+.pf-danger .profile-card-header { color: var(--fs-danger, #B42318); }
+.pf-danger-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; margin-top: 12px; border-radius: 999px; border: 1.5px solid var(--fs-danger, #B42318); background: transparent; color: var(--fs-danger, #B42318); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.pf-danger-btn.pf-danger-solid { margin-top: 0; background: var(--fs-danger, #B42318); color: #fff; }
+.pf-danger-btn:disabled, .pf-save-btn:disabled { opacity: .6; cursor: not-allowed; }
+.pf-cancel-btn { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--border); background: transparent; color: var(--text-primary); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.pf-actions-split { justify-content: space-between; gap: 10px; }
+.pf-actions-split > * { flex: 1; }
+.acc-deleted { text-align: center; padding: 36px 8px; }
+.acc-deleted p { color: var(--fs-ink-2, #3d5248); line-height: 1.55; margin: 10px 0 20px; }
+body.dark-mode .pf-danger-btn.pf-danger-solid { color: #1A1914; }
+body.dark-mode .pf-hint, body.dark-mode .pf-note, body.dark-mode .pf-link-row small { color: #9DB3A8; }

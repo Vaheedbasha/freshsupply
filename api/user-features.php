@@ -25,46 +25,123 @@ $userId = (int)$user['id'];
 // USER PROFILE
 // ══════════════════════════════════════════════════════════════
 
+// ── Helpers for the account actions below ───────────────────
+function acctJson(array $o, int $code = 200): void {
+    http_response_code($code);
+    echo json_encode($o);
+    exit;
+}
+/** Password attempts on account actions are limited, so a borrowed phone cannot be used to guess it. */
+function acctCheckPassword(int $userId, string $password): array {
+    if (!fs_rate_limit('acct_pw', $userId . '|' . fs_client_ip(), 8, 900)) fs_too_many(900);
+    $q = db()->prepare('SELECT * FROM public_users WHERE id = ? LIMIT 1');
+    $q->execute([$userId]);
+    $row = $q->fetch();
+    return ($row && $password !== '' && password_verify($password, $row['password'])) ? $row : [];
+}
+
 // ── Update user profile (name, email, phone) ────────────────
 if ($method === 'POST' && $action === 'update_profile') {
-    $raw  = file_get_contents('php://input');
-    $data = json_decode($raw, true);
+    $data = json_decode((string)file_get_contents('php://input'), true) ?: [];
 
-    $name  = htmlspecialchars(strip_tags(trim($data['name']  ?? '')), ENT_QUOTES);
-    $email = htmlspecialchars(strip_tags(trim($data['email'] ?? '')), ENT_QUOTES);
-    $phone = htmlspecialchars(strip_tags(trim($data['phone'] ?? '')), ENT_QUOTES);
+    $name  = mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags((string)($data['name'] ?? '')))), 0, 100);
+    $email = strtolower(trim((string)($data['email'] ?? '')));
+    $phone = preg_replace('/\D/', '', (string)($data['phone'] ?? ''));
 
-    if (!$name || !$email) {
-        echo json_encode(['success' => false, 'message' => 'Name and email are required.']);
-        exit;
-    }
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        echo json_encode(['success' => false, 'message' => 'Invalid email address.']);
-        exit;
-    }
+    if ($name === '' || $email === '') acctJson(['success' => false, 'message' => 'Name and email are required.']);
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) acctJson(['success' => false, 'message' => 'Invalid email address.']);
+    if (strlen($phone) < 10 || strlen($phone) > 15) acctJson(['success' => false, 'message' => 'Enter a valid 10-digit phone number.']);
 
     try {
-        // Check if email already taken by another user
-        $stmt = db()->prepare('SELECT id FROM public_users WHERE email = ? AND id != ? LIMIT 1');
-        $stmt->execute([$email, $userId]);
-        if ($stmt->fetch()) {
-            echo json_encode(['success' => false, 'message' => 'Email already in use by another account.']);
-            exit;
+        $cur = db()->prepare('SELECT email FROM public_users WHERE id = ?');
+        $cur->execute([$userId]);
+        $oldEmail = (string)$cur->fetchColumn();
+
+        $stmt = db()->prepare('SELECT email, phone FROM public_users WHERE (email = ? OR phone = ?) AND id != ? LIMIT 1');
+        $stmt->execute([$email, $phone, $userId]);
+        if ($hit = $stmt->fetch()) {
+            acctJson(['success' => false, 'message' => $hit['email'] === $email ? 'Email already in use by another account.' : 'That phone number is already used by another account.']);
         }
 
-        $stmt = db()->prepare('UPDATE public_users SET name = ?, email = ?, phone = ? WHERE id = ?');
-        $stmt->execute([$name, $email, $phone, $userId]);
+        // The email is where password-reset links go, so changing it needs the current password.
+        $row = null;
+        if ($email !== $oldEmail) {
+            $given = (string)($data['current_password'] ?? '');
+            $row = acctCheckPassword($userId, $given);
+            if (!$row) acctJson(['success' => false, 'need_password' => true, 'message' => $given === '' ? 'Enter your current password to change your email.' : 'Your current password is not right.']);
+        }
 
-        // Update session
-        $_SESSION['pub_user_name']  = $name;
-        $_SESSION['pub_user_email'] = $email;
-        $_SESSION['pub_user_phone'] = $phone;
+        db()->prepare('UPDATE public_users SET name = ?, email = ?, phone = ? WHERE id = ?')->execute([$name, $email, $phone, $userId]);
 
-        echo json_encode(['success' => true]);
-    } catch (Exception $e) {
-        echo json_encode(['success' => false, 'message' => 'Could not update profile.']);
+        if ($row) { // the saved-login cookie is tied to the email, so give this device a fresh one
+            $fresh = db()->prepare('SELECT * FROM public_users WHERE id = ?'); $fresh->execute([$userId]);
+            loginPublicUser($fresh->fetch(), !empty($_COOKIE[REMEMBER_COOKIE]));
+        } else {
+            $_SESSION['pub_user_name']  = $name;
+            $_SESSION['pub_user_email'] = $email;
+            $_SESSION['pub_user_phone'] = $phone;
+        }
+        acctJson(['success' => true, 'name' => $name, 'email' => $email, 'phone' => $phone]);
+    } catch (Throwable $e) {
+        error_log('[FreshSupply] profile update failed: ' . $e->getMessage());
+        acctJson(['success' => false, 'message' => 'Could not update profile.']);
     }
-    exit;
+}
+
+// ── Change password ─────────────────────────────────────────
+// Every other device is signed out (their login is tied to the old password); this one stays signed in.
+if ($method === 'POST' && $action === 'change_password') {
+    $data = json_decode((string)file_get_contents('php://input'), true) ?: [];
+    $old  = (string)($data['current'] ?? '');
+    $new  = (string)($data['new'] ?? '');
+
+    if ($old === '' || $new === '') acctJson(['success' => false, 'message' => 'Enter your current and new password.']);
+    if (strlen($new) < 8)  acctJson(['success' => false, 'message' => 'New password must be at least 8 characters.']);
+    if (strlen($new) > 72) acctJson(['success' => false, 'message' => 'New password can be at most 72 characters.']);
+    if ($new === $old)     acctJson(['success' => false, 'message' => 'Choose a password different from your current one.']);
+
+    try {
+        if (!acctCheckPassword($userId, $old)) acctJson(['success' => false, 'message' => 'Your current password is not right.']);
+        db()->prepare('UPDATE public_users SET password = ?, reset_token = NULL, reset_token_expires = NULL WHERE id = ?')
+            ->execute([password_hash($new, PASSWORD_BCRYPT), $userId]);
+        $fresh = db()->prepare('SELECT * FROM public_users WHERE id = ?'); $fresh->execute([$userId]);
+        loginPublicUser($fresh->fetch(), !empty($_COOKIE[REMEMBER_COOKIE]));
+        acctJson(['success' => true, 'message' => 'Password changed. Your other devices have been signed out.']);
+    } catch (Throwable $e) {
+        error_log('[FreshSupply] sign-in details update failed: ' . $e->getMessage());
+        acctJson(['success' => false, 'message' => 'Could not change the password. Please try again.']);
+    }
+}
+
+// ── Delete account ──────────────────────────────────────────
+// Removes the profile, saved addresses and reviews. Past orders stay as shop records (delivery and tax
+// history) but are detached from the account, so nothing can sign in to them any more.
+if ($method === 'POST' && $action === 'delete_account') {
+    $data = json_decode((string)file_get_contents('php://input'), true) ?: [];
+    try {
+        if (!acctCheckPassword($userId, (string)($data['password'] ?? ''))) acctJson(['success' => false, 'message' => 'That password is not right.']);
+
+        $open = db()->prepare("SELECT COUNT(*) FROM orders WHERE hotel_id = ? AND status IN ('pending','confirmed','processing','out_for_delivery')");
+        $open->execute([publicOrderKey($userId)]);
+        if ((int)$open->fetchColumn() > 0) {
+            acctJson(['success' => false, 'message' => 'You have an order that is not delivered yet. Please delete your account after it arrives, or contact us if you need it sooner.']);
+        }
+
+        db()->beginTransaction();
+        db()->prepare('DELETE FROM vegetable_reviews WHERE user_id = ?')->execute([$userId]);
+        db()->prepare('DELETE FROM user_addresses WHERE user_id = ?')->execute([$userId]);
+        db()->prepare("UPDATE orders SET hotel_id = CONCAT('DELETED-', order_id) WHERE hotel_id = ?")->execute([publicOrderKey($userId)]);
+        db()->prepare('DELETE FROM public_users WHERE id = ?')->execute([$userId]);
+        db()->commit();
+
+        logoutPublicUser();
+        session_regenerate_id(true);
+        acctJson(['success' => true]);
+    } catch (Throwable $e) {
+        if (db()->inTransaction()) db()->rollBack();
+        error_log('[FreshSupply] account delete failed: ' . $e->getMessage());
+        acctJson(['success' => false, 'message' => 'Could not delete the account. Please try again or contact us.']);
+    }
 }
 
 // ══════════════════════════════════════════════════════════════

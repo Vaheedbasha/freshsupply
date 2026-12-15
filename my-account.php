@@ -340,7 +340,11 @@ try {
           </div>
           <div class="pf-group">
             <label class="pf-label" for="pfEmail">Email Address</label>
-            <input type="email" class="pf-input" id="pfEmail" value="<?= htmlspecialchars($user['email']) ?>" placeholder="your@email.com" maxlength="200">
+            <input type="email" class="pf-input" id="pfEmail" value="<?= htmlspecialchars($user['email']) ?>" data-orig="<?= htmlspecialchars($user['email']) ?>" placeholder="your@email.com" maxlength="150" autocomplete="email" oninput="pfEmailChanged()">
+          </div>
+          <div class="pf-group" id="pfEmailPwGroup" style="display:none;">
+            <label class="pf-label" for="pfEmailPw">Current password <span class="pf-hint">(needed to change your email)</span></label>
+            <input type="password" class="pf-input" id="pfEmailPw" autocomplete="current-password" maxlength="72">
           </div>
           <div class="pf-group">
             <label class="pf-label" for="pfPhone">Phone Number</label>
@@ -348,10 +352,79 @@ try {
           </div>
         </div>
         <div class="pf-actions">
-          <button class="pf-save-btn" onclick="saveProfile()">
+          <button class="pf-save-btn" id="pfSaveBtn" onclick="saveProfile()">
             <span id="pfSaveText">Save Changes</span>
             <div class="spinner" id="pfSpinner"></div>
           </button>
+        </div>
+      </div>
+      <button type="button" class="pf-link-row" onclick="accNav('security')">
+        <span><strong>Password &amp; account</strong><small>Change your password or delete your account</small></span>
+        <svg class="acc-hub-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
+    <!-- ══ PASSWORD AND ACCOUNT (also on the Profile page) ═══ -->
+    <div class="acc-page" id="accSecurity">
+      <div class="acc-page-header">
+        <button class="acc-back-btn" onclick="accNav('profile')" aria-label="Back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="acc-page-title">Password &amp; account</div>
+      </div>
+
+      <div class="profile-card" id="pwCard">
+        <div class="profile-card-header">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Change password
+        </div>
+        <div id="pwMsg" class="profile-msg" role="status"></div>
+        <div class="profile-form-grid">
+          <div class="pf-group">
+            <label class="pf-label" for="pwCurrent">Current password</label>
+            <input type="password" class="pf-input" id="pwCurrent" autocomplete="current-password" maxlength="72">
+          </div>
+          <div class="pf-group">
+            <label class="pf-label" for="pwNew">New password <span class="pf-hint">(at least 8 characters)</span></label>
+            <input type="password" class="pf-input" id="pwNew" autocomplete="new-password" minlength="8" maxlength="72">
+          </div>
+        </div>
+        <p class="pf-note">Changing your password signs you out on your other phones and computers.</p>
+        <div class="pf-actions">
+          <button class="pf-save-btn" id="pwBtn" onclick="changePassword()">
+            <span id="pwBtnText">Update password</span>
+            <div class="spinner" id="pwSpinner"></div>
+          </button>
+        </div>
+      </div>
+
+      <div class="profile-card pf-danger" id="delCard">
+        <div class="profile-card-header">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
+          Delete account
+        </div>
+        <p class="pf-note" style="margin-top:0;">Permanently remove your account. This cannot be undone.</p>
+        <button type="button" class="pf-danger-btn" id="delOpenBtn" onclick="toggleDelete(true)">Delete my account</button>
+        <div id="delPanel" style="display:none;">
+          <ul class="pf-list">
+            <li><strong>Removed:</strong> your profile, saved addresses and reviews.</li>
+            <li><strong>Kept:</strong> past orders, as shop records for delivery and tax. They are no longer linked to you.</li>
+            <li>You can sign up again later with the same email.</li>
+          </ul>
+          <div id="delMsg" class="profile-msg" role="alert"></div>
+          <div class="pf-group">
+            <label class="pf-label" for="delPassword">Enter your password to confirm</label>
+            <input type="password" class="pf-input" id="delPassword" autocomplete="current-password" maxlength="72">
+          </div>
+          <div class="pf-actions pf-actions-split">
+            <button type="button" class="pf-cancel-btn" onclick="toggleDelete(false)">Cancel</button>
+            <button type="button" class="pf-danger-btn pf-danger-solid" id="delBtn" onclick="deleteAccount()">
+              <span id="delBtnText">Delete forever</span>
+              <div class="spinner" id="delSpinner"></div>
+            </button>
+          </div>
         </div>
       </div>
     </div>

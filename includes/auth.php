@@ -26,10 +26,15 @@ function _publicAccountOk(int $id, bool $forget = false): bool {
     if (isset($seen[$id])) return $seen[$id];
     try {
         require_once BASEPATH.'/includes/db.php';
-        $q = db()->prepare('SELECT name, email, phone FROM public_users WHERE id=? AND is_active=1 AND email_verified=1 LIMIT 1');
+        $q = db()->prepare('SELECT name, email, phone, password FROM public_users WHERE id=? AND is_active=1 AND email_verified=1 LIMIT 1');
         $q->execute([$id]);
         $row = $q->fetch();
         if (!$row) return $seen[$id] = false;
+        // A login is tied to the password it was made with: changing or resetting the password signs
+        // out every other device. Logins made before this existed have no mark yet, so they get one.
+        $mark = _pubPasswordMark((string)$row['password']);
+        if (isset($_SESSION['pub_pwmark']) && !hash_equals((string)$_SESSION['pub_pwmark'], $mark)) return $seen[$id] = false;
+        $_SESSION['pub_pwmark'] = $mark;
         $_SESSION['pub_user_name']  = $row['name'];
         $_SESSION['pub_user_email'] = $row['email'];
         $_SESSION['pub_user_phone'] = $row['phone'];
@@ -38,6 +43,9 @@ function _publicAccountOk(int $id, bool $forget = false): bool {
         error_log('[FreshSupply] account check failed: ' . $e->getMessage());
         return true;
     }
+}
+function _pubPasswordMark(string $passwordHash): string {
+    return substr(hash_hmac('sha256', $passwordHash, 'fs-session-mark'), 0, 24);
 }
 function currentPublicUser(): ?array {
     if (!isPublicLoggedIn()) return null;
@@ -50,6 +58,7 @@ function loginPublicUser(array $user, bool $remember=false): void {
     $_SESSION['pub_user_id']=$user['id']; $_SESSION['pub_user_name']=$user['name'];
     $_SESSION['pub_user_email']=$user['email']; $_SESSION['pub_user_phone']=$user['phone'];
     $_SESSION['user_type']='public';
+    if (isset($user['password'])) $_SESSION['pub_pwmark'] = _pubPasswordMark((string)$user['password']); else unset($_SESSION['pub_pwmark']);
     _publicAccountOk((int)$user['id'], true); // check this account afresh on the next request
     if ($remember && isset($user['password'])) {
         $hash='pub:'.$user['id'].':'.hash_hmac('sha256',$user['email'].$user['id'],$user['password']);
@@ -73,7 +82,7 @@ function _resolvePublicCookie(): ?array {
 }
 function logoutPublicUser(): void {
     if (isset($_SESSION['pub_user_id'])) _publicAccountOk((int)$_SESSION['pub_user_id'], true);
-    unset($_SESSION['pub_user_id'],$_SESSION['pub_user_name'],$_SESSION['pub_user_email'],$_SESSION['pub_user_phone'],$_SESSION['user_type']);
+    unset($_SESSION['pub_pwmark'],$_SESSION['pub_user_id'],$_SESSION['pub_user_name'],$_SESSION['pub_user_email'],$_SESSION['pub_user_phone'],$_SESSION['user_type']);
     // Headers are already gone when a page notices mid-way that the account is deleted; the cookie is harmless then
     // because it can only restore an account that still exists.
     if (!headers_sent()) setcookie(REMEMBER_COOKIE,'',['expires'=>time()-86400,'path'=>'/','httponly'=>true,'samesite'=>'Lax']);

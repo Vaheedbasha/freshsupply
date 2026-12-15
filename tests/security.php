@@ -955,6 +955,102 @@ t('the Place Order bar stays fixed while typing and never turns into page conten
     ok(preg_match('/:focus\)\s*\.cart-right-col \.place-bar\s*\{[^}]*translateY/', $css) === 1, 'the bar does not slide away while typing');
 });
 
+echo "\nCustomer account: change password, profile, delete\n";
+function acctApi(Client $c, string $action, array $body): array {
+    $r = $c->req('POST', '/api/user-features.php?action=' . $action, $body);
+    return [$r[0], is_array($r[2]) ? $r[2] : []];
+}
+function pubLoginOk(string $BASE, string $email, string $pass): bool {
+    $n = (new Client($BASE))->withCsrf();
+    $j = $n->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => $email, 'password' => $pass]), ['Content-Type: application/x-www-form-urlencoded'], false)[2];
+    return !empty($j['success']);
+}
+t('change password: checks, then signs out the other devices but not this one', function () use ($BASE, $pdo) {
+    $id = publicUser($pdo, 'acct_check@example.test', 'Acct#Old-12345');
+    $phone = $pdo->query("SELECT phone FROM public_users WHERE id=$id")->fetchColumn();
+    $a = pubLoginClient($BASE, 'acct_check@example.test', 'Acct#Old-12345');   // this device
+    $b = pubLoginClient($BASE, 'acct_check@example.test', 'Acct#Old-12345');   // another device
+    [, $r] = acctApi($a, 'change_password', ['current' => 'nope', 'new' => 'Acct#New-12345']);
+    ok(empty($r['success']) && stripos($r['message'], 'not right') !== false, 'wrong current password accepted: ' . json_encode($r));
+    [, $r] = acctApi($a, 'change_password', ['current' => 'Acct#Old-12345', 'new' => 'short']);
+    ok(empty($r['success']), 'a short password was accepted');
+    [, $r] = acctApi($a, 'change_password', ['current' => 'Acct#Old-12345', 'new' => 'Acct#Old-12345']);
+    ok(empty($r['success']), 'the same password was accepted');
+    ok(pubLoginOk($BASE, 'acct_check@example.test', 'Acct#Old-12345'), 'old password stopped working after failed attempts');
+    [, $r] = acctApi($a, 'change_password', ['current' => 'Acct#Old-12345', 'new' => 'Acct#New-12345']);
+    ok(!empty($r['success']), 'password change failed: ' . json_encode($r));
+    ok(!pubLoginOk($BASE, 'acct_check@example.test', 'Acct#Old-12345'), 'old password still works');
+    ok(pubLoginOk($BASE, 'acct_check@example.test', 'Acct#New-12345'), 'new password does not work');
+    $ra = $a->req('GET', '/api/user-features.php?action=list_addresses')[2];
+    $rb = $b->req('GET', '/api/user-features.php?action=list_addresses')[2];
+    ok(!empty($ra['success']), 'the device that changed the password lost its login');
+    ok(empty($rb['success']), 'another device stayed signed in after the password changed');
+    $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$id]);
+});
+t('profile: email change needs the password, phone is checked, names are stored as typed', function () use ($BASE, $pdo) {
+    $id = publicUser($pdo, 'acct_check@example.test', 'Acct#Pass-12345');
+    $other = publicUser($pdo, 'acct_other@example.test', 'Acct#Pass-12345');
+    $otherPhone = $pdo->query("SELECT phone FROM public_users WHERE id=$other")->fetchColumn();
+    $c = pubLoginClient($BASE, 'acct_check@example.test', 'Acct#Pass-12345');
+    $base = ['name' => "Anil O'Brien & Sons", 'email' => 'acct_check@example.test', 'phone' => '9876501234'];
+    [, $r] = acctApi($c, 'update_profile', $base);
+    ok(!empty($r['success']), 'plain profile save failed: ' . json_encode($r));
+    $stored = $pdo->query("SELECT name FROM public_users WHERE id=$id")->fetchColumn();
+    ok($stored === "Anil O'Brien & Sons", "name was stored mangled: $stored");
+    [, $r] = acctApi($c, 'update_profile', ['phone' => '12345'] + $base);
+    ok(empty($r['success']), 'a 5-digit phone was accepted');
+    [, $r] = acctApi($c, 'update_profile', ['phone' => $otherPhone] + $base);
+    ok(empty($r['success']), "someone else's phone number was accepted");
+    [, $r] = acctApi($c, 'update_profile', ['email' => 'acct_new@example.test'] + $base);
+    ok(empty($r['success']) && !empty($r['need_password']), 'email changed without the password: ' . json_encode($r));
+    [, $r] = acctApi($c, 'update_profile', ['email' => 'acct_new@example.test', 'current_password' => 'wrong-pass-1'] + $base);
+    ok(empty($r['success']), 'email changed with a wrong password');
+    ok($pdo->query("SELECT email FROM public_users WHERE id=$id")->fetchColumn() === 'acct_check@example.test', 'email changed despite the refusals');
+    [, $r] = acctApi($c, 'update_profile', ['email' => 'acct_new@example.test', 'current_password' => 'Acct#Pass-12345'] + $base);
+    ok(!empty($r['success']), 'email change with the right password failed: ' . json_encode($r));
+    ok(pubLoginOk($BASE, 'acct_new@example.test', 'Acct#Pass-12345'), 'could not sign in with the new email');
+    $ok = $c->req('GET', '/api/user-features.php?action=list_addresses')[2];
+    ok(!empty($ok['success']), 'the device that changed the email lost its login');
+    $pdo->prepare('DELETE FROM public_users WHERE id IN (?,?)')->execute([$id, $other]);
+});
+t('delete account: needs the password, waits for open orders, then removes the account and detaches orders', function () use ($BASE, $pdo) {
+    $id = publicUser($pdo, 'acct_check@example.test', 'Acct#Del-12345');
+    $c = pubLoginClient($BASE, 'acct_check@example.test', 'Acct#Del-12345');
+    $pdo->prepare("INSERT INTO user_addresses (user_id,label,full_name,address_line1,city,state,pincode,phone) VALUES (?,'Home','A','1 St','Pune','Maharashtra','411001','9000000000')")->execute([$id]);
+    [, , $j] = $c->req('POST', '/api/place-order.php', order());
+    $oid = $j['order_id'] ?? '';
+    ok($oid !== '' && orderOwner($pdo, $oid) === 'PUB' . $id, 'could not place the test order');
+    [, $r] = acctApi($c, 'delete_account', ['password' => '']);
+    ok(empty($r['success']), 'delete worked without a password');
+    [, $r] = acctApi($c, 'delete_account', ['password' => 'wrong-pass-1']);
+    ok(empty($r['success']), 'delete worked with a wrong password');
+    [, $r] = acctApi($c, 'delete_account', ['password' => 'Acct#Del-12345']);
+    ok(empty($r['success']) && stripos($r['message'], 'not delivered') !== false, 'delete was allowed with an open order: ' . json_encode($r));
+    ok((int)$pdo->query("SELECT COUNT(*) FROM public_users WHERE id=$id")->fetchColumn() === 1, 'account vanished while an order was open');
+    $pdo->prepare("UPDATE orders SET status='delivered' WHERE order_id=?")->execute([$oid]);
+    [, $r] = acctApi($c, 'delete_account', ['password' => 'Acct#Del-12345']);
+    ok(!empty($r['success']), 'delete failed: ' . json_encode($r));
+    ok((int)$pdo->query("SELECT COUNT(*) FROM public_users WHERE id=$id")->fetchColumn() === 0, 'account row is still there');
+    ok((int)$pdo->query("SELECT COUNT(*) FROM user_addresses WHERE user_id=$id")->fetchColumn() === 0, 'saved addresses are still there');
+    ok(orderOwner($pdo, $oid) === 'DELETED-' . $oid, 'the order was not detached: ' . orderOwner($pdo, $oid));
+    ok(!pubLoginOk($BASE, 'acct_check@example.test', 'Acct#Del-12345'), 'could still sign in after deleting');
+    $after = $c->req('GET', '/api/user-features.php?action=list_addresses')[2];
+    ok(empty($after['success']), 'the deleting device was still signed in');
+    $again = publicUser($pdo, 'acct_check@example.test', 'Acct#Del-12345');
+    ok($again > 0, 'could not register the same email again');
+    $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$again]);
+});
+t('account actions need a login and the security token', function () use ($BASE) {
+    $g = (new Client($BASE))->withCsrf();
+    foreach (['change_password' => ['current' => 'x', 'new' => 'Whatever#12345'], 'delete_account' => ['password' => 'x'], 'update_profile' => ['name' => 'x', 'email' => 'x@example.test', 'phone' => '9000000000']] as $act => $body) {
+        [, $r] = acctApi($g, $act, $body);
+        ok(empty($r['success']), "$act worked for a signed-out visitor");
+    }
+    $bare = new Client($BASE);
+    [$s] = $bare->req('POST', '/api/user-features.php?action=delete_account', ['password' => 'x']);
+    ok($s === 403, "delete_account without a security token got HTTP $s");
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

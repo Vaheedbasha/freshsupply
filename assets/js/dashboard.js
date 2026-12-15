@@ -466,41 +466,119 @@ function showContactAlert() {
 // PROFILE
 // ══════════════════════════════════════════════════════════════
 
-async function saveProfile() {
-  const name  = document.getElementById('pfName').value.trim();
-  const email = document.getElementById('pfEmail').value.trim();
-  const phone = document.getElementById('pfPhone').value.trim();
+// Reveal the password box only when the email is being changed.
+function pfEmailChanged() {
+  const el = document.getElementById('pfEmail');
+  const grp = document.getElementById('pfEmailPwGroup');
+  if (!el || !grp) return;
+  grp.style.display = el.value.trim().toLowerCase() !== (el.dataset.orig || '').toLowerCase() ? '' : 'none';
+}
 
-  if (!name) { showPMsg('Please enter your name.', 'error'); return; }
-  if (!email) { showPMsg('Please enter your email.', 'error'); return; }
-
-  const btn     = document.getElementById('pfSaveBtn');
-  const btnText = document.getElementById('pfSaveText');
-  const spinner = document.getElementById('pfSpinner');
-  btn.disabled = true; btnText.textContent = 'Saving\u2026'; spinner.classList.add('active');
-
+// Small helper: run a JSON request and always hand back an object with success/message.
+async function acctPost(action, body) {
   try {
-    const res  = await fetch(fsUrl('api/user-features.php?action=update_profile'), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, phone })
+    const res = await fetch(fsUrl('api/user-features.php?action=' + action), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     });
-    const data = await res.json();
-    if (data.success) showPMsg('Profile updated successfully!', 'success');
-    else showPMsg(data.message || 'Could not update profile.', 'error');
+    const data = await res.json().catch(() => ({}));
+    if (data && typeof data.success === 'boolean') return data;
+    return { success: false, message: res.status === 429 ? 'Too many attempts. Please wait a few minutes and try again.' : 'Something went wrong. Please try again.' };
   } catch (e) {
-    showPMsg('Network error. Please try again.', 'error');
-  } finally {
-    btn.disabled = false; btnText.textContent = 'Save Changes'; spinner.classList.remove('active');
+    return { success: false, message: 'Network error. Please try again.' };
   }
 }
 
-function showPMsg(text, type) {
-  const el = document.getElementById('profileMsg');
+function setBusy(btnId, textId, spinId, busy, busyText, idleText) {
+  const btn = document.getElementById(btnId), txt = document.getElementById(textId), sp = document.getElementById(spinId);
+  if (btn) btn.disabled = busy;
+  if (txt) txt.textContent = busy ? busyText : idleText;
+  if (sp) sp.classList.toggle('active', busy);
+}
+
+async function saveProfile() {
+  const name  = document.getElementById('pfName').value.trim();
+  const emailEl = document.getElementById('pfEmail');
+  const email = emailEl.value.trim();
+  const phone = document.getElementById('pfPhone').value.trim();
+  const pw    = (document.getElementById('pfEmailPw') || {}).value || '';
+
+  if (!name) { showPMsg('Please enter your name.', 'error'); return; }
+  if (!email) { showPMsg('Please enter your email.', 'error'); return; }
+  if (phone.replace(/\D/g, '').length < 10) { showPMsg('Enter a valid 10-digit phone number.', 'error'); return; }
+
+  setBusy('pfSaveBtn', 'pfSaveText', 'pfSpinner', true, 'Saving\u2026', 'Save Changes');
+  const data = await acctPost('update_profile', { name, email, phone, current_password: pw });
+  setBusy('pfSaveBtn', 'pfSaveText', 'pfSpinner', false, '', 'Save Changes');
+
+  if (data.success) {
+    emailEl.dataset.orig = data.email || email;
+    document.getElementById('pfName').value = data.name || name;
+    emailEl.value = data.email || email;
+    document.getElementById('pfPhone').value = data.phone || phone;
+    const pwBox = document.getElementById('pfEmailPw'); if (pwBox) pwBox.value = '';
+    pfEmailChanged();
+    const hello = document.querySelector('.acc-hello'); if (hello) hello.textContent = 'Hi, ' + (data.name || name);
+    showPMsg('Profile updated successfully!', 'success');
+  } else {
+    if (data.need_password) { pfEmailChanged(); const b = document.getElementById('pfEmailPw'); if (b) b.focus(); }
+    showPMsg(data.message || 'Could not update profile.', 'error');
+  }
+}
+
+function showMsgIn(id, text, type, ms) {
+  const el = document.getElementById(id);
   if (!el) return;
   el.textContent = text;
   el.className = 'profile-msg ' + (type === 'error' ? 'profile-msg-error' : 'profile-msg-success');
   el.style.display = 'block';
-  setTimeout(() => { el.style.display = 'none'; }, 4000);
+  clearTimeout(el._t);
+  if (ms) el._t = setTimeout(() => { el.style.display = 'none'; }, ms);
+}
+function showPMsg(text, type) { showMsgIn('profileMsg', text, type, 4000); }
+
+async function changePassword() {
+  const cur = document.getElementById('pwCurrent').value;
+  const nw  = document.getElementById('pwNew').value;
+  if (!cur || !nw) { showMsgIn('pwMsg', 'Enter your current and new password.', 'error', 6000); return; }
+  if (nw.length < 8) { showMsgIn('pwMsg', 'New password must be at least 8 characters.', 'error', 6000); return; }
+  if (nw === cur) { showMsgIn('pwMsg', 'Choose a password different from your current one.', 'error', 6000); return; }
+  setBusy('pwBtn', 'pwBtnText', 'pwSpinner', true, 'Updating\u2026', 'Update password');
+  const data = await acctPost('change_password', { current: cur, new: nw });
+  setBusy('pwBtn', 'pwBtnText', 'pwSpinner', false, '', 'Update password');
+  if (data.success) {
+    document.getElementById('pwCurrent').value = '';
+    document.getElementById('pwNew').value = '';
+    showMsgIn('pwMsg', data.message || 'Password changed.', 'success', 8000);
+  } else {
+    showMsgIn('pwMsg', data.message || 'Could not change the password.', 'error', 6000);
+  }
+}
+
+function toggleDelete(open) {
+  document.getElementById('delPanel').style.display = open ? 'block' : 'none';
+  document.getElementById('delOpenBtn').style.display = open ? 'none' : '';
+  const m = document.getElementById('delMsg'); if (m) m.style.display = 'none';
+  const pw = document.getElementById('delPassword');
+  if (pw) { pw.value = ''; if (open) pw.focus(); }
+}
+
+async function deleteAccount() {
+  const pw = document.getElementById('delPassword').value;
+  if (!pw) { showMsgIn('delMsg', 'Enter your password to confirm.', 'error', 6000); return; }
+  setBusy('delBtn', 'delBtnText', 'delSpinner', true, 'Deleting\u2026', 'Delete forever');
+  const data = await acctPost('delete_account', { password: pw });
+  if (!data.success) {
+    setBusy('delBtn', 'delBtnText', 'delSpinner', false, '', 'Delete forever');
+    showMsgIn('delMsg', data.message || 'Could not delete the account.', 'error', 9000);
+    return;
+  }
+  try { localStorage.removeItem('fs_last_order'); } catch (e) {}
+  const box = document.querySelector('.acc-pages');
+  if (box) box.innerHTML = '<div class="acc-deleted"><h1 class="acc-hello">Your account is deleted</h1>'
+    + '<p>Your profile, saved addresses and reviews have been removed. Thank you for ordering with us.</p>'
+    + '<a class="acc-login-btn" href="index.php">Back to the shop</a></div>';
+  window.scrollTo({ top: 0 });
+  history.replaceState(null, '', window.location.pathname);
 }
 
 // ══════════════════════════════════════════════════════════════
