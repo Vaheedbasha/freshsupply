@@ -629,8 +629,10 @@ body:not(.dark-mode) .fs-dialog-confirm:not(.danger) { background: var(--fs-leaf
   .cart-right-col .place-bar .submit-btn { flex: 1; min-height: 46px; margin: 0; }
   body:has(.place-bar) main.page-wrapper { padding-bottom: calc(var(--bottom-nav-height) + 80px + env(safe-area-inset-bottom)); }
   body:has(.place-bar) .back-to-top { display: none; }
-  /* while typing, the bar steps out of the keyboard's way */
-  body:has(.cart-right-col :is(input[type="text"], input[type="tel"], input[type="email"], textarea):focus) .cart-right-col .place-bar { position: static; border: 0; box-shadow: none; background: none; padding: 0; }
+  /* while typing, the bar slides out of the keyboard's way. It stays fixed, so nothing on the page moves,
+     and it slides back when the keyboard closes. */
+  .cart-right-col .place-bar { transition: transform .22s var(--fs-ease), opacity .22s var(--fs-ease), visibility 0s; }
+  body:has(.cart-right-col :is(input, textarea, select):focus) .cart-right-col .place-bar { transform: translateY(150%); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .22s var(--fs-ease), opacity .22s var(--fs-ease), visibility 0s .22s; }
 }
 
 /* Install app (hidden until the phone can actually install) */

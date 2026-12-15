@@ -18,6 +18,7 @@ function adminIcon(string $name, int $size = 20): string
         'moon'      => '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
         'sun'       => '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
         'menu'      => '<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
+        'users'     => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 13.8c2.2.8 3.5 2.8 3.5 6.2"/>',
         'user'      => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
         'refresh'   => '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
         'download'  => '<path d="M12 3v12"/><polyline points="7 11 12 16 17 11"/><path d="M4 20h16"/>',
@@ -39,6 +40,7 @@ function adminNavItems(bool $isFull): array
     ];
     if ($isFull) {
         $items[] = ['key' => 'vegetables', 'href' => 'vegetables.php', 'label' => 'Vegetables', 'icon' => 'vegetables'];
+        $items[] = ['key' => 'customers',  'href' => 'customers.php',  'label' => 'Customers',  'icon' => 'users'];
         $items[] = ['key' => 'settings',   'href' => 'settings.php',   'label' => 'Settings',   'icon' => 'settings'];
     }
     return $items;
@@ -47,7 +49,7 @@ function adminNavItems(bool $isFull): array
 /**
  * Print the top bar, side menu and phone tab bar.
  *
- * @param string   $active       key of the current page: index, orders, vegetables, settings, security
+ * @param string   $active       key of the current page: index, orders, vegetables, customers, settings, security
  * @param string   $title        page name shown in the top bar
  * @param array    $admin        currentAdmin()
  * @param bool     $isFull       full admin or order manager

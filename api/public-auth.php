@@ -166,12 +166,16 @@ if ($action === 'public_login' && $method === 'POST') {
         exit(json_encode(['success' => false, 'message' => 'Email and password are required.']));
 
     try {
-        $stmt = db()->prepare('SELECT * FROM public_users WHERE email=? AND is_active=1 LIMIT 1');
+        $stmt = db()->prepare('SELECT * FROM public_users WHERE email=? LIMIT 1');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
         if (!$user || !password_verify($password, $user['password']))
             exit(json_encode(['success' => false, 'message' => 'Invalid email or password.']));
+
+        // Said only after the right password, so it cannot be used to find out who has an account.
+        if (!(int)$user['is_active'])
+            exit(json_encode(['success' => false, 'message' => 'This account is switched off. Please contact us for help.']));
 
         if (!$user['email_verified'])
             exit(json_encode([

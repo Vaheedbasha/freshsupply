@@ -136,6 +136,9 @@ function isAdminLoggedIn(): bool {
 }
 /** 'ok' (active, session refreshed), 'gone' (missing or switched off) or 'error' (database unreachable: refuse this request only). */
 function _adminAccountState(int $id): string {
+    // The old password-only login (id 0) has no row in the admins table. It stays valid for as long as
+    // ALLOW_LEGACY_ADMIN is on in config.php, and ends the moment it is switched off.
+    if ($id === 0) return (defined('ALLOW_LEGACY_ADMIN') && ALLOW_LEGACY_ADMIN === true) ? 'ok' : 'gone';
     static $seen = [];
     if (isset($seen[$id])) return $seen[$id];
     try {

@@ -873,6 +873,88 @@ t('admin role change applies on the next request', function () use ($BASE, $pdo)
     $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['sectest_sess']);
 });
 
+echo "\nAdmin: switching customers off and on\n";
+function pubState(PDO $pdo, int $id): int { $q = $pdo->prepare('SELECT is_active FROM public_users WHERE id=?'); $q->execute([$id]); return (int)$q->fetchColumn(); }
+function switchPost(Client $a, int $id, string $to, bool $csrf = true): array {
+    $had = $a->csrf; if (!$csrf) $a->csrf = null;
+    $r = $a->req('POST', '/admin/customers.php', http_build_query(['id' => $id, 'to' => $to]), ['Content-Type: application/x-www-form-urlencoded'], false);
+    $a->csrf = $had; return $r;
+}
+t('customers page is for full admins only', function () use ($BASE, $pdo) {
+    [$s, $hdr] = (new Client($BASE))->req('GET', '/admin/customers.php');
+    ok($s === 302 && stripos($hdr, 'login.php') !== false, "signed-out visitor got HTTP $s");
+    ensureAdmin($pdo, 'sectest_cust', 'Sec#Cust-12345');
+    $pdo->prepare("UPDATE admins SET role='order_manager' WHERE username=?")->execute(['sectest_cust']);
+    $m = adminLogin($BASE, 'sectest_cust', 'Sec#Cust-12345');
+    [$s2] = $m->req('GET', '/admin/customers.php');
+    ok($s2 === 403, "order manager got HTTP $s2");
+    $id = publicUser($pdo, 'sw_check@example.test', 'Sw#Check-12345');
+    [$s3] = switchPost($m, $id, 'off');
+    ok($s3 === 403 && pubState($pdo, $id) === 1, 'an order manager switched a customer off');
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['sectest_cust']);
+    $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$id]);
+    [$s4] = (new Client($BASE))->req('POST', '/admin/customers.php', http_build_query(['id' => 1, 'to' => 'off']), ['Content-Type: application/x-www-form-urlencoded'], false);
+    ok($s4 === 403 || $s4 === 302, "signed-out POST got HTTP $s4");
+});
+t('page lists customers, finds them by search, and needs the security token to change one', function () use ($BASE, $pdo) {
+    $id = publicUser($pdo, 'sw_check@example.test', 'Sw#Check-12345');
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    [$s, , , $html] = $a->req('GET', '/admin/customers.php?q=' . rawurlencode('sw_check@example'));
+    ok($s === 200 && strpos($html, 'sw_check@example.test') !== false && strpos($html, 'Switch off') !== false, 'customer not found by search');
+    [, , , $none] = $a->req('GET', '/admin/customers.php?q=' . rawurlencode('no-such-person-zzz'));
+    ok(strpos($none, 'No customers match that.') !== false, 'empty search did not say so');
+    [, , , $inj] = $a->req('GET', '/admin/customers.php?q=' . rawurlencode('"><script>alert(1)</script>'));
+    ok(strpos($inj, '<script>alert(1)</script>') === false, 'search text was not escaped');
+    [$s2] = switchPost($a, $id, 'off', false);
+    ok($s2 === 403 && pubState($pdo, $id) === 1, "missing security token was accepted (HTTP $s2)");
+    [$s3] = switchPost($a, $id, 'maybe');
+    ok(pubState($pdo, $id) === 1, 'a bad value changed the account');
+    $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$id]);
+});
+t('switch off signs the customer out and blocks sign-in with a clear message; switch on restores it', function () use ($BASE, $pdo) {
+    $id = publicUser($pdo, 'sw_check@example.test', 'Sw#Check-12345');
+    $c = pubLoginClient($BASE, 'sw_check@example.test', 'Sw#Check-12345');
+    [, , $j] = $c->req('POST', '/api/place-order.php', order());
+    ok(!empty($j['success']) && orderOwner($pdo, $j['order_id']) === 'PUB' . $id, 'customer could not order before the switch');
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    [$s] = switchPost($a, $id, 'off');
+    ok($s === 302 && pubState($pdo, $id) === 0, "switch off failed (HTTP $s)");
+    [, , $j2] = $c->req('POST', '/api/place-order.php', order());
+    ok(strpos(orderOwner($pdo, $j2['order_id']), 'GUEST-') === 0, 'a switched-off customer kept ordering as themselves');
+    $login = function (string $pass) use ($BASE) {
+        $n = (new Client($BASE))->withCsrf();
+        return $n->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => 'sw_check@example.test', 'password' => $pass]), ['Content-Type: application/x-www-form-urlencoded'], false)[2];
+    };
+    $good = $login('Sw#Check-12345');
+    ok(empty($good['success']) && stripos((string)$good['message'], 'switched off') !== false, 'no clear message: ' . json_encode($good));
+    $bad = $login('wrong-password-1');
+    ok(empty($bad['success']) && stripos((string)$bad['message'], 'invalid') !== false && stripos((string)$bad['message'], 'switched off') === false, 'a wrong password learned about the account state: ' . json_encode($bad));
+    [, , , $html] = $a->req('GET', '/admin/customers.php?show=off&q=sw_check');
+    ok(strpos($html, 'Switched off') !== false && strpos($html, 'Switch on') !== false, 'switched-off customer not shown under Switched off');
+    [$s2] = switchPost($a, $id, 'on');
+    ok($s2 === 302 && pubState($pdo, $id) === 1, 'switch on failed');
+    $again = $login('Sw#Check-12345');
+    ok(!empty($again['success']), 'could not sign in after switching back on: ' . json_encode($again));
+    $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$id]);
+});
+t('the old password-only admin login stays valid only while it is enabled', function () {
+    $script = BASEPATH_T . '/tests/legacy_admin_probe.php';
+    foreach (['off' => 'out', 'on' => 'in'] as $mode => $want) {
+        $got = trim((string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' ' . escapeshellarg(BASEPATH_T) . ' ' . $mode));
+        ok($got === $want, "legacy admin with ALLOW_LEGACY_ADMIN $mode: expected $want, got '$got'");
+    }
+});
+t('admin menu shows Customers to full admins', function () use ($BASE) {
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    [, , , $html] = $a->req('GET', '/admin/index.php');
+    ok(strpos($html, 'href="customers.php"') !== false, 'no Customers link in the menu');
+});
+t('the Place Order bar stays fixed while typing and never turns into page content', function () {
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-premium.css');
+    ok(!preg_match('/:focus\)\s*\.cart-right-col \.place-bar\s*\{[^}]*position:\s*static/', $css), 'the bar still drops into the page while typing');
+    ok(preg_match('/:focus\)\s*\.cart-right-col \.place-bar\s*\{[^}]*translateY/', $css) === 1, 'the bar does not slide away while typing');
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);
