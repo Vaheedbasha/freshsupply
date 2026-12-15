@@ -542,6 +542,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
     </div><!-- /pub-forgot-form -->
 
 </div><!-- /auth-card -->
+<p class="auth-tagline">Fresh vegetables, delivered tomorrow</p>
 
 <script>
 // ── Global dialog (replaces alert()) ───────────────────────────
