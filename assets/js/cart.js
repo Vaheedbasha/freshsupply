@@ -4,6 +4,12 @@
  * Loaded on every page via layout.php.
  */
 
+/** Rupees for display: whole amounts plain (₹120), fractional ones with two decimals (₹7.50, ₹166.50). */
+function fsMoney(n) {
+  n = Math.round((Number(n) || 0) * 100) / 100;
+  return '\u20B9' + n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+}
+
 const Cart = {
 
   KEY: 'fs_cart',

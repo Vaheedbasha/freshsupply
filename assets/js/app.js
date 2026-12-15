@@ -164,7 +164,7 @@ function updateDeliveryMeter(subtotal) {
   const text = document.getElementById('fsDeliveryText');
   if (!fill || !text) return;
   const min = window.FREE_DELIVERY_MIN || 500;
-  const rs = n => '\u20B9' + n.toLocaleString('en-IN');
+  const rs = n => fsMoney(n);
   fill.style.transform = `scaleX(${Math.min(1, subtotal / min)})`;
   text.textContent = subtotal >= min
     ? 'Free delivery unlocked'
@@ -176,7 +176,7 @@ function updateDeliveryMeter(subtotal) {
 /** The line under the item count in the floating cart bar. */
 function cartBarNote(subtotal) {
   const minOrder = window.MIN_ORDER || 100;
-  if (subtotal < minOrder) return `Add \u20B9${(minOrder - subtotal).toLocaleString('en-IN')} to order`;
+  if (subtotal < minOrder) return `Add ${fsMoney((minOrder - subtotal))} to order`;
   if (subtotal < (window.FREE_DELIVERY_MIN || 500)) return `+ \u20B9${TRANSPORT} delivery`;
   return 'Free delivery';
 }
@@ -306,7 +306,7 @@ function mobileCard(veg, i) {
       <div class="veggie-info">
         <div class="veggie-name">${escHtml(veg.name)}</div>
         <div class="veggie-price">
-          <strong>&#8377;${parseFloat(veg.price).toLocaleString('en-IN')}</strong>
+          <strong>${fsMoney(parseFloat(veg.price))}</strong>
           <span class="veggie-unit">/ ${escHtml(unitShort(veg.unit))}</span>
         </div>
       </div>
@@ -372,7 +372,7 @@ function desktopRow(veg, i) {
       <div class="d-veg-info">
         <span class="d-veg-name">${escHtml(veg.name)}</span>
         <span class="d-veg-price">
-          &#8377;${parseFloat(veg.price).toLocaleString('en-IN')}
+          ${fsMoney(parseFloat(veg.price))}
           <em>/ ${escHtml(unitShort(veg.unit))}</em>
         </span>
       </div>
@@ -514,7 +514,7 @@ function updateSummaryPanel() {
         <span class="summary-item-qty">${displayQty(item.qty, item.unit)}</span>
       </div>
       <span class="summary-item-price">
-        &#8377;${(item.qty * item.price).toLocaleString('en-IN')}
+        ${fsMoney((item.qty * item.price))}
       </span>
     </div>`).join('');
 
@@ -538,17 +538,17 @@ function updateSummaryPanel() {
   const totEl        = document.getElementById('summaryTotal');
   const transportRow = document.getElementById('summaryTransportRow');
 
-  if (subEl) subEl.textContent = `\u20B9${subtotal.toLocaleString('en-IN')}`;
+  if (subEl) subEl.textContent = `${fsMoney(subtotal)}`;
 
   if (transportRow) {
     if (freeDelivery) {
       transportRow.innerHTML = '<span style="color:var(--green-primary);font-weight:600;">Free delivery</span><span style="color:var(--green-primary);">₹0</span>';
     } else {
-      transportRow.innerHTML = `<span>Transport</span><span>₹${TRANSPORT.toLocaleString('en-IN')}</span>`;
+      transportRow.innerHTML = `<span>Transport</span><span>${fsMoney(TRANSPORT)}</span>`;
     }
   }
 
-  if (totEl) totEl.textContent = `\u20B9${total.toLocaleString('en-IN')}`;
+  if (totEl) totEl.textContent = `${fsMoney(total)}`;
 
   if (summaryBill)   summaryBill.style.display   = 'block';
   if (summaryAction) summaryAction.style.display = 'block';
@@ -650,7 +650,7 @@ function updateCartUI() {
     const noteEl = bar.querySelector('.cart-bar-note');
     if (noteEl) noteEl.textContent = cartBarNote(subtotal);
     if (totalEl) {
-      const next = `\u20B9${subtotal.toLocaleString('en-IN')}`;
+      const next = `${fsMoney(subtotal)}`;
       if (totalEl.textContent !== next) {
         const btn = bar.querySelector('.sticky-cart-btn');
         btn.classList.remove('fs-bump');

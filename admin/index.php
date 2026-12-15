@@ -164,7 +164,7 @@ catch (Exception $e) {}
         <span class="badge status-<?= $roStatus ?>"><?= htmlspecialchars(ucfirst(str_replace('_', ' ', (string)$ro['status']))) ?></span>
       </div>
       <div style="display:flex;align-items:center;gap:12px;">
-        <span class="recent-order-total">₹<?= number_format($ro['total'], 0) ?></span>
+        <span class="recent-order-total">₹<?= fs_money($ro['total']) ?></span>
         <span class="recent-order-date"><?= date('d M', strtotime($ro['delivery_date'])) ?></span>
       </div>
     </div>
@@ -213,7 +213,7 @@ async function loadCharts(isRefresh) {
       updateStat('statTotalOrders', data.total_orders);
       updateStat('statDelivered', data.delivered);
       updateStat('statPending', data.pending || 0);
-      updateStat('statRevenue', '₹' + Number(data.total_revenue || 0).toLocaleString('en-IN'));
+      updateStat('statRevenue', '₹' + Math.round(Number(data.total_revenue || 0)).toLocaleString('en-IN'));
       fetchVegCount();
     }
 
@@ -352,7 +352,7 @@ document.addEventListener('keydown', function(e) {
       updateStat('statTotalOrders', data.total_orders);
       updateStat('statDelivered', data.delivered);
       updateStat('statPending', data.pending || 0);
-      updateStat('statRevenue', '₹' + Number(data.total_revenue || 0).toLocaleString('en-IN'));
+      updateStat('statRevenue', '₹' + Math.round(Number(data.total_revenue || 0)).toLocaleString('en-IN'));
       fetchVegCount();
       if (chartInstances.statusChart) {
         chartInstances.statusChart.data.datasets[0].data = [data.delivered||0, data.pending||0, data.confirmed||0, data.cancelled||0];

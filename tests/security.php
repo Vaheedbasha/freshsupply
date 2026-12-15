@@ -507,8 +507,8 @@ t('every external script/stylesheet has an integrity hash', function () {
     ok(!$bad, 'missing integrity: ' . implode(' | ', array_slice($bad, 0, 3)));
 });
 t('order lookup pages escape user data before putting it in HTML', function () {
-    $src = file_get_contents(BASEPATH_T . '/order-success.php');
-    foreach (['o.hotel_name', 'o.contact', 'o.delivery_address'] as $f) ok(!preg_match('/\$\{\s*' . preg_quote($f, '/') . '\b/', $src), "order-success.php prints $f without escaping");
+    $src = file_get_contents(BASEPATH_T . '/track-order.php');
+    foreach (['o.hotel_name', 'o.contact', 'o.delivery_address'] as $f) ok(!preg_match('/\$\{\s*' . preg_quote($f, '/') . '\b/', $src), "track-order.php prints $f without escaping");
     $app = file_get_contents(BASEPATH_T . '/assets/js/app.js');
     ok(!preg_match('/\$\{\s*veg\.name\s*\}/', $app), 'app.js prints veg.name without escaping');
 });
@@ -581,15 +581,15 @@ t('no emoji in the ordering page markup or its script', function () {
 });
 
 echo "\nCart and checkout restyle (Phase 3)\n";
-$cartFiles = ['cart.php', 'assets/js/cart-page.js', 'order-success.php'];
-t('cart, checkout and order-success carry no emoji', function () use ($cartFiles) {
+$cartFiles = ['cart.php', 'assets/js/cart-page.js'];
+t('cart and checkout carry no emoji', function () use ($cartFiles) {
     $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B50}\x{FE0F}]/u';
     foreach ($cartFiles as $f) {
         $n = 0; foreach (explode("\n", file_get_contents(BASEPATH_T . '/' . $f)) as $l) if (preg_match($re, $l) || preg_match('/\\\\u(d83[c-f]|2[67][0-9a-f]{2}|fe0f)/i', $l)) $n++; // also catches \uXXXX escapes
         ok($n === 0, "$f still has $n line(s) with an emoji");
     }
 });
-t('cart, checkout and order-success use the design palette, not the old greens and reds', function () use ($cartFiles) {
+t('cart and checkout use the design palette, not the old greens and reds', function () use ($cartFiles) {
     foreach ($cartFiles as $f) {
         $src = strtoupper(file_get_contents(BASEPATH_T . '/' . $f));
         foreach (['#2E7D32', '#E53935', '#4CAF50', '#F4F6F4', '#1F2937', '#E8F5E9', '#FEF2F2'] as $old) ok(strpos($src, $old) === false, "$f still uses $old");
@@ -603,8 +603,17 @@ t('no inline shadows and no long dashes in checkout copy', function () use ($car
         ok(strpos($vis, '—') === false && strpos($vis, '&mdash;') === false, "$f has a long dash in visible copy");
     }
 });
-t('title of the order-success page is plain text', function () {
-    ok(strpos(file_get_contents(BASEPATH_T . '/order-success.php'), 'Order Placed! ') === false, 'title still has decoration');
+t('old order-success page only forwards to Track Order and shows no order data', function () {
+    $src = file_get_contents(BASEPATH_T . '/order-success.php');
+    ok(strpos($src, 'Location: track-order.php') !== false, 'does not forward to track-order.php');
+    ok(stripos($src, 'SELECT') === false && stripos($src, 'delivery_address') === false && stripos($src, 'db()') === false, 'still reads order data');
+});
+t('order confirmation shows exact amounts and keeps a way forward', function () {
+    $js = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
+    ok(strpos($js, 'Continue shopping') !== false, 'confirmation has no Continue shopping button');
+    ok(strpos($js, 'startRedirectCountdown') === false, 'confirmation still auto-redirects');
+    ok(strpos($js, "toLocaleString('en-IN')") === false, 'cart-page.js formats money without fsMoney()');
+    ok(fs_money(166.5) === '166.50' && fs_money(120) === '120' && fs_money(7.5) === '7.50' && fs_money('1234') === '1,234', 'fs_money() output is wrong');
 });
 
 echo "\nLogin, sign-up and reset page restyle (Phase 3b)\n";
@@ -705,7 +714,7 @@ t('JavaScript on the restyled pages still parses (node --check on files and inli
     foreach (['assets/js/dashboard.js', 'assets/js/app.js', 'assets/js/cart-page.js'] as $f) {
         $check(file_get_contents(BASEPATH_T . '/' . $f), $f);
     }
-    foreach (['my-account.php', 'track-order.php', 'login.php', 'reset-password.php', 'cart.php', 'order-success.php'] as $f) {
+    foreach (['my-account.php', 'track-order.php', 'login.php', 'reset-password.php', 'cart.php'] as $f) {
         $src = file_get_contents(BASEPATH_T . '/' . $f);
         preg_match_all('#<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>#s', $src, $m);
         foreach ($m[1] as $i => $code) $check(preg_replace('#<\?.*?\?>#s', '0', $code), "$f inline script " . ($i + 1));

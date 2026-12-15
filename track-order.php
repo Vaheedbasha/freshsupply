@@ -134,7 +134,7 @@ ob_start();
       <?php endif; ?>
       <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;border-top:1px solid var(--border);margin-top:6px;padding-top:10px;">
         <span style="color:var(--text-secondary);">Total</span>
-        <span style="font-weight:700;color:var(--green-primary);font-size:16px;">₹<?= number_format($order['total'], 0) ?></span>
+        <span style="font-weight:700;color:var(--green-primary);font-size:16px;">₹<?= fs_money($order['total']) ?></span>
       </div>
     </div>
 
@@ -162,8 +162,8 @@ ob_start();
           <tr style="border-bottom:1px solid var(--bg);">
             <td style="padding:8px 4px;font-weight:600;"><?= $name ?></td>
             <td style="text-align:center;padding:8px 4px;color:var(--text-secondary);"><?= $qty ?> <?= $unit ?></td>
-            <td style="text-align:right;padding:8px 4px;color:var(--text-secondary);">₹<?= number_format($price, $price == intval($price) ? 0 : 2) ?></td>
-            <td style="text-align:right;padding:8px 4px;font-weight:700;">₹<?= number_format($lineTotal, $lineTotal == intval($lineTotal) ? 0 : 2) ?></td>
+            <td style="text-align:right;padding:8px 4px;color:var(--text-secondary);">₹<?= fs_money($price) ?></td>
+            <td style="text-align:right;padding:8px 4px;font-weight:700;">₹<?= fs_money($lineTotal) ?></td>
           </tr>
           <?php endforeach; ?>
         </tbody>
@@ -179,6 +179,19 @@ ob_start();
   </div>
   <?php endif; ?>
 
+<script>
+// Fill in the order ID and phone from the last order placed on this phone, so nobody has to retype them.
+(function () {
+  try {
+    var last = JSON.parse(localStorage.getItem('fs_last_order') || 'null');
+    if (!last) return;
+    var idEl = document.querySelector('input[name="order_id"]');
+    var phEl = document.querySelector('input[name="phone"]');
+    if (idEl && !idEl.value) idEl.value = last.id || '';
+    if (phEl && !phEl.value && idEl && idEl.value === last.id) phEl.value = last.phone || '';
+  } catch (e) {}
+})();
+</script>
 </main>
 <?php
 $pageBody = ob_get_clean();

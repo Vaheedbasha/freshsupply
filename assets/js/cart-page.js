@@ -380,13 +380,14 @@ function showCartAddrForm() {
   });
   // Reset form fields
   document.getElementById('cartAddrLabel').value = 'Home';
-  document.getElementById('cartAddrName').value = '';
+  // New addresses start with the account's own name and phone, so there is less to type
+  document.getElementById('cartAddrName').value = window.CUSTOMER_NAME || '';
   document.getElementById('cartAddrLine1').value = '';
   document.getElementById('cartAddrLine2').value = '';
   document.getElementById('cartAddrCity').value = '';
   document.getElementById('cartAddrState').value = '';
   document.getElementById('cartAddrPincode').value = '';
-  document.getElementById('cartAddrPhone').value = '';
+  document.getElementById('cartAddrPhone').value = window.CUSTOMER_PHONE || '';
   document.getElementById('cartAddrDefault').checked = false;
   document.getElementById('cartAddrId').value = '';
   document.getElementById('cartAddrSaveText').textContent = 'Save Address';
@@ -588,7 +589,7 @@ function buildRow(item) {
     '        <button class="cqty-btn cqty-plus" onclick="' + (weight ? 'cartCycleQty' : 'cartQtyChange') + '(\'' + item.id + '\',1)" aria-label="Increase quantity of ' + item.name + '">+</button>',
     '      </div>',
     '    </div>',
-    '    <div class="ci-line-price" id="cprice-' + item.id + '">\u20B9' + (item.qty * item.price).toLocaleString('en-IN') + '</div>',
+    '    <div class="ci-line-price" id="cprice-' + item.id + '">' + fsMoney((item.qty * item.price)) + '</div>',
     '  </div>',
     '  <div class="ci-bottom" id="cqty-wrap-m-' + item.id + '">',
     '    ' + minusOrTrash('cbtn-minus-m-' + item.id) + '',
@@ -688,7 +689,7 @@ function patchRow(id, qty, price) {
   });
 
   const priceEl = document.getElementById('cprice-' + id);
-  if (priceEl) priceEl.textContent = '\u20B9' + (qty * price).toLocaleString('en-IN');
+  if (priceEl) priceEl.textContent = fsMoney((qty * price));
 }
 
 function refreshBill() {
@@ -698,7 +699,7 @@ function refreshBill() {
   const transport       = freeDelivery ? 0 : TRANSPORT;
   const total           = subtotal + transport;
   const subEl = document.getElementById('billSubtotal');
-  if (subEl) subEl.textContent = '\u20B9' + subtotal.toLocaleString('en-IN');
+  if (subEl) subEl.textContent = fsMoney(subtotal);
   const transportRow = document.getElementById('transportRow');
   const transportPrice = document.getElementById('billTransportPrice');
   const freeRow = document.getElementById('freeDeliveryRow');
@@ -708,16 +709,16 @@ function refreshBill() {
   } else {
     if (transportRow) transportRow.style.display = 'flex';
     if (freeRow) freeRow.style.display = 'none';
-    if (transportPrice) transportPrice.textContent = '\u20B9' + transport.toLocaleString('en-IN');
+    if (transportPrice) transportPrice.textContent = fsMoney(transport);
   }
   const totEl = document.getElementById('billTotal');
-  if (totEl) totEl.textContent = '\u20B9' + total.toLocaleString('en-IN');
+  if (totEl) totEl.textContent = fsMoney(total);
   const barTotal = document.getElementById('placeBarTotal');
-  if (barTotal) barTotal.textContent = '\u20B9' + total.toLocaleString('en-IN');
+  if (barTotal) barTotal.textContent = fsMoney(total);
   const barNote = document.getElementById('placeBarNote');
   if (barNote) {
     const short = (window.MIN_ORDER || 100) - subtotal;
-    barNote.textContent = short > 0 ? 'Add \u20B9' + short.toLocaleString('en-IN') + ' more'
+    barNote.textContent = short > 0 ? 'Add ' + fsMoney(short) + ' more'
       : transport ? 'incl. \u20B9' + transport + ' delivery' : 'Free delivery';
   }
   updateMinOrderProgress(subtotal);
@@ -742,9 +743,9 @@ function updateMinOrderProgress(subtotal) {
     if (subtotal >= freeMin) {
       barText.innerHTML = '<strong>Free delivery</strong>';
     } else if (subtotal < minOrder) {
-      barText.innerHTML = 'Add \u20B9' + (minOrder - subtotal).toLocaleString('en-IN') + ' more (min. \u20B9' + minOrder.toLocaleString('en-IN') + ' order)';
+      barText.innerHTML = 'Add ' + fsMoney((minOrder - subtotal)) + ' more (min. ' + fsMoney(minOrder) + ' order)';
     } else {
-      barText.innerHTML = 'Add \u20B9' + remaining.toLocaleString('en-IN') + ' more for <strong>free delivery</strong>';
+      barText.innerHTML = 'Add ' + fsMoney(remaining) + ' more for <strong>free delivery</strong>';
     }
   }
 }
@@ -780,9 +781,9 @@ function showMinOrderDialog(subtotal, minOrder) {
   const backdrop = document.getElementById('minOrderBackdrop');
   const dialog = document.getElementById('minOrderDialog');
   if (!backdrop || !dialog) return;
-  document.getElementById('minOrderCurrent').textContent = '\u20B9' + subtotal.toLocaleString('en-IN');
-  document.getElementById('minOrderRequired').textContent = '\u20B9' + minOrder.toLocaleString('en-IN');
-  document.getElementById('minOrderShortfall').textContent = '\u20B9' + (minOrder - subtotal).toLocaleString('en-IN');
+  document.getElementById('minOrderCurrent').textContent = fsMoney(subtotal);
+  document.getElementById('minOrderRequired').textContent = fsMoney(minOrder);
+  document.getElementById('minOrderShortfall').textContent = fsMoney((minOrder - subtotal));
   backdrop.classList.add('visible');
   dialog.classList.add('visible');
 }
@@ -811,7 +812,7 @@ function updateStickyBar() {
   const countEl = bar.querySelector('.cart-bar-count');
   const totalEl = bar.querySelector('.cart-bar-total');
   if (countEl) countEl.textContent = uniqueCount + ' ' + (uniqueCount === 1 ? 'Item' : 'Items');
-  if (totalEl) totalEl.textContent = '\u20B9' + subtotal.toLocaleString('en-IN');
+  if (totalEl) totalEl.textContent = fsMoney(subtotal);
 }
 
 // ── Submit order ──────────────────────────────────────────────
@@ -898,7 +899,7 @@ async function submitOrder() {
 function showSubmitConfirm(itemCount, deliveryDate, total) {
   document.getElementById('confirmItemCount').textContent = itemCount + ' ' + (itemCount === 1 ? 'item' : 'items');
   document.getElementById('confirmDeliveryDate').textContent = new Date(deliveryDate + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-  document.getElementById('confirmTotal').textContent = '\u20B9' + total.toLocaleString('en-IN');
+  document.getElementById('confirmTotal').textContent = fsMoney(total);
   document.getElementById('submitConfirmBackdrop').classList.add('visible');
   document.getElementById('submitConfirmDialog').classList.add('visible');
 }
@@ -998,7 +999,7 @@ async function confirmSubmitOrder() {
     const orderId   = data.order_id || '';
     const savedTotal = data.total || obj.total;
     closeSubmitConfirm();
-    showSuccessScreen(obj.payload, obj.items, savedTotal, obj.deliveryDate, orderId);
+    showSuccessScreen(obj.payload, obj.items, savedTotal, obj.deliveryDate, orderId, data);
     Cart.clear();
     window._pendingOrder = null;
   } catch (err) {
@@ -1010,86 +1011,98 @@ async function confirmSubmitOrder() {
   }
 }
 
-function showSuccessScreen(payload, items, total, deliveryDate, orderId) {
+function showSuccessScreen(payload, items, total, deliveryDate, orderId, server) {
+  server = server || {};
   const cartContent = document.getElementById('cartContent') || document.getElementById('main-content');
   if (cartContent) cartContent.style.display = 'none';
   const screen = document.getElementById('successScreen');
   screen.classList.add('visible');
 
-  const dateFormatted = new Date((deliveryDate || payload.delivery_date) + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
-  const displayOrderId = orderId || payload.order_id || 'ORD-' + Math.random().toString(36).toUpperCase().substr(2, 6);
-  const waNumber = window.SUPPLIER_WHATSAPP || '9999999999';
-  const waMsg    = encodeURIComponent('Hi! I just placed order ' + displayOrderId + ' on FreshSupply.');
-  const typeDisplay = payload.delivery_type === 'same_day' ? ' (Same Day)' : '';
+  const displayOrderId = orderId || payload.order_id || '';
+  const isCod = payload.payment_method !== 'razorpay';
   const isLoggedIn = window.CUSTOMER_TYPE === 'public';
+  const waNumber = window.SUPPLIER_WHATSAPP || '9999999999';
+  const waMsg = encodeURIComponent('Hi! I just placed order ' + displayOrderId + ' on FreshSupply.');
+  const when = new Date((deliveryDate || payload.delivery_date) + 'T00:00:00');
+  const dateLong = when.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const dateShort = when.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+  const typeDisplay = payload.delivery_type === 'same_day' ? ' (same day)' : '';
 
-  var detailsHtml = [
-    '<div class="success-detail-row"><span class="success-detail-label">Order ID</span><span class="success-detail-value" style="color:var(--green-primary)">' + displayOrderId + '</span></div>',
-    '<div class="success-detail-row"><span class="success-detail-label">Name</span><span class="success-detail-value">' + esc(payload.customer_name || payload.hotel_name || '') + '</span></div>',
-    '<div class="success-detail-row"><span class="success-detail-label">Delivery</span><span class="success-detail-value">' + dateFormatted + typeDisplay + '</span></div>',
-    '<div class="success-detail-row"><span class="success-detail-label">Items</span><span class="success-detail-value">' + items.length + ' ' + (items.length === 1 ? 'vegetable' : 'vegetables') + '</span></div>',
-    '<div class="success-detail-row"><span class="success-detail-label">Total</span><span class="success-detail-value" style="color:var(--green-primary)">\u20B9' + total.toLocaleString('en-IN') + '</span></div>',
-    '<div class="success-detail-row"><span class="success-detail-label">Payment</span><span class="success-detail-value">' + (payload.payment_method === 'razorpay' ? 'Razorpay (Paid)' : 'Cash on Delivery') + '</span></div>'
-  ];
-  if (payload.delivery_address) {
-    detailsHtml.push('<div class="success-detail-row"><span class="success-detail-label">Address</span><span class="success-detail-value">' + esc(payload.delivery_address) + '</span></div>');
-  }
-  if (payload.instructions) {
-    detailsHtml.push('<div class="success-detail-row"><span class="success-detail-label">Notes</span><span class="success-detail-value">' + esc(payload.instructions) + '</span></div>');
-  }
-  detailsHtml.push('<div class="success-detail-row" style="border-bottom:none;padding-top:12px;"><span class="success-detail-label">Contact</span><a href="https://wa.me/' + waNumber + '?text=' + waMsg + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:#25D366;color:#fff;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;transition:0.2s;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg> WhatsApp Supplier</a></div>');
+  // Amounts come from the server so they match what was saved; fall back to what the cart worked out.
+  const subtotal = server.subtotal !== undefined ? Number(server.subtotal) : Number(payload.subtotal || 0);
+  const fee = server.delivery_fee !== undefined ? Number(server.delivery_fee) : Number(payload.delivery_fee || 0);
 
-  document.getElementById('successDetails').innerHTML = detailsHtml.join('\n');
+  document.getElementById('successTitle').textContent = isCod ? 'Order placed' : 'Payment received';
+  document.getElementById('successSub').textContent = isCod
+    ? 'Please keep ' + fsMoney(total) + ' in cash ready for delivery.'
+    : 'Your payment went through. Nothing more to pay.';
 
-  // Add action buttons below the details
+  const row = (label, value, cls) =>
+    '<div class="success-detail-row' + (cls ? ' ' + cls : '') + '"><span class="success-detail-label">' + label + '</span><span class="success-detail-value">' + value + '</span></div>';
+
+  const itemRows = items.map(function(it) {
+    const line = Math.round(it.qty * it.price * 100) / 100;
+    return '<div class="success-item"><div><div class="success-item-name">' + esc(it.name) + '</div>' +
+           '<div class="success-item-qty">' + esc(displayQty(it.qty, it.unit)) + ' \u00D7 ' + fsMoney(it.price) + '</div></div>' +
+           '<div class="success-item-total">' + fsMoney(line) + '</div></div>';
+  }).join('');
+
+  const html = [
+    '<div class="success-id"><div><div class="success-id-label">Order ID</div><div class="success-id-value">' + esc(displayOrderId) + '</div></div>' +
+      '<button type="button" class="success-copy" id="successCopyBtn">Copy</button></div>',
+    row('Delivery', esc(dateLong + typeDisplay)),
+    row('Name', esc(payload.customer_name || payload.hotel_name || '')),
+    payload.delivery_address ? row('Address', esc(payload.delivery_address)) : '',
+    payload.instructions ? row('Notes', esc(payload.instructions)) : '',
+    '<div class="success-section-title">' + items.length + ' ' + (items.length === 1 ? 'item' : 'items') + '</div>',
+    itemRows,
+    row('Subtotal', fsMoney(subtotal), 'success-sum'),
+    row('Delivery fee', fee > 0 ? fsMoney(fee) : 'Free', 'success-sum'),
+    row('Total', fsMoney(total), 'success-sum success-grand'),
+    row('Payment', isCod ? 'Cash on delivery' : 'Paid online (Razorpay)', 'success-sum'),
+  ].join('');
+  document.getElementById('successDetails').innerHTML = html;
+
+  const details = document.getElementById('successDetails');
+  details.insertAdjacentHTML('afterend',
+    '<div class="success-next"><div class="success-section-title">What happens next</div><ol>' +
+    '<li>The supplier confirms your order.</li>' +
+    '<li>Your vegetables are packed and delivered on ' + esc(dateShort) + '.</li>' +
+    '<li>' + (isCod ? 'Pay in cash when they arrive.' : 'Nothing to pay at the door.') + '</li></ol></div>');
+
+  const waIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>';
+  const idParam = encodeURIComponent(displayOrderId);
   const actionsEl = document.getElementById('successActions');
   if (actionsEl) {
-    var actionsHtml = '';
-    // Track Order button
-    if (displayOrderId) {
-      actionsHtml += '<a href="track-order.php?order_id=' + encodeURIComponent(displayOrderId) + '" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;background:var(--fs-surface-2);color:#3A3A32;border-radius:14px;font-size:14px;font-weight:600;text-decoration:none;transition:0.2s;width:100%;box-sizing:border-box;">Track This Order</a>';
-    }
-    // My Orders button for logged-in users
-    if (isLoggedIn) {
-      actionsHtml += '<a href="my-account.php" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;background:transparent;color:var(--fs-ink-2);border:1.5px solid var(--fs-line);border-radius:14px;font-size:13px;font-weight:600;text-decoration:none;transition:0.2s;width:100%;box-sizing:border-box;margin-top:8px;">View My Orders</a>';
-    }
-    actionsEl.innerHTML = actionsHtml;
-
-    // Start auto-redirect countdown for logged-in users
-    if (isLoggedIn && displayOrderId) {
-      startRedirectCountdown();
-    }
+    actionsEl.innerHTML =
+      '<a href="index.php" class="new-order-btn success-primary">Continue shopping</a>' +
+      (displayOrderId ? '<a href="track-order.php?order_id=' + idParam + '" class="success-btn-line">Track this order</a>' : '') +
+      (isLoggedIn ? '<a href="my-account.php?tab=orders&new_order=' + idParam + '" class="success-btn-line">View my orders</a>' : '') +
+      '<a href="https://wa.me/' + encodeURIComponent(waNumber) + '?text=' + waMsg + '" target="_blank" rel="noopener" class="success-wa">' + waIcon + ' Questions? WhatsApp us</a>' +
+      (isLoggedIn ? '' : '<div class="success-nudge">Want all your orders in one place? <a href="login.php?signup=1">Create a free account</a></div>');
   }
+
+  // Remember the order on this phone so Track Order can fill itself in later.
+  try {
+    if (displayOrderId) localStorage.setItem('fs_last_order', JSON.stringify({ id: displayOrderId, phone: payload.customer_phone || '' }));
+  } catch (e) {}
+
+  const copyBtn = document.getElementById('successCopyBtn');
+  if (copyBtn) copyBtn.addEventListener('click', function() {
+    const done = function() { copyBtn.textContent = 'Copied'; setTimeout(function() { copyBtn.textContent = 'Copy'; }, 2000); };
+    // Older browsers, or a refused clipboard permission, fall back to selecting a hidden box and copying from it.
+    const fallback = function() {
+      const ta = document.createElement('textarea');
+      ta.value = displayOrderId; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      if (ok) done();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(displayOrderId).then(done, fallback);
+    else fallback();
+  });
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
-// ── Auto-redirect countdown for logged-in users ────────────────
-function startRedirectCountdown() {
-  let countdown = 15;
-  let cancelled = false;
-  const bar = document.createElement('div');
-  bar.style.cssText = 'display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--fs-ink-3);margin-top:12px;animation:fadeInUp 0.4s ease;';
-  bar.innerHTML = `
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-    </svg>
-    Redirecting to your orders in <span id="successRedirectCount" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:var(--fs-surface-2);border-radius:50%;font-size:11px;font-weight:700;color:var(--fs-ink-2);">15</span>s
-    <a href="javascript:void(0)" onclick="window._cancelRedirect=true;this.parentElement.style.display='none'" style="color:var(--fs-leaf);font-weight:600;text-decoration:none;margin-left:4px;">Stay</a>
-  `;
-
-  const container = document.getElementById('successActions');
-  if (container) container.parentElement.appendChild(bar);
-
-  const timer = setInterval(function() {
-    countdown--;
-    if (window._cancelRedirect) { clearInterval(timer); return; }
-    const el = document.getElementById('successRedirectCount');
-    if (el) el.textContent = countdown;
-    if (countdown <= 0) {
-      clearInterval(timer);
-      window.location.href = 'my-account.php';
-    }
-  }, 1000);
-}
- 

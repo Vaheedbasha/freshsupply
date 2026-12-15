@@ -111,8 +111,8 @@ ob_start();
       <path d="M20 6L9 17l-5-5"/>
     </svg>
   </div>
-  <h2 class="success-title">Order Submitted!</h2>
-  <p class="success-sub">Your order has been sent to the supplier.</p>
+  <h2 class="success-title" id="successTitle">Order placed</h2>
+  <p class="success-sub" id="successSub">Your order has been sent to the supplier.</p>
   <div class="success-details" id="successDetails"></div>
   <div id="successActions" style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:400px;">
     <a href="index.php" class="new-order-btn">
@@ -400,7 +400,7 @@ ob_start();
           <input type="hidden" id="sessionVerified" value="1">
           <p class="cart-account-hint" style="font-size:12px;color:var(--text-muted);margin-top:8px;">
             Want to track your orders?
-            <a href="login.php" style="color:var(--green-primary);font-weight:600;">Create a free account</a>
+            <a href="login.php?signup=1" style="color:var(--green-primary);font-weight:600;">Create a free account</a>
           </p>
         </div>
         <?php endif; ?>
@@ -511,6 +511,8 @@ ob_start();
   window.CUTOFF_TIME         = '<?= getStoreSetting('same_day_cutoff_time', '11:00') ?>';
   window.CUSTOMER_TYPE       = '<?= $pubLoggedIn ? 'public' : 'guest' ?>';
   window.SUPPLIER_WHATSAPP   = '<?= SUPPLIER_WHATSAPP ?>';
+  window.CUSTOMER_NAME       = <?= json_encode((string)($publicUser['name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+  window.CUSTOMER_PHONE      = <?= json_encode((string)($publicUser['phone'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
   window.COD_ENABLED         = <?= (int)getStoreSetting('cod_enabled', '1') ?>;
   window.RAZORPAY_ENABLED    = <?= (int)getStoreSetting('razorpay_enabled', '0') ?>;
   window.RAZORPAY_KEY_ID     = '<?= getStoreSetting('razorpay_key_id', '') ?>';

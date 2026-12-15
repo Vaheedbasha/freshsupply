@@ -835,6 +835,9 @@ async function sendForgotPassword() {
     resetBtn('pubForgotBtn','pubForgotTxt','pubForgotSpinner','Send Reset Link');
   }
 }
+
+// login.php?signup=1 opens the Create Account form (used by the 'Create a free account' links)
+if (/[?&]signup=1\b/.test(location.search)) showRegister();
 </script>
 
 </body>

@@ -310,7 +310,7 @@ function orderCard(order) {
       <div class="dash-order-foot">
         <div class="dash-total">
           <span>Total</span>
-          <strong>&#8377;${parseFloat(order.total).toLocaleString('en-IN')}</strong>
+          <strong>${fsMoney(parseFloat(order.total))}</strong>
         </div>
         ${cancelBtn}
       </div>

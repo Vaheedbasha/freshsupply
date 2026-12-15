@@ -64,6 +64,12 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/config.php';
 
+/** Rupees for display, without the symbol: 120 stays "120", 166.5 becomes "166.50". Matches fsMoney() in cart.js. */
+function fs_money($n): string {
+    $n = round((float)$n, 2);
+    return number_format($n, $n == floor($n) ? 0 : 2);
+}
+
 if (defined('APP_DEBUG') && APP_DEBUG === true) {
     @ini_set('display_errors', '1');
 }

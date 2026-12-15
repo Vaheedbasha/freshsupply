@@ -180,7 +180,7 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
             </div>
           </div>
           <div class="order-card-right">
-            <span class="order-card-total">₹<?= number_format($o['total'], 0) ?></span>
+            <span class="order-card-total">₹<?= fs_money($o['total']) ?></span>
             <span style="font-size:14px;color:var(--fs-ink-2);"><?= $itemCount ?> <?= $itemCount === 1 ? "item" : "items" ?></span>
           </div>
         </div>
@@ -202,11 +202,11 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
                       $name = $item['name'] ?? 'Unknown'; $qty = (float)($item['qty'] ?? 0); $unit = $item['unit'] ?? 'Kg';
                       $price = (float)($item['price'] ?? 0); $lineTotal = $qty * $price; $itemsSubtotal += $lineTotal;
                     ?>
-                    <tr><td style="font-weight:600;"><?= htmlspecialchars($name) ?></td><td><?= $qty ?> <?= htmlspecialchars($unit) ?></td><td>₹<?= number_format($price, $price == intval($price) ? 0 : 2) ?></td><td class="item-line-total">₹<?= number_format($lineTotal, $lineTotal == intval($lineTotal) ? 0 : 2) ?></td></tr>
+                    <tr><td style="font-weight:600;"><?= htmlspecialchars($name) ?></td><td><?= $qty ?> <?= htmlspecialchars($unit) ?></td><td>₹<?= fs_money($price) ?></td><td class="item-line-total">₹<?= fs_money($lineTotal) ?></td></tr>
                     <?php endforeach; ?>
-                    <tr style="border-top:2px solid var(--md-outline-variant);"><td colspan="3" style="font-weight:700;color:var(--md-on-surface-variant);">Subtotal</td><td style="font-weight:700;">₹<?= number_format($o['subtotal'], 0) ?></td></tr>
-                    <?php if ((float)$o['transport'] > 0): ?><tr><td colspan="3" style="color:var(--md-on-surface-variant);">Delivery Fee</td><td style="font-weight:600;">₹<?= number_format($o['transport'], 0) ?></td></tr><?php endif; ?>
-                    <tr><td colspan="3" style="font-weight:700;border-top:1px solid var(--md-outline-variant);">Total</td><td style="font-weight:700;color:var(--md-primary);">₹<?= number_format($o['total'], 0) ?></td></tr>
+                    <tr style="border-top:2px solid var(--md-outline-variant);"><td colspan="3" style="font-weight:700;color:var(--md-on-surface-variant);">Subtotal</td><td style="font-weight:700;">₹<?= fs_money($o['subtotal']) ?></td></tr>
+                    <?php if ((float)$o['transport'] > 0): ?><tr><td colspan="3" style="color:var(--md-on-surface-variant);">Delivery Fee</td><td style="font-weight:600;">₹<?= fs_money($o['transport']) ?></td></tr><?php endif; ?>
+                    <tr><td colspan="3" style="font-weight:700;border-top:1px solid var(--md-outline-variant);">Total</td><td style="font-weight:700;color:var(--md-primary);">₹<?= fs_money($o['total']) ?></td></tr>
                   </tbody>
                 </table>
                 <?php else: ?><p style="color:var(--md-outline);font-size:13px;padding:10px 0;">Item details not available</p><?php endif; ?>
