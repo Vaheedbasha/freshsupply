@@ -46,6 +46,7 @@ if ($token && $email) {
       font-family: var(--fs-font-body);
       background: var(--fs-surface-2);
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;

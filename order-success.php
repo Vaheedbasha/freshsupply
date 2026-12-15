@@ -59,7 +59,7 @@ if ($orderId) {
 $pageTitle = "Order Placed";
 ob_start();
 ?>
-<main class="page-wrapper" id="main-content" tabindex="-1" style="min-height:100vh;background:var(--md-surface-dim,var(--fs-surface-2));padding-bottom:80px;">
+<main class="page-wrapper" id="main-content" tabindex="-1" style="min-height:calc(100vh - var(--header-height));min-height:calc(100dvh - var(--header-height));background:var(--md-surface-dim,var(--fs-surface-2));padding-bottom:80px;">
   <div style="max-width:520px;margin:0 auto;padding:24px 16px;">
 
     <!-- Success Hero -->

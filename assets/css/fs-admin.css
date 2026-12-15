@@ -371,7 +371,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--fs-line-strong) 
 #adminToast, .admin-toast { border-radius: var(--fs-r-pill) !important; }
 
 /* ---- sign in ---- */
-body.admin-login { margin: 0; min-height: 100vh; padding: 9vh 16px 32px; display: flex; flex-direction: column; align-items: center; position: relative; z-index: 0; line-height: 1.5; }
+body.admin-login { margin: 0; min-height: 100vh; min-height: 100dvh; padding: 9vh 16px 32px; display: flex; flex-direction: column; align-items: center; position: relative; z-index: 0; line-height: 1.5; }
 body.admin-login::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 260px; background: var(--fs-hero); border-radius: 0 0 36px 36px; z-index: -1; }
 .login-wrap { width: 100%; max-width: 400px; animation: fsRise .5s var(--fs-ease) backwards; }
 .login-card { background: var(--fs-surface); border: 1px solid var(--fs-line); border-radius: 26px; padding: 28px 24px; box-shadow: var(--fs-shadow-2) !important; }
