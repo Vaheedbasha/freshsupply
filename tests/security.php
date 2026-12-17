@@ -960,10 +960,38 @@ t('admin menu shows Customers to full admins', function () use ($BASE) {
     [, , , $html] = $a->req('GET', '/admin/index.php');
     ok(strpos($html, 'href="customers.php"') !== false, 'no Customers link in the menu');
 });
-t('the Place Order bar stays fixed while typing and never turns into page content', function () {
+t('the Place Order bar stays on screen while scrolling and typing', function () {
     $css = file_get_contents(BASEPATH_T . '/assets/css/fs-premium.css');
-    ok(!preg_match('/:focus\)\s*\.cart-right-col \.place-bar\s*\{[^}]*position:\s*static/', $css), 'the bar still drops into the page while typing');
-    ok(preg_match('/:focus\)\s*\.cart-right-col \.place-bar\s*\{[^}]*translateY/', $css) === 1, 'the bar does not slide away while typing');
+    $v3 = substr($css, strrpos($css, 'Cart v3'));
+    ok(preg_match('/\.c3-bar \{[^}]*position: fixed/', $v3) === 1, 'the bar is not fixed to the screen on phones');
+    ok(preg_match('/\.c3-bar \{[^}]*translateY\(calc\(var\(--kb, 0px\) \* -1\)\)/', $v3) === 1, 'the bar does not ride above the keyboard');
+    ok(!preg_match('/:focus\)[^{]*\.c3-bar[^{]*\{[^}]*(visibility: hidden|opacity: 0|translateY\(150%\))/', $css), 'the bar still hides while a field has focus');
+    ok(!preg_match('/\.c3-bar\s*\{[^}]*(visibility: hidden|display: none)/', $v3), 'the bar can be hidden');
+    $js = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
+    ok(strpos($js, 'function initPlaceBar') !== false && strpos($js, 'visualViewport') !== false, 'the bar does not measure the keyboard');
+    ok(strpos(file_get_contents(BASEPATH_T . '/cart.php'), 'id="placeBar"') !== false, 'the bar markup is missing');
+});
+t('the cart keeps the typed details and the location pin when the customer leaves and returns', function () {
+    $js = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
+    foreach (['fs_checkout_draft', 'function saveDraft', 'function readDraft', 'function applyDraft', 'function forgetCheckoutDraft', 'pagehide', 'PIN_TTL', 'draftOwner'] as $needle) ok(strpos($js, $needle) !== false, "cart-page.js is missing: $needle");
+    ok(preg_match('/forgetCheckoutDraft\(\);/', $js) === 1 && strpos($js, 'Cart.clear();' . "\n" . '    forgetCheckoutDraft();') !== false, 'the draft is not deleted once the order is placed');
+    ok(strpos($js, 'd.who === draftOwner()') !== false, 'a draft could be shown to a different customer');
+    ok(preg_match('/PIN_TTL\s*=\s*6 \* 60 \* 60 \* 1000/', $js) === 1, 'an old location pin is never dropped');
+    $pol = file_get_contents(BASEPATH_T . '/privacy-policy.php');
+    ok(stripos($pol, 'checkout details') !== false || stripos($pol, 'typed on the cart') !== false, 'the privacy policy does not mention keeping cart details on the phone');
+});
+t('every id the cart script looks up exists on the cart page', function () {
+    $js  = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
+    $php = file_get_contents(BASEPATH_T . '/cart.php') . file_get_contents(BASEPATH_T . '/components/layout.php') . file_get_contents(BASEPATH_T . '/components/header.php');
+    preg_match_all("/getElementById\('([A-Za-z0-9_-]+)'\)/", $js, $m);
+    $missing = [];
+    $guarded = ['stickyCartBar', 'cartContent'];   // both are looked up with a fallback / null check
+    foreach (array_unique($m[1]) as $id) {
+        if (in_array($id, $guarded, true)) continue;
+        if (strpos($php, 'id="' . $id . '"') === false && strpos($js, "id=\"$id\"") === false) $missing[] = $id;
+    }
+    // ids that only exist when a feature is on (logged in / guest) are written in cart.php too, so anything left is a real miss
+    ok(!$missing, 'cart-page.js looks up ids that are not on the page: ' . implode(', ', $missing));
 });
 
 echo "\nCustomer account: change password, profile, delete\n";
@@ -1227,7 +1255,7 @@ t('quantity picker: the page rounds a line exactly like the server, and every ca
     ok(substr_count($app, "pickHtml(veg, 'm')") === 1 && substr_count($app, "pickHtml(veg, 'd')") === 1, 'phone and desktop cards do not both use the picker');
 });
 
-t('location fills the selected address (even a locked saved one), and the grid is 2/3/4/5 columns', function () {
+t('location fills the selected address (even a locked saved one), and the grid is 3 columns on phones, then 3/4/5', function () {
     $js = file_get_contents(__DIR__ . '/../assets/js/cart-page.js');
     $fill = substr($js, strpos($js, 'function fillAddressFromLocation'), 2600);
     ok(strpos($fill, 'setAddressDisplay(false)') !== false, 'a saved address stays locked, so location cannot fill it');
@@ -1236,7 +1264,7 @@ t('location fills the selected address (even a locked saved one), and the grid i
     ok(strpos($fill, 'undo') !== false, 'there is no way to undo the replaced address');
     $css = file_get_contents(__DIR__ . '/../assets/css/fs-premium.css');
     $tail = substr($css, strrpos($css, 'Mobile-first card grid'));
-    ok(preg_match('/\.veggie-list \{ grid-template-columns: repeat\(2,/', $tail) === 1, 'phones are not 2 columns');
+    ok(preg_match('/\.veggie-list \{ grid-template-columns: repeat\(3,/', $tail) === 1 && preg_match('/max-width: 339px\) \{ \.veggie-list \{ grid-template-columns: repeat\(2,/', $tail) === 1, 'phones are not 3 columns (2 on the very smallest)');
     ok(preg_match('/veggieListDesktop[^}]*repeat\(3,/', $tail) === 1 && preg_match('/min-width: 992px\)[^}]*repeat\(4,/', $tail) === 1 && preg_match('/min-width: 1200px\)[^}]*repeat\(5,/', $tail) === 1, 'tablet/desktop columns are not 3, 4 and 5');
     $app = file_get_contents(__DIR__ . '/../assets/js/app.js');
     ok(strpos($app, 'is-remove') !== false && strpos($app, 'function atMinStep') !== false, 'the remove (bin) state is missing');

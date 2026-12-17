@@ -22,6 +22,7 @@ ob_start();
         <li>Name, email address, and phone number when you create an account</li>
         <li>Delivery address and contact details for order fulfillment</li>
         <li>Your current location, only if you tap &ldquo;Use my current location&rdquo; at checkout and allow your browser to share it. We keep the coordinates with that order so the delivery person can find your door. To fill in your address, the coordinates are sent from our server (not your browser) to OpenStreetMap&rsquo;s address lookup; nothing else is sent. You can always type your address instead.</li>
+        <li>Checkout details you type on the cart page (name, phone, address, a note) and any location pin. They are kept only on your own phone so they are still there if you leave the page and come back: a pin for up to 6 hours, the rest for up to 24 hours. They are deleted when you place the order, and they are never sent to us until you do.</li>
         <li>Order history and preferences to improve your experience</li>
         <li>Communication data when you contact our support team</li>
       </ul>

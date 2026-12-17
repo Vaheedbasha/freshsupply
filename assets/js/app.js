@@ -390,13 +390,12 @@ function mobileCard(veg, i) {
   return `
     <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="m-card-${veg.veg_id}"${revealAttr(i)}>
-      <div class="veg-media">${photoHtml(veg, unavail)}</div>
+      <div class="veg-media">${photoHtml(veg, unavail)}${buyHtml(veg, 'm', qty, unavail, weight)}</div>
       <div class="veggie-info">
-        <div class="veggie-name">${escHtml(veg.name)}</div>
+        <div class="veggie-name" title="${escHtml(veg.name)}">${escHtml(veg.name)}</div>
         <div class="veggie-price">${priceHtml(veg)}</div>
       </div>
       ${pickHtml(veg, 'm')}
-      ${buyHtml(veg, 'm', qty, unavail, weight)}
     </div>`;
 }
 

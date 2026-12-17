@@ -44,7 +44,8 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCart();
     updateBadges();
     updateStickyBar();
-    loadSavedAddresses();
+    initPlaceBar();
+    loadSavedAddresses().then(initCheckoutDraft, initCheckoutDraft);
     syncLimits();
   } catch(e) {
     console.error('Cart page error:', e);
@@ -88,69 +89,24 @@ document.addEventListener('DOMContentLoaded', () => {
 // ══════════════════════════════════════════════════════════════
 
 function initPaymentMethod() {
-  const codEnabled = window.COD_ENABLED === 1;
-  const razorpayEnabled = window.RAZORPAY_ENABLED === 1 && window.RAZORPAY_KEY_ID;
-  
-  const codRadio = document.getElementById('payCOD');
-  const codLabel = document.getElementById('payCODLabel');
-  const razorpayRadio = document.getElementById('payRazorpay');
-  const razorpayLabel = document.getElementById('payRazorpayLabel');
-  const statusText = document.getElementById('razorpayStatusText');
+  const codEnabled      = window.COD_ENABLED === 1;
+  const razorpayEnabled = window.RAZORPAY_ENABLED === 1 && !!window.RAZORPAY_KEY_ID;
+  const cod    = document.getElementById('payCOD');
+  const rp     = document.getElementById('payRazorpay');
+  const status = document.getElementById('razorpayStatusText');
 
-  // COD toggle
-  if (codRadio && codLabel) {
-    if (codEnabled) {
-      codRadio.disabled = false;
-      codLabel.style.opacity = '1';
-      codLabel.style.cursor = 'pointer';
-      codLabel.style.pointerEvents = 'auto';
-    } else {
-      codRadio.disabled = true;
-      codLabel.style.opacity = '0.4';
-      codLabel.style.cursor = 'not-allowed';
-      codLabel.style.pointerEvents = 'none';
-      // If COD was selected, switch to Razorpay if available
-      if (codRadio.checked) {
-        if (razorpayEnabled && razorpayRadio) {
-          razorpayRadio.checked = true;
-          razorpayRadio.disabled = false;
-          razorpayLabel.style.opacity = '1';
-          razorpayLabel.style.cursor = 'pointer';
-        }
-      }
-    }
-  }
-
-  if (!razorpayRadio || !razorpayLabel) return;
-
-  if (razorpayEnabled) {
-    razorpayRadio.disabled = false;
-    razorpayLabel.style.opacity = '1';
-    razorpayLabel.style.cursor = 'pointer';
-    if (statusText) statusText.textContent = 'Pay with card / UPI / Net Banking';
-  } else {
-    razorpayRadio.disabled = true;
-    razorpayLabel.style.opacity = '0.4';
-    razorpayLabel.style.cursor = 'not-allowed';
-    if (statusText) statusText.textContent = 'Coming soon';
-  }
+  if (cod) cod.disabled = !codEnabled;
+  if (rp)  rp.disabled  = !razorpayEnabled;
+  if (status) status.textContent = razorpayEnabled ? 'Card, UPI or net banking' : 'Coming soon';
+  // COD switched off: fall back to online payment when that is available
+  if (cod && cod.checked && !codEnabled && rp && razorpayEnabled) rp.checked = true;
+  onPaymentMethodChange();
 }
 
-function onPaymentMethodChange(e) {
-  const value = e.target.value;
-  const codLabel = document.getElementById('payCODLabel');
-  const rpLabel = document.getElementById('payRazorpayLabel');
-  const rpNotice = document.getElementById('razorpayNotice');
-
-  if (value === 'cod') {
-    if (codLabel) { codLabel.style.borderColor = 'var(--green-primary)'; codLabel.style.background = 'var(--green-light)'; const d = codLabel.querySelector('div'); if (d) d.style.color = 'var(--green-primary)'; }
-    if (rpLabel) { rpLabel.style.borderColor = 'var(--border-input)'; rpLabel.style.background = 'transparent'; const d = rpLabel.querySelector('div'); if (d) d.style.color = ''; }
-    if (rpNotice) rpNotice.style.display = 'none';
-  } else if (value === 'razorpay') {
-    if (rpLabel) { rpLabel.style.borderColor = 'var(--green-primary)'; rpLabel.style.background = 'var(--green-light)'; const d = rpLabel.querySelector('div'); if (d) d.style.color = 'var(--green-primary)'; }
-    if (codLabel) { codLabel.style.borderColor = 'var(--border-input)'; codLabel.style.background = 'transparent'; const d = codLabel.querySelector('div'); if (d) d.style.color = ''; }
-    if (rpNotice) rpNotice.style.display = 'block';
-  }
+function onPaymentMethodChange() {
+  const picked = document.querySelector('input[name="paymentMethod"]:checked');
+  const notice = document.getElementById('razorpayNotice');
+  if (notice) notice.style.display = picked && picked.value === 'razorpay' ? 'block' : 'none';
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -163,56 +119,28 @@ function initDeliveryType() {
   const [cutH, cutM] = cutoffStr.split(':').map(Number);
   const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate(), cutH, cutM);
   const isBeforeCutoff = now < cutoff;
+  const dayText = d => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 
-  const sameLabel = document.getElementById('dtypeSameLabel');
   const sameInput = document.getElementById('dtypeSame');
-  const sameText = document.getElementById('dtypeSameLabelText');
+  const sameText  = document.getElementById('dtypeSameLabelText');
+  const nextText  = document.getElementById('dtypeNextLabelText');
+
+  const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
+  if (nextText) nextText.textContent = dayText(tomorrow);
 
   if (isBeforeCutoff) {
     sameInput.disabled = false;
-    sameLabel.style.opacity = '1';
-    sameLabel.style.cursor = 'pointer';
-    sameText.textContent = 'Order before ' + cutoffStr;
+    sameText.textContent = 'Today, order by ' + cutoffStr;
     sameInput.checked = true;
-    activateTypeOption(sameLabel, 'same_day');
-    deactivateTypeOption(document.getElementById('dtypeNextLabel'));
   } else {
     sameInput.disabled = true;
-    sameLabel.style.opacity = '0.4';
-    sameLabel.style.cursor = 'not-allowed';
     sameText.textContent = 'Cutoff at ' + cutoffStr + ' passed';
     document.getElementById('dtypeNext').checked = true;
-    activateTypeOption(document.getElementById('dtypeNextLabel'), 'next_day');
   }
 }
 
-function onDeliveryTypeChange(e) {
-  const value = e.target.value;
-  document.querySelectorAll('.delivery-type-option').forEach(l => {
-    const radio = l.querySelector('input[type="radio"]');
-    if (radio && radio.value === value) {
-      activateTypeOption(l, value);
-    } else {
-      deactivateTypeOption(l);
-    }
-  });
-}
-
-function activateTypeOption(el, type) {
-  if (!el) return;
-  el.style.borderColor = 'var(--green-primary)';
-  el.style.background = 'var(--green-light)';
-  const firstDiv = el.querySelector('div');
-  if (firstDiv) firstDiv.style.color = 'var(--green-primary)';
-}
-
-function deactivateTypeOption(el) {
-  if (!el) return;
-  el.style.borderColor = 'var(--border-input)';
-  el.style.background = 'transparent';
-  const firstDiv = el.querySelector('div');
-  if (firstDiv) firstDiv.style.color = '';
-}
+/** The selected look comes from the stylesheet (:checked / :disabled), so nothing to do here. */
+function onDeliveryTypeChange() {}
 
 function getDeliveryDate() {
   const pad = n => String(n).padStart(2, '0');
@@ -563,43 +491,31 @@ function cartPhotoHtml(item) {
 
 function buildRow(item) {
   const weight = isWeightBased(item.unit);
-  // For weight items, trash only at minimum preset (250g = 0.25)
-  // For non-weight, trash at qty <= 1
+  // Weight items show the bin at the smallest step (250 g); other units at 1.
   const isOne  = weight ? item.qty <= WEIGHT_VALUES[1] : item.qty <= 1;
+  const change = (weight ? 'cartCycleQty' : 'cartQtyChange') + "('" + item.id + "',";
 
-  var minusOrTrash = function(btnId) {
-    if (isOne) {
-      return '<button class="cqty-btn cqty-del" id="' + btnId + '" onclick="' + (weight ? 'cartCycleQty' : 'cartQtyChange') + '(\'' + item.id + '\',-1)" title="Remove" aria-label="Remove ' + item.name + ' from cart">' + SVG_TRASH + '</button>';
-    } else {
-      return '<button class="cqty-btn cqty-minus" id="' + btnId + '" onclick="' + (weight ? 'cartCycleQty' : 'cartQtyChange') + '(\'' + item.id + '\',-1)" aria-label="Decrease quantity of ' + item.name + '">\u2212</button>';
-    }
-  };
+  const minus = isOne
+    ? '<button type="button" class="cqty-btn cqty-del" id="cbtn-minus-' + item.id + '" onclick="' + change + '-1)" title="Remove" aria-label="Remove ' + esc(item.name) + ' from cart">' + SVG_TRASH + '</button>'
+    : '<button type="button" class="cqty-btn cqty-minus" id="cbtn-minus-' + item.id + '" onclick="' + change + '-1)" aria-label="Decrease quantity of ' + esc(item.name) + '">\u2212</button>';
+  const input = weight
+    ? '<input class="cqty-input cqty-weight-input" type="text" readonly value="' + weightLabel(item.qty) + '" id="cqty-' + item.id + '" aria-label="Quantity of ' + esc(item.name) + '">'
+    : '<input class="cqty-input" type="number" inputmode="numeric" min="1" max="' + (item.max || 100) + '" value="' + item.qty + '" id="cqty-' + item.id + '" aria-label="Quantity of ' + esc(item.name) + '" onchange="cartQtyInputChange(\'' + item.id + '\',this.value)">';
 
   return [
-    '<div class="ci-row" id="row-' + item.id + '">',
-    '  <div class="ci-top">',
+    '<div class="c3-row" id="row-' + item.id + '">',
         cartPhotoHtml(item),
-    '    <div class="ci-meta">',
-    '      <div class="ci-name">' + esc(item.name) + '</div>',
-    '      <div class="ci-price-unit">\u20B9' + Number(item.price) + ' / ' + esc(item.unit) + '</div>',
-    '      <div class="ci-qty-desktop" id="cqty-wrap-' + item.id + '">',
-    '        ' + minusOrTrash('cbtn-minus-' + item.id) + '',
-    (weight
-      ? '        <input class="cqty-input cqty-weight-input" type="text" readonly value="' + weightLabel(item.qty) + '" id="cqty-' + item.id + '">'
-      : '        <input class="cqty-input" type="number" min="1" max="' + (item.max || 100) + '" value="' + item.qty + '" id="cqty-' + item.id + '" onchange="cartQtyInputChange(\'' + item.id + '\',this.value)">'
-    ) + '',
-    '        <button class="cqty-btn cqty-plus" onclick="' + (weight ? 'cartCycleQty' : 'cartQtyChange') + '(\'' + item.id + '\',1)" aria-label="Increase quantity of ' + item.name + '">+</button>',
-    '      </div>',
-    '    </div>',
-    '    <div class="ci-line-price" id="cprice-' + item.id + '">' + fsMoney(fsLineTotal(item.price, item.qty)) + '</div>',
+    '  <div class="c3-info">',
+    '    <div class="c3-name">' + esc(item.name) + '</div>',
+    '    <div class="c3-unit">\u20B9' + Number(item.price) + ' / ' + esc(item.unit) + '</div>',
     '  </div>',
-    '  <div class="ci-bottom" id="cqty-wrap-m-' + item.id + '">',
-    '    ' + minusOrTrash('cbtn-minus-m-' + item.id) + '',
-    (weight
-      ? '    <input class="cqty-input cqty-weight-input" type="text" readonly value="' + weightLabel(item.qty) + '" id="cqty-m-' + item.id + '">'
-      : '    <input class="cqty-input" type="number" min="1" max="' + (item.max || 100) + '" value="' + item.qty + '" id="cqty-m-' + item.id + '" onchange="cartQtyInputChange(\'' + item.id + '\',this.value)">'
-    ) + '',
-    '    <button class="cqty-btn cqty-plus" onclick="' + (weight ? 'cartCycleQty' : 'cartQtyChange') + '(\'' + item.id + '\',1)">+</button>',
+    '  <div class="c3-right">',
+    '    <div class="c3-line ci-line-price" id="cprice-' + item.id + '">' + fsMoney(fsLineTotal(item.price, item.qty)) + '</div>',
+    '    <div class="c3-step" id="cqty-wrap-' + item.id + '">',
+    '      ' + minus,
+    '      ' + input,
+    '      <button type="button" class="cqty-btn cqty-plus" onclick="' + change + '1)" aria-label="Increase quantity of ' + esc(item.name) + '">+</button>',
+    '    </div>',
     '  </div>',
     '</div>'
   ].join('\n');
@@ -700,14 +616,14 @@ function patchRow(id, qty, price) {
   const weight = item && isWeightBased(item.unit);
 
   // Update input values
-  ['cqty-' + id, 'cqty-m-' + id].forEach(function(elId) {
+  ['cqty-' + id].forEach(function(elId) {
     const el = document.getElementById(elId);
     if (el) el.value = weight ? weightLabel(qty) : qty;
   });
 
   // Update minus/trash buttons
   const showTrash = weight ? qty <= WEIGHT_VALUES[1] : qty <= 1;
-  ['cbtn-minus-' + id, 'cbtn-minus-m-' + id].forEach(function(btnId) {
+  ['cbtn-minus-' + id].forEach(function(btnId) {
     const btn = document.getElementById(btnId);
     if (!btn) return;
     if (showTrash) {
@@ -722,7 +638,7 @@ function patchRow(id, qty, price) {
   });
 
   const priceEl = document.getElementById('cprice-' + id);
-  if (priceEl) priceEl.textContent = fsMoney((qty * price));
+  if (priceEl) priceEl.textContent = fsMoney(fsLineTotal(price, qty));
 }
 
 function refreshBill() {
@@ -754,6 +670,8 @@ function refreshBill() {
     barNote.textContent = short > 0 ? 'Add ' + fsMoney(short) + ' more'
       : transport ? 'incl. \u20B9' + transport + ' delivery' : 'Free delivery';
   }
+  const countEl = document.getElementById('cartCountLabel');
+  if (countEl) { const c = Cart.count(); countEl.textContent = c + (c === 1 ? ' item' : ' items'); }
   updateMinOrderProgress(subtotal);
 }
 
@@ -766,7 +684,7 @@ function updateMinOrderProgress(subtotal) {
     progressEl.style.display = 'none';
     return;
   }
-  progressEl.style.display = 'block';
+  progressEl.style.display = 'flex';
   const pct        = Math.min(100, (subtotal / freeMin) * 100);
   const remaining  = Math.max(0, freeMin - subtotal);
   const barFill    = progressEl.querySelector('.mop-bar-fill');
@@ -774,7 +692,7 @@ function updateMinOrderProgress(subtotal) {
   if (barFill) barFill.style.width = pct + '%';
   if (barText) {
     if (subtotal >= freeMin) {
-      barText.innerHTML = '<strong>Free delivery</strong>';
+      barText.innerHTML = 'You get <strong>free delivery</strong> on this order';
     } else if (subtotal < minOrder) {
       barText.innerHTML = 'Add ' + fsMoney((minOrder - subtotal)) + ' more (min. ' + fsMoney(minOrder) + ' order)';
     } else {
@@ -1037,6 +955,7 @@ async function confirmSubmitOrder() {
     closeSubmitConfirm();
     showSuccessScreen(obj.payload, obj.items, savedTotal, obj.deliveryDate, orderId, data);
     Cart.clear();
+    forgetCheckoutDraft();
     window._pendingOrder = null;
   } catch (err) {
     showFsDialog('Order Failed', err.message || 'Something went wrong. Your cart has been preserved.');
@@ -1171,12 +1090,19 @@ function setLocStatus(text, kind, withRemove, undoFn) {
   box.hidden = !text;
 }
 
+/** "Location pinned (about 35 m)." with a warning when the fix is rough. */
+function pinText(g) {
+  const acc = g && g.acc ? ' (about ' + (g.acc >= 1000 ? (g.acc / 1000).toFixed(1) + ' km' : g.acc + ' m') + ')' : '';
+  return 'Location pinned' + acc + (g && g.acc > 300 ? '. Rough: please check the address.' : '.');
+}
+
 function clearLocationPin() {
   if (!fsGeo) return;
   fsGeo = null;
   setLocStatus('');
   const t = document.getElementById('locBtnText');
   if (t) t.textContent = 'Use my current location';
+  saveDraftSoon();
 }
 
 /**
@@ -1238,8 +1164,9 @@ function useCurrentLocation() {
       lng: Math.round(pos.coords.longitude * 1e6) / 1e6,
       acc: Math.round(pos.coords.accuracy || 0),
     };
-    const rough = fsGeo.acc > 300;
-    setLocStatus('Location pinned' + (fsGeo.acc ? ' (about ' + (fsGeo.acc >= 1000 ? (fsGeo.acc / 1000).toFixed(1) + ' km' : fsGeo.acc + ' m') + ')' : '') + (rough ? '. Rough: please check the address.' : '.'), rough ? 'warn' : 'ok', true);
+    fsGeo.t = Date.now();
+    setLocStatus(pinText(fsGeo), fsGeo.acc > 300 ? 'warn' : 'ok', true);
+    saveDraftSoon();
     try {
       const res = await fetch(fsUrl('api/reverse-geocode.php'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1257,6 +1184,7 @@ function useCurrentLocation() {
     } catch (e) {
       setLocStatus('Location pinned, but the address lookup is not available. Please check or type your address.', 'warn', true);
     }
+    saveDraftSoon();
     done();
   }, function (err) {
     const msg = err && err.code === 1
@@ -1267,4 +1195,176 @@ function useCurrentLocation() {
     setLocStatus(msg, 'warn');
     done();
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PLACE ORDER BAR
+// The bar is fixed to the bottom of the screen. A phone keyboard covers the bottom of the
+// page without moving fixed elements, so we measure how much of the screen the keyboard
+// takes (visualViewport) and lift the bar by that much. It never hides while typing.
+// ═══════════════════════════════════════════════════════════════
+function initPlaceBar() {
+  const bar = document.getElementById('placeBar');
+  const vv  = window.visualViewport;
+  if (!bar) return;
+
+  const lift = function () {
+    const kb   = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    const open = kb > 80;
+    document.body.classList.toggle('kb-open', open);
+    bar.style.setProperty('--kb', (open ? kb : 0) + 'px');
+  };
+  if (vv) {
+    vv.addEventListener('resize', lift);
+    vv.addEventListener('scroll', lift);
+    lift();
+  }
+
+  // keep the field being typed in clear of the bar
+  if (!initPlaceBar.bound) {
+    initPlaceBar.bound = true;
+    document.addEventListener('focusin', function (e) {
+      const el = e.target;
+      if (el && el.matches && el.matches('#main-content input, #main-content textarea, #main-content select')) {
+        setTimeout(function () { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (err) {} }, 300);
+      }
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHECKOUT DRAFT
+// What the customer has typed (name, phone, address, note, delivery time) and the location
+// pin are kept on this phone, so going to another page and coming back does not lose them.
+// The pin is dropped after 6 hours (people move); the rest after 24 hours. Everything is
+// deleted when the order is placed. It is only restored for the same signed-in customer.
+// ═══════════════════════════════════════════════════════════════
+const DRAFT_KEY = 'fs_checkout_draft';
+const DRAFT_TTL = 24 * 60 * 60 * 1000;
+const PIN_TTL   = 6 * 60 * 60 * 1000;
+let _draftReady = false;
+let _draftTimer = 0;
+
+function draftOwner() { return (window.CUSTOMER_TYPE || 'guest') + ':' + (window.CUSTOMER_PHONE || ''); }
+
+function readDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (d && typeof d === 'object' && Date.now() - d.t < DRAFT_TTL) return d;
+    localStorage.removeItem(DRAFT_KEY);
+  } catch (e) {}
+  return null;
+}
+
+function validGeo(g) {
+  if (!g || typeof g !== 'object') return null;
+  const lat = Number(g.lat), lng = Number(g.lng);
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  if (!g.t || Date.now() - g.t > PIN_TTL) return null;
+  return { lat: lat, lng: lng, acc: Math.max(0, Math.round(Number(g.acc) || 0)), t: g.t };
+}
+
+function saveDraftSoon() {
+  clearTimeout(_draftTimer);
+  _draftTimer = setTimeout(saveDraft, 350);
+}
+
+function saveDraft() {
+  if (!_draftReady) return;
+  try {
+    if (!Cart.get().length) return;
+    const val  = function (id) { const el = document.getElementById(id); return el ? el.value : ''; };
+    const box  = document.getElementById('deliveryAddress');
+    const sel  = document.querySelector('.addr-select-option.selected input[type="radio"]');
+    const form = document.getElementById('cartAddrForm');
+    const formOpen = !!(form && form.style.display !== 'none' && form.offsetParent !== null);
+    const d = {
+      t: Date.now(), who: draftOwner(),
+      name: val('guestName'), phone: val('guestPhone'), guestAddr: val('guestAddress'),
+      note: val('orderInstructions'),
+      dtype: (document.querySelector('input[name="deliveryType"]:checked') || {}).value || '',
+      saved: sel && sel.value ? sel.value : '',
+      custom: (box && !box.readOnly && box.offsetParent !== null) ? box.value : '',
+      form: formOpen ? { line1: val('cartAddrLine1'), line2: val('cartAddrLine2'), city: val('cartAddrCity'), state: val('cartAddrState'), pin: val('cartAddrPincode') } : null,
+      geo: fsGeo,
+    };
+    const hasForm = d.form && (d.form.line1 || d.form.line2 || d.form.city || d.form.pin);
+    if (!d.name && !d.phone && !d.guestAddr && !d.note && !d.custom && !d.geo && !d.saved && !hasForm) {
+      localStorage.removeItem(DRAFT_KEY);
+      return;
+    }
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  } catch (e) { /* storage full or blocked: the page still works, it just cannot remember */ }
+}
+
+/** After the order is placed nothing about it should stay behind. */
+function forgetCheckoutDraft() {
+  _draftReady = false;
+  clearTimeout(_draftTimer);
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  fsGeo = null;
+}
+
+function applyDraft(d) {
+  const set = function (id, v) { const el = document.getElementById(id); if (el && v) el.value = v; };
+  set('guestName', d.name); set('guestPhone', d.phone); set('guestAddress', d.guestAddr);
+  if (d.note) { set('orderInstructions', d.note); const n = document.getElementById('c3Note'); if (n) n.open = true; }
+  if (d.dtype) {
+    const r = document.querySelector('input[name="deliveryType"][value="' + d.dtype + '"]');
+    if (r && !r.disabled) r.checked = true;
+  }
+
+  const geo = validGeo(d.geo);
+  const box = document.getElementById('deliveryAddress');
+  let usedSaved = false;
+  if (box) {                                   // signed in
+    const radios = Array.prototype.slice.call(document.querySelectorAll('.addr-select-option input[type="radio"]'));
+    const picked = d.saved ? radios.find(function (r) { return r.value === d.saved; }) : null;
+    if (picked) {
+      usedSaved = true;
+      if (!picked.checked) picked.closest('.addr-select-option').click();
+    } else if (d.custom) {
+      setAddressDisplay(false);
+      document.querySelectorAll('.addr-select-option').forEach(function (o) {
+        o.classList.remove('selected');
+        const r = o.querySelector('input[type="radio"]'); if (r) r.checked = false;
+      });
+      const wrap = document.getElementById('deliveryAddressWrap');
+      if (wrap) wrap.style.display = 'block';
+      box.value = d.custom;
+      updateAddrPreview(geo ? 'Current location' : 'New address');
+    } else if (d.form) {
+      const form = document.getElementById('cartAddrForm');
+      if (form && form.style.display === 'none') {
+        const add = document.getElementById('addr-new');
+        if (add) add.closest('.addr-select-option').click();
+      }
+      set('cartAddrLine1', d.form.line1); set('cartAddrLine2', d.form.line2);
+      set('cartAddrCity', d.form.city); set('cartAddrState', d.form.state); set('cartAddrPincode', d.form.pin);
+    }
+  }
+
+  if (geo && !usedSaved) {
+    fsGeo = geo;
+    setLocStatus(pinText(geo), geo.acc > 300 ? 'warn' : 'ok', true);
+    const t = document.getElementById('locBtnText');
+    if (t) t.textContent = 'Update location';
+  }
+}
+
+async function initCheckoutDraft() {
+  try {
+    const d = readDraft();
+    if (d && d.who === draftOwner()) applyDraft(d);
+  } catch (e) { /* a broken draft is simply ignored */ }
+  _draftReady = true;
+
+  const root = document.getElementById('cartFilledContent');
+  if (root && !root.dataset.draftBound) {
+    root.dataset.draftBound = '1';
+    ['input', 'change'].forEach(function (ev) { root.addEventListener(ev, saveDraftSoon); });
+    root.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.addr-select-option')) saveDraftSoon(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveDraft(); });
+    window.addEventListener('pagehide', saveDraft);
+  }
 }

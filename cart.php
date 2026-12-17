@@ -127,7 +127,7 @@ ob_start();
 </div>
 
 <!-- ── Cart Content ── -->
-<main class="page-wrapper" id="main-content" tabindex="-1">
+<main class="page-wrapper c3" id="main-content" tabindex="-1">
 
   <!-- Empty state -->
   <div class="empty-state" id="emptyCartState" style="display:none;">
@@ -152,95 +152,74 @@ ob_start();
   </div>
 
   <div id="cartFilledContent">
-    <div class="cart-container">
 
-      <!-- ── LEFT: items + bill ── -->
-      <div class="cart-left-col">
+    <header class="c3-head">
+      <a class="c3-back" href="index.php" aria-label="Back to vegetables">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <h1 class="c3-title">Your cart <span class="c3-count" id="cartCountLabel"></span></h1>
+      <button type="button" class="clear-all-btn c3-clear" onclick="clearAllCart()">Clear all</button>
+    </header>
 
-        <div class="cart-section-card">
-          <div class="cart-section-header">
-            <h3>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                   stroke="currentColor" stroke-width="2"
-                   stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-              </svg>
-              Order Items
-            </h3>
-            <button class="clear-all-btn" onclick="clearAllCart()">Clear All</button>
+    <div class="c3-grid">
+
+      <!-- ── LEFT: what you are buying ── -->
+      <div class="c3-col">
+
+        <!-- Free delivery / minimum order progress (filled by JS) -->
+        <div class="c3-prog" id="minOrderProgress" style="display:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18.5" cy="18.5" r="2.2"/></svg>
+          <div class="c3-prog-body">
+            <div class="mop-text"></div>
+            <div class="mop-bar"><div class="mop-bar-fill" style="width:0%;"></div></div>
           </div>
-          <div id="cartItemsList"></div>
         </div>
 
-        <div class="cart-section-card section-gap">
-          <div class="cart-section-header">
-            <h3>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                   stroke="currentColor" stroke-width="2"
-                   stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="5" width="20" height="14" rx="2"/>
-                <path d="M2 10h20"/>
-              </svg>
-              Bill Summary
-            </h3>
-          </div>
-          <!-- Min Order Progress Bar -->
-          <div id="minOrderProgress" style="display:none;padding:0 20px 10px;">
-            <div class="mop-bar">
-              <div class="mop-bar-fill" style="width:0%;"></div>
-            </div>
-            <div class="mop-text"></div>
-          </div>
-          <div class="bill-row"><span>Subtotal</span><span id="billSubtotal">&#8377;0</span></div>
+        <section class="c3-card c3-items-card" aria-label="Items in your cart">
+          <div id="cartItemsList"></div>
+          <a class="c3-more" href="index.php">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add more vegetables
+          </a>
+        </section>
+
+        <section class="c3-card c3-bill" aria-label="Bill details">
+          <h2 class="c3-h">Bill details</h2>
+          <div class="bill-row"><span>Item total</span><span id="billSubtotal">&#8377;0</span></div>
           <div class="bill-row" id="transportRow">
-            <span id="billTransportLabel">Transport Charge</span>
+            <span id="billTransportLabel">Delivery</span>
             <span id="billTransportPrice">&#8377;<?= TRANSPORT_FEE ?></span>
           </div>
           <div class="bill-row" id="freeDeliveryRow" style="display:none;">
-            <span style="color:var(--green-primary);font-weight:600;">Free Delivery</span>
-            <span style="color:var(--green-primary);font-weight:700;">&#8377;0</span>
+            <span>Delivery</span>
+            <span class="c3-free">Free</span>
           </div>
-          <div class="bill-row total"><span>Total Payable</span><span id="billTotal">&#8377;0</span></div>
-        </div>
+          <div class="bill-row total"><span>Total payable</span><span id="billTotal">&#8377;0</span></div>
+        </section>
 
       </div>
 
-      <!-- ── RIGHT: customer info + submit ── -->
-      <div class="cart-right-col">
-        
-        <!-- Desktop: Back to Catalog link -->
-        <a href="index.php" style="display:none;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--green-primary);text-decoration:none;margin-bottom:0;padding:8px 4px;transition:0.2s;" class="back-to-catalog-link" id="backToCatalogLink">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5M12 19l-7-7 7-7"/>
-          </svg>
-          Back to Catalog
-        </a>
+      <!-- ── RIGHT: where, when, how ── -->
+      <div class="c3-col">
 
-        <?php if ($pubLoggedIn): ?>
-        <!-- Public user logged in — compact verified badge -->
-        <div class="form-section">
-          <div class="hotel-verified-session" style="padding:6px 0;">
-            
-            <div style="flex:1;">
-              <div class="hotel-verified-name" style="font-size:14px;"><?= htmlspecialchars($publicUser['name']) ?></div>
-              <div class="hotel-verified-id" style="font-size:12px;color:var(--text-muted);"><?= htmlspecialchars($publicUser['email']) ?></div>
+        <!-- 1. Delivery address -->
+        <section class="c3-card" aria-label="Delivery address">
+          <h2 class="c3-h"><span class="c3-no">1</span> Delivery address</h2>
+
+          <?php if ($pubLoggedIn): ?>
+          <div class="c3-who">
+            <span class="c3-av" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr(trim((string)$publicUser['name']) ?: '?', 0, 1))) ?></span>
+            <div class="c3-who-text">
+              <strong><?= htmlspecialchars($publicUser['name']) ?></strong>
+              <?php if (!empty($publicUser['phone'])): ?><span><?= htmlspecialchars($publicUser['phone']) ?></span><?php endif; ?>
             </div>
-            <span style="font-size:12px;background:var(--fs-leaf-tint);color:var(--fs-leaf);padding:3px 10px;border-radius:20px;font-weight:600;">Verified</span>
           </div>
           <input type="hidden" id="sessionVerified" value="1">
           <input type="hidden" id="customerType"    value="public">
           <input type="hidden" id="hotelIdInput"    value="">
           <input type="hidden" id="hotelName"       value="<?= htmlspecialchars($publicUser['name']) ?>">
           <input type="hidden" id="hotelContact"    value="<?= htmlspecialchars($publicUser['phone']) ?>">
-        </div>
 
-        <!-- Delivery address for public user → Accordion -->
-        <div class="form-section section-gap">
-          <div class="form-section-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            Delivery Address
-          </div>
           <div class="addr-accordion collapsed" id="addrAccordion">
             <div class="addr-accordion-header" onclick="toggleAddrAccordion()" role="button" tabindex="0" aria-expanded="false">
               <div class="addr-accordion-title-left">
@@ -272,7 +251,7 @@ ob_start();
                 <input type="hidden" id="cartAddrId" value="">
                 <div class="addr-form-grid">
                   <div class="addr-fg">
-                    <label class="addr-fl">Label</label>
+                    <label class="addr-fl" for="cartAddrLabel">Label</label>
                     <select class="addr-fi" id="cartAddrLabel">
                       <option value="Home">Home</option>
                       <option value="Office">Office</option>
@@ -280,26 +259,26 @@ ob_start();
                     </select>
                   </div>
                   <div class="addr-fg">
-                    <label class="addr-fl">Full Name *</label>
-                    <input class="addr-fi" type="text" id="cartAddrName" placeholder="Recipient name" maxlength="100">
+                    <label class="addr-fl" for="cartAddrName">Full Name *</label>
+                    <input class="addr-fi" type="text" id="cartAddrName" placeholder="Recipient name" maxlength="100" autocomplete="name">
                   </div>
                 </div>
                 <div class="addr-fg">
-                  <label class="addr-fl">Address Line 1 *</label>
+                  <label class="addr-fl" for="cartAddrLine1">Address Line 1 *</label>
                   <input class="addr-fi" type="text" id="cartAddrLine1" placeholder="House/Flat/Building" maxlength="255">
                 </div>
                 <div class="addr-fg">
-                  <label class="addr-fl">Address Line 2</label>
+                  <label class="addr-fl" for="cartAddrLine2">Address Line 2</label>
                   <input class="addr-fi" type="text" id="cartAddrLine2" placeholder="Street, Area, Locality" maxlength="255">
                 </div>
                 <div class="addr-form-grid">
                   <div class="addr-fg">
-                    <label class="addr-fl">City / Town *</label>
+                    <label class="addr-fl" for="cartAddrCity">City / Town *</label>
                     <input class="addr-fi" type="text" id="cartAddrCity" placeholder="City" maxlength="100">
                   </div>
                   <div class="addr-fg">
-                    <label class="addr-fl">State *</label>
-                    <select class="addr-fi" id="cartAddrState">
+                    <label class="addr-fl" for="cartAddrState">State *</label>
+                    <select class="addr-fi" id="cartAddrState" autocomplete="address-level1">
                       <option value="">Select State</option>
                       <option value="Andhra Pradesh">Andhra Pradesh</option>
                       <option value="Arunachal Pradesh">Arunachal Pradesh</option>
@@ -335,21 +314,21 @@ ob_start();
                 </div>
                 <div class="addr-form-grid">
                   <div class="addr-fg">
-                    <label class="addr-fl">PIN Code *</label>
-                    <input class="addr-fi" type="text" id="cartAddrPincode" placeholder="6-digit pincode" maxlength="6" pattern="[0-9]{6}">
+                    <label class="addr-fl" for="cartAddrPincode">PIN Code *</label>
+                    <input class="addr-fi" type="text" id="cartAddrPincode" placeholder="6-digit pincode" maxlength="6" pattern="[0-9]{6}" inputmode="numeric">
                   </div>
                   <div class="addr-fg">
-                    <label class="addr-fl">Phone</label>
-                    <input class="addr-fi" type="tel" id="cartAddrPhone" placeholder="Optional" maxlength="15">
+                    <label class="addr-fl" for="cartAddrPhone">Phone</label>
+                    <input class="addr-fi" type="tel" id="cartAddrPhone" placeholder="Optional" maxlength="15" autocomplete="tel">
                   </div>
                 </div>
                 <div class="addr-check-row">
-                  <input type="checkbox" id="cartAddrDefault" style="width:18px;height:18px;cursor:pointer;">
-                  <label for="cartAddrDefault" style="font-size:13px;color:var(--text-secondary);cursor:pointer;">Set as default address</label>
+                  <input type="checkbox" id="cartAddrDefault">
+                  <label for="cartAddrDefault">Set as default address</label>
                 </div>
                 <div class="addr-form-actions">
-                  <button class="addr-btn-cancel" onclick="hideCartAddrForm()">Cancel</button>
-                  <button class="addr-btn-save" id="cartAddrSaveBtn" onclick="saveCartAddress()">
+                  <button type="button" class="addr-btn-cancel" onclick="hideCartAddrForm()">Cancel</button>
+                  <button type="button" class="addr-btn-save" id="cartAddrSaveBtn" onclick="saveCartAddress()">
                     <span id="cartAddrSaveText">Save Address</span>
                     <div class="spinner" id="cartAddrSpinner" style="width:14px;height:14px;display:none;"></div>
                   </button>
@@ -358,154 +337,112 @@ ob_start();
             </div>
           </div>
 
-          <!-- Textarea always visible outside accordion body -->
-          <div class="form-group" id="deliveryAddressWrap" style="margin-top:10px;">
+          <!-- The address that will be used. Always visible outside the accordion. -->
+          <div class="form-group" id="deliveryAddressWrap">
+            <label class="form-label c3-sr" for="deliveryAddress">Delivery address</label>
             <textarea class="form-control" id="deliveryAddress"
                       placeholder="House / flat no., street, area, city, PIN"
                       autocomplete="street-address" rows="3"></textarea>
           </div>
-          <div class="loc-row">
-            <button type="button" class="loc-btn" id="locBtn" onclick="useCurrentLocation()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
-              <span id="locBtnText">Use my current location</span>
-            </button>
-            <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
-          </div>
-        </div>
 
-        <?php else: ?>
-        <!-- Guest checkout -->
-        <div class="form-section">
-          <div class="form-section-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" stroke-width="2.2"
-                 stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-              <circle cx="12" cy="7" r="4"/>
-            </svg>
-            Your Details
-          </div>
+          <?php else: ?>
           <div class="form-group">
-            <label class="form-label" for="guestName">Full Name *</label>
+            <label class="form-label" for="guestName">Full name *</label>
             <input type="text" class="form-control" id="guestName"
                    placeholder="Your full name" autocomplete="name">
           </div>
           <div class="form-group">
-            <label class="form-label" for="guestPhone">Phone Number *</label>
+            <label class="form-label" for="guestPhone">Phone number *</label>
             <input type="tel" class="form-control" id="guestPhone"
-                   placeholder="10-digit mobile number" maxlength="15">
+                   placeholder="10-digit mobile number" maxlength="15" autocomplete="tel" inputmode="tel">
           </div>
           <div class="form-group">
-            <label class="form-label" for="guestAddress">Delivery Address *</label>
+            <label class="form-label" for="guestAddress">Delivery address *</label>
             <textarea class="form-control" id="guestAddress"
                       placeholder="House / flat no., street, area, city, PIN"
                       autocomplete="street-address" rows="3"></textarea>
           </div>
+          <input type="hidden" id="customerType"    value="guest">
+          <input type="hidden" id="sessionVerified" value="1">
+          <?php endif; ?>
+
           <div class="loc-row">
             <button type="button" class="loc-btn" id="locBtn" onclick="useCurrentLocation()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
               <span id="locBtnText">Use my current location</span>
             </button>
             <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
           </div>
-          <input type="hidden" id="customerType"    value="guest">
-          <input type="hidden" id="sessionVerified" value="1">
+
+          <?php if (!$pubLoggedIn): ?>
           <p class="cart-account-hint">
             Want to track your orders?
             <a href="login.php?signup=1">Create a free account</a>
           </p>
-        </div>
-        <?php endif; ?>
+          <?php endif; ?>
+        </section>
 
-        <!-- Delivery Schedule -->
-        <div class="form-section section-gap">
-          <div class="form-section-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" stroke-width="2.2"
-                 stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2"/>
-              <path d="M16 2v4M8 2v4M3 10h18"/>
-            </svg>
-            Delivery Schedule
-          </div>
-          <!-- Same-day / Next-day toggle -->
-          <div style="display:flex;gap:10px;">
-            <label class="delivery-type-option" id="dtypeSameLabel"
-                   style="flex:1;padding:12px;border:1.5px solid var(--border-input);border-radius:10px;cursor:pointer;text-align:center;transition:0.2s;opacity:0.4;">
-              <input type="radio" name="deliveryType" value="same_day" id="dtypeSame"
-                     style="display:none;" disabled>
-              <div style="font-weight:600;font-size:14px;">Same Day</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="dtypeSameLabelText">Order before cutoff</div>
+        <!-- 2. Delivery time -->
+        <section class="c3-card" aria-label="Delivery time">
+          <h2 class="c3-h"><span class="c3-no">2</span> Delivery time</h2>
+          <div class="c3-opts">
+            <label class="c3-opt delivery-type-option" id="dtypeSameLabel">
+              <input type="radio" name="deliveryType" value="same_day" id="dtypeSame" disabled>
+              <span class="c3-opt-t">Same day</span>
+              <span class="c3-opt-s" id="dtypeSameLabelText">Order before cutoff</span>
             </label>
-            <label class="delivery-type-option" id="dtypeNextLabel"
-                   style="flex:1;padding:12px;border:1.5px solid var(--green-primary);border-radius:10px;cursor:pointer;text-align:center;transition:0.2s;background:var(--green-light);">
-              <input type="radio" name="deliveryType" value="next_day" id="dtypeNext" checked
-                     style="display:none;">
-              <div style="font-weight:600;font-size:14px;color:var(--green-primary);">Next Day</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Tomorrow delivery</div>
+            <label class="c3-opt delivery-type-option" id="dtypeNextLabel">
+              <input type="radio" name="deliveryType" value="next_day" id="dtypeNext" checked>
+              <span class="c3-opt-t">Next day</span>
+              <span class="c3-opt-s" id="dtypeNextLabelText">Tomorrow delivery</span>
             </label>
           </div>
-        </div>
+        </section>
 
-        <!-- Special Instructions -->
-        <div class="form-section section-gap">
-          <div class="form-section-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" stroke-width="2.2"
-                 stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-              <line x1="16" y1="13" x2="8" y2="13"/>
-              <line x1="16" y1="17" x2="8" y2="17"/>
-            </svg>
-            Special Instructions
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="orderInstructions" style="display:none">Special Instructions</label>
-            <textarea class="form-control" id="orderInstructions"
-                      placeholder="Optional, e.g. deliver before 8 AM"></textarea>
-          </div>
-        </div>
-
-        <!-- Payment Method -->
-        <div class="form-section section-gap" id="paymentSection">
-          <div class="form-section-title">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" stroke-width="2.2"
-                 stroke-linecap="round" stroke-linejoin="round">
-              <rect x="1" y="4" width="22" height="16" rx="2"/>
-              <line x1="1" y1="10" x2="23" y2="10"/>
-            </svg>
-            Payment Method
-          </div>
-          <div style="display:flex;gap:10px;">
-            <label class="payment-option" id="payCODLabel"
-                   style="flex:1;padding:12px;border:2px solid var(--green-primary);border-radius:10px;cursor:pointer;text-align:center;transition:0.2s;background:var(--green-light);">
-              <input type="radio" name="paymentMethod" value="cod" id="payCOD" checked
-                     style="display:none;">
-              <div style="font-weight:600;font-size:14px;color:var(--green-primary);">Cash on Delivery</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Pay when delivered</div>
+        <!-- 3. Payment -->
+        <section class="c3-card" id="paymentSection" aria-label="Payment method">
+          <h2 class="c3-h"><span class="c3-no">3</span> Payment</h2>
+          <div class="c3-opts">
+            <label class="c3-opt payment-option" id="payCODLabel">
+              <input type="radio" name="paymentMethod" value="cod" id="payCOD" checked>
+              <span class="c3-opt-t">Cash on delivery</span>
+              <span class="c3-opt-s">Pay when delivered</span>
             </label>
-            <label class="payment-option" id="payRazorpayLabel"
-                   style="flex:1;padding:12px;border:1.5px solid var(--border-input);border-radius:10px;cursor:pointer;text-align:center;transition:0.2s;opacity:0.5;">
-              <input type="radio" name="paymentMethod" value="razorpay" id="payRazorpay"
-                     style="display:none;" disabled>
-              <div style="font-weight:600;font-size:14px;">Razorpay</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="razorpayStatusText">Pay online</div>
+            <label class="c3-opt payment-option" id="payRazorpayLabel">
+              <input type="radio" name="paymentMethod" value="razorpay" id="payRazorpay" disabled>
+              <span class="c3-opt-t">Pay online</span>
+              <span class="c3-opt-s" id="razorpayStatusText">Coming soon</span>
             </label>
           </div>
-          <div id="razorpayNotice" style="display:none;background:#F1FAEA;border:1px solid #BFE3AE;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:12px;color:#0B5E2D;">
+          <div class="c3-notice" id="razorpayNotice" style="display:none;">
             You will be redirected to Razorpay secure checkout to complete payment.
           </div>
-        </div>
+        </section>
 
-        <!-- Submit -->
-        <div class="section-gap place-bar">
-          <div class="place-sum d-md-none" aria-live="polite">
+        <!-- Note for the delivery person (optional) -->
+        <details class="c3-card c3-note" id="c3Note">
+          <summary>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Add a note for delivery</span><em>Optional</em>
+          </summary>
+          <label class="form-label c3-sr" for="orderInstructions">Special instructions</label>
+          <textarea class="form-control" id="orderInstructions" rows="2"
+                    placeholder="e.g. deliver before 8 AM, call at the gate"></textarea>
+        </details>
+
+        <p class="c3-help">
+          Need help with your order?
+          <a href="https://wa.me/<?= htmlspecialchars(preg_replace('/\D+/', '', (string)SUPPLIER_WHATSAPP)) ?>" target="_blank" rel="noopener">WhatsApp us</a>
+        </p>
+
+        <!-- Place order: stays on screen while scrolling and typing -->
+        <div class="c3-bar" id="placeBar">
+          <div class="place-sum" aria-live="polite">
+            <span class="place-lbl">Total</span>
             <strong id="placeBarTotal">&#8377;0</strong>
             <span id="placeBarNote"></span>
           </div>
-          <button class="submit-btn" id="submitOrderBtn" onclick="submitOrder()">
+          <button type="button" class="submit-btn" id="submitOrderBtn" onclick="submitOrder()">
             <span id="submitBtnText">Place Order</span>
             <div class="spinner" id="submitSpinner"></div>
           </button>
@@ -532,7 +469,6 @@ ob_start();
 
   <!-- Razorpay Checkout Script (loaded only if needed) -->
   <script src="https://checkout.razorpay.com/v1/checkout.js" id="razorpayScript" defer></script>
-
 
 </main>
 
