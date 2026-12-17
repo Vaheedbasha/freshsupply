@@ -4,23 +4,24 @@
    emerald brand, soft layered cards, pill controls, light and dark.
    ============================================================ */
 :root {
-  --fs-leaf: #047857;  --fs-leaf-dark: #065F46;  --fs-leaf-tint: #DDF7E9;
-  --fs-page: #F2F6F3;  --fs-surface: #FFFFFF;    --fs-surface-2: #EBF2EE;
-  --fs-ink: #0B1F17;   --fs-ink-2: #3D5248;      --fs-ink-3: #5A6F65;
-  --fs-line: #E0E9E3;  --fs-line-strong: #7F9389;
+  --fs-leaf: #0E7A3A;  --fs-leaf-dark: #0B6330;  --fs-leaf-tint: #E4F5DC;
+  --fs-yellow: #FFC414; --fs-cream: #FFF4CC; --fs-sprout: #5CC93F; --fs-deep-green: #0B3D22; --fs-soft-yellow: #FFE07A;
+  --fs-page: #FFFAEB;  --fs-surface: #FFFFFF;    --fs-surface-2: #FFF4CC;
+  --fs-ink: #0B3D22;   --fs-ink-2: #345A43;      --fs-ink-3: #56725F;
+  --fs-line: #EAE3C6;  --fs-line-strong: #7D9484;
   --fs-danger: #B42318; --fs-danger-bg: #FEECEA;
   --fs-warn-fg: #92400E; --fs-warn-bg: #FEF0D5;
-  --fs-header: #065F46; --fs-on-leaf: #FFFFFF;
+  --fs-header: #0E7A3A; --fs-on-leaf: #FFFFFF;
   --st-pending-fg: #92400E;    --st-pending-bg: #FEF0D5;
-  --st-confirmed-fg: #065F46;  --st-confirmed-bg: #DDF7E9;
+  --st-confirmed-fg: #0B5E2D;  --st-confirmed-bg: #E4F5DC;
   --st-processing-fg: #1E40AF; --st-processing-bg: #E3ECFF;
   --st-out-fg: #9A3412;        --st-out-bg: #FFE7D6;
-  --st-delivered-fg: #3D5248;  --st-delivered-bg: #EBF2EE;
+  --st-delivered-fg: #345A43;  --st-delivered-bg: #EEF1E4;
   --st-failed-fg: #B42318;     --st-failed-bg: #FEECEA;
   --fs-r-ctl: 14px; --fs-r-card: 20px; --fs-r-pill: 999px;
   --fs-shadow-1: 0 1px 2px rgba(6,40,28,.05), 0 4px 14px rgba(6,40,28,.06);
   --fs-shadow-2: 0 2px 4px rgba(6,40,28,.06), 0 14px 34px rgba(6,40,28,.13);
-  --fs-hero: radial-gradient(120% 140% at 100% 0%, #10996C 0%, #047857 38%, #064E3B 100%);
+  --fs-hero: radial-gradient(120% 140% at 100% 0%, #1FA14F 0%, #0E7A3A 40%, #0B3D22 100%);
   --fs-ease: cubic-bezier(.2,.8,.2,1); --fs-spring: cubic-bezier(.34,1.45,.5,1);
   --fs-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --fs-font-head: var(--fs-font); --fs-font-body: var(--fs-font);
@@ -28,22 +29,22 @@
 }
 
 body.dark-mode {
-  --fs-leaf: #34D399;  --fs-leaf-dark: #6EE7B7;  --fs-leaf-tint: #103528;
-  --fs-page: #07110D;  --fs-surface: #0F1D17;    --fs-surface-2: #172A21;
-  --fs-ink: #ECF7F1;   --fs-ink-2: #B7CDC1;      --fs-ink-3: #8BA697;
-  --fs-line: #1F382C;  --fs-line-strong: #557C69;
+  --fs-leaf: #5CC93F;  --fs-leaf-dark: #8EDC74;  --fs-leaf-tint: #15301C;
+  --fs-page: #08130C;  --fs-surface: #101D14;    --fs-surface-2: #18291C;
+  --fs-ink: #F3F9EE;   --fs-ink-2: #BED3BC;      --fs-ink-3: #8FAA8E;
+  --fs-line: #213C27;  --fs-line-strong: #55795C;
   --fs-danger: #FCA5A0; --fs-danger-bg: #3A1917;
   --fs-warn-fg: #FCD38D; --fs-warn-bg: #3A2A0E;
-  --fs-header: #0B2E22; --fs-on-leaf: #05231A;
+  --fs-header: #0B3D22; --fs-on-leaf: #06240F;
   --st-pending-fg: #FCD38D;    --st-pending-bg: #3A2A0E;
-  --st-confirmed-fg: #86EFC0;  --st-confirmed-bg: #103528;
+  --st-confirmed-fg: #A6E88F;  --st-confirmed-bg: #15301C;
   --st-processing-fg: #B8CCFF; --st-processing-bg: #182A52;
   --st-out-fg: #FDBA8C;        --st-out-bg: #43210F;
-  --st-delivered-fg: #B7CDC1;  --st-delivered-bg: #1B2D24;
+  --st-delivered-fg: #BED3BC;  --st-delivered-bg: #1B2D20;
   --st-failed-fg: #FCA5A0;     --st-failed-bg: #3A1917;
   --fs-shadow-1: 0 1px 2px rgba(0,0,0,.4);
   --fs-shadow-2: 0 14px 34px rgba(0,0,0,.55);
-  --fs-hero: radial-gradient(120% 140% at 100% 0%, #0F6B4C 0%, #0B3D2D 45%, #07221A 100%);
+  --fs-hero: radial-gradient(120% 140% at 100% 0%, #0F6B33 0%, #0B3D22 45%, #07210F 100%);
 }
 
 /* the old --md-* tokens must resolve per theme, so they are set on body */
@@ -325,8 +326,8 @@ html { -webkit-tap-highlight-color: transparent; }
 .admin-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .admin-hero-actions a { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: var(--fs-r-pill); background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.2); color: #fff; font-weight: 700; font-size: 13px; text-decoration: none; }
 .admin-hero-actions a:hover { background: rgba(2,28,19,.38); color: #fff; }
-.admin-hero-actions a.primary { background: #fff; border-color: #fff; color: #064E3B; }
-.admin-hero-actions a.primary:hover { background: #DDF7E9; color: #064E3B; }
+.admin-hero-actions a.primary { background: #fff; border-color: #fff; color: #0B3D22; }
+.admin-hero-actions a.primary:hover { background: #E4F5DC; color: #0B3D22; }
 .stat-card { border-radius: var(--fs-r-card) !important; padding: 16px !important; transition: transform .25s var(--fs-spring), box-shadow .25s; }
 .stat-card:hover { transform: translateY(-3px) !important; box-shadow: var(--fs-shadow-2) !important; }
 .stat-card .stat-icon { display: inline-flex; width: 38px; height: 38px; border-radius: 12px; align-items: center; justify-content: center; margin-bottom: 12px; background: var(--fs-leaf-tint); color: var(--fs-leaf); }

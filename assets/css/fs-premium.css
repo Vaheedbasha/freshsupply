@@ -5,31 +5,39 @@
    "move the order forward" action, soft layered surfaces.
    ============================================================ */
 :root {
-  --fs-leaf: #047857;
-  --fs-leaf-dark: #065F46;
-  --fs-leaf-tint: #DDF7E9;
-  --fs-mint: #34D399;
-  --fs-saffron: #C2410C;           /* white text 5.2:1 */
-  --fs-saffron-dark: #9A3412;
-  --fs-page: #F2F6F3;
+  /* Brand palette from the logo kit */
+  --fs-green: #0E7A3A;        /* primary */
+  --fs-yellow: #FFC414;       /* accent */
+  --fs-deep-green: #0B3D22;   /* text, footer */
+  --fs-cream: #FFF4CC;        /* backgrounds */
+  --fs-sprout: #5CC93F;       /* hover, tags */
+  --fs-soft-yellow: #FFE07A;  /* light highlights */
+  --fs-leaf: #0E7A3A;
+  --fs-leaf-dark: #0B6330;
+  --fs-leaf-tint: #E4F5DC;
+  --fs-mint: #5CC93F;
+  --fs-saffron: #FFC414;           /* brand yellow: action buttons and badges, with deep green text (9:1) */
+  --fs-saffron-dark: #F2B300;
+  --fs-on-saffron: #0B3D22;
+  --fs-page: #FFFAEB;
   --fs-surface: #FFFFFF;
-  --fs-surface-2: #EBF2EE;
-  --fs-ink: #0B1F17;
-  --fs-ink-2: #3D5248;
-  --fs-ink-3: #5A6F65;
-  --fs-line: #E0E9E3;
-  --fs-line-strong: #7F9389;
+  --fs-surface-2: #FFF4CC;
+  --fs-ink: #0B3D22;
+  --fs-ink-2: #345A43;
+  --fs-ink-3: #56725F;
+  --fs-line: #EAE3C6;
+  --fs-line-strong: #7D9484;
   --fs-danger: #B42318;
   --fs-danger-bg: #FEECEA;
   --fs-notice-bg: #FFF4E8;
-  --fs-header: #065F46;
+  --fs-header: #0E7A3A;
   --fs-on-leaf: #FFFFFF;
 
   --st-pending-fg: #92400E;    --st-pending-bg: #FEF0D5;
-  --st-confirmed-fg: #065F46;  --st-confirmed-bg: #DDF7E9;
+  --st-confirmed-fg: #0B5E2D;  --st-confirmed-bg: #E4F5DC;
   --st-processing-fg: #1E40AF; --st-processing-bg: #E3ECFF;
   --st-out-fg: #9A3412;        --st-out-bg: #FFE7D6;
-  --st-delivered-fg: #3D5248;  --st-delivered-bg: #EBF2EE;
+  --st-delivered-fg: #345A43;  --st-delivered-bg: #EEF1E4;
 
   --fs-r-ctl: 14px;
   --fs-r-card: 20px;
@@ -39,7 +47,7 @@
   --fs-shadow-up: 0 -6px 24px rgba(6,40,28,.09);
   --fs-ease: cubic-bezier(.2,.8,.2,1);
   --fs-spring: cubic-bezier(.34,1.45,.5,1);
-  --fs-hero: radial-gradient(120% 140% at 100% 0%, #10996C 0%, #047857 38%, #064E3B 100%);
+  --fs-hero: radial-gradient(120% 140% at 100% 0%, #1FA14F 0%, #0E7A3A 40%, #0B3D22 100%);
 
   --fs-font-head: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --fs-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -47,48 +55,49 @@
   --header-height: 64px;
   --bottom-nav-height: 68px;
 
-  --green-soft: #10996C;
-  --green-mid: #065F46;
+  --green-soft: #2FA14F;
+  --green-mid: #0B6330;
   --radius-card: var(--fs-r-card);
   --radius-btn: var(--fs-r-ctl);
   --radius-input: var(--fs-r-ctl);
-  --skeleton: #E4ECE7;
+  --skeleton: #F1EBCF;
 }
 
 body.dark-mode {
-  --fs-leaf: #34D399;
-  --fs-leaf-dark: #6EE7B7;
-  --fs-leaf-tint: #103528;
-  --fs-mint: #34D399;
-  --fs-saffron: #FB923C;
-  --fs-saffron-dark: #FDBA74;
-  --fs-page: #07110D;
-  --fs-surface: #0F1D17;
-  --fs-surface-2: #172A21;
-  --fs-ink: #ECF7F1;
-  --fs-ink-2: #B7CDC1;
-  --fs-ink-3: #8BA697;
-  --fs-line: #1F382C;
-  --fs-line-strong: #557C69;
+  --fs-leaf: #5CC93F;
+  --fs-leaf-dark: #8EDC74;
+  --fs-leaf-tint: #15301C;
+  --fs-mint: #5CC93F;
+  --fs-saffron: #FFC414;
+  --fs-saffron-dark: #FFD54A;
+  --fs-on-saffron: #0B3D22;
+  --fs-page: #08130C;
+  --fs-surface: #101D14;
+  --fs-surface-2: #18291C;
+  --fs-ink: #F3F9EE;
+  --fs-ink-2: #BED3BC;
+  --fs-ink-3: #8FAA8E;
+  --fs-line: #213C27;
+  --fs-line-strong: #55795C;
   --fs-danger: #FCA5A0;
   --fs-danger-bg: #3A1917;
   --fs-notice-bg: #332312;
-  --fs-header: #0B2E22;
-  --fs-on-leaf: #05231A;
+  --fs-header: #0B3D22;
+  --fs-on-leaf: #06240F;
 
   --st-pending-fg: #FCD38D;    --st-pending-bg: #3A2A0E;
-  --st-confirmed-fg: #86EFC0;  --st-confirmed-bg: #103528;
+  --st-confirmed-fg: #A6E88F;  --st-confirmed-bg: #15301C;
   --st-processing-fg: #B8CCFF; --st-processing-bg: #182A52;
   --st-out-fg: #FDBA8C;        --st-out-bg: #43210F;
-  --st-delivered-fg: #B7CDC1;  --st-delivered-bg: #1B2D24;
+  --st-delivered-fg: #BED3BC;  --st-delivered-bg: #1B2D20;
 
   --fs-shadow-1: 0 1px 2px rgba(0,0,0,.4);
   --fs-shadow-2: 0 14px 34px rgba(0,0,0,.55);
   --fs-shadow-up: 0 -6px 24px rgba(0,0,0,.45);
-  --fs-hero: radial-gradient(120% 140% at 100% 0%, #0F6B4C 0%, #0B3D2D 45%, #07221A 100%);
-  --green-soft: #2FB583;
-  --green-mid: #6EE7B7;
-  --skeleton: #172A21;
+  --fs-hero: radial-gradient(120% 140% at 100% 0%, #0F6B33 0%, #0B3D22 45%, #07210F 100%);
+  --green-soft: #3FA94B;
+  --green-mid: #8EDC74;
+  --skeleton: #18291C;
 }
 
 /* ---------------- base ---------------- */
@@ -105,7 +114,7 @@ h1, h2, h3, .page-section-title h2, .logo-text, .cart-title, .section-title { fo
 }
 .app-header .logo-icon { background: rgba(255,255,255,.16) !important; border-radius: 13px; }
 .app-header .logo-text { font-size: 20px; }
-.app-header .logo-text span { color: #A7F3D0 !important; }
+.app-header .logo-text span { color: #FFC414 !important; }
 .header-action-btn, .header-whatsapp-btn, .header-login-btn, .header-user-pill, .header-logout-btn, .cart-btn, .dark-toggle-btn,
 body.dark-mode .header-action-btn, body.dark-mode .header-whatsapp-btn, body.dark-mode .header-login-btn,
 body.dark-mode .header-user-pill, body.dark-mode .header-logout-btn, body.dark-mode .dark-toggle-btn {
@@ -148,7 +157,7 @@ body.dark-mode .fs-hero-wrap .veg-search-input {
   padding-left: 46px; font-size: 16px;
   box-shadow: 0 8px 20px rgba(3,30,20,.22) !important;
 }
-.fs-hero-wrap .veg-search-input:focus { box-shadow: 0 0 0 3px #A7F3D0 !important; outline: 0; }
+.fs-hero-wrap .veg-search-input:focus { box-shadow: 0 0 0 3px #FFE07A !important; outline: 0; }
 .fs-hero-wrap .veg-search-icon { left: 18px; color: var(--fs-ink-3); }
 
 .fs-delivery {
@@ -248,7 +257,7 @@ body.dark-mode .veggie-card .qty-input, body.dark-mode .d-veg-row .qty-input {
 }
 .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .veggie-card .qty-btn:active, .d-veg-row .qty-btn:active { transform: scale(.82) !important; }
-.veggie-card .qty-btn:focus-visible, .d-veg-row .qty-btn:focus-visible { outline: 3px solid var(--fs-saffron); outline-offset: -3px; }
+.veggie-card .qty-btn:focus-visible, .d-veg-row .qty-btn:focus-visible { outline: 3px solid var(--fs-ink); outline-offset: -3px; }
 .veggie-unavailable .qty-control { border-color: var(--fs-line-strong); background: var(--fs-surface-2); opacity: .6; }
 
 /* price above name */
@@ -280,19 +289,19 @@ body.dark-mode .veg-skeleton .skeleton-pulse { background-image: linear-gradient
 /* ---------------- floating cart bar ---------------- */
 .sticky-cart-bar { left: 12px; right: 12px; bottom: calc(var(--bottom-nav-height) + 10px + env(safe-area-inset-bottom)); transition: transform .4s var(--fs-spring), opacity .25s; }
 .sticky-cart-btn, body.dark-mode .sticky-cart-btn {
-  background: #0B1F17 !important; color: #fff !important; border: 0;
+  background: #0B3D22 !important; color: #fff !important; border: 0;
   border-radius: var(--fs-r-pill) !important; padding: 8px 8px 8px 14px !important; min-height: 58px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   box-shadow: 0 12px 28px rgba(3,30,20,.32) !important; text-decoration: none;
 }
-body.dark-mode .sticky-cart-btn { background: #ECF7F1 !important; color: #07110D !important; }
+body.dark-mode .sticky-cart-btn { background: #FFC414 !important; color: #0B3D22 !important; }
 .sticky-cart-btn *, body.dark-mode .sticky-cart-btn * { color: inherit !important; }
 .cart-bar-left { display: flex; align-items: center; gap: 10px; flex: 1; }
 .cart-bar-count, body.dark-mode .cart-bar-count { background: transparent !important; padding: 0; font-size: 13px; font-weight: 600; opacity: .85; }
 .cart-bar-total { font-size: 17px; font-weight: 800; }
 .sticky-cart-btn::after {
   content: "View cart"; display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px;
-  border-radius: var(--fs-r-pill); background: #C2410C; color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap;
+  border-radius: var(--fs-r-pill); background: var(--fs-saffron); color: var(--fs-on-saffron); font-size: 14px; font-weight: 800; white-space: nowrap;
 }
 .fs-bump { animation: fsBump .45s var(--fs-spring); }
 
@@ -309,8 +318,8 @@ body.dark-mode .sticky-cart-btn { background: #ECF7F1 !important; color: #07110D
 .bottom-nav-item.active svg { background: var(--fs-leaf-tint); }
 .bottom-nav-item.active::before, .bottom-nav-item.active::after { display: none; }
 .bottom-nav-item:active svg { transform: scale(.85); }
-.bottom-nav-badge { background: var(--fs-saffron); color: var(--fs-on-leaf); border: 2px solid var(--fs-surface); font-weight: 800; }
-body.dark-mode .bottom-nav-badge { background: #FB923C !important; color: #1F0E02 !important; }
+.bottom-nav-badge { background: var(--fs-saffron) !important; color: var(--fs-on-saffron) !important; border: 2px solid var(--fs-surface); font-weight: 800; }
+body.dark-mode .bottom-nav-badge { background: #FFC414 !important; color: #0B3D22 !important; }
 
 /* ---------------- desktop split ---------------- */
 @media (min-width: 768px) {
@@ -352,9 +361,9 @@ body.dark-mode .bottom-nav-badge { background: #FB923C !important; color: #1F0E0
 
 /* ---------------- primary actions ---------------- */
 .submit-btn, .place-order-btn, .proceed-btn, .btn-proceed, #proceedBtn, .summary-cta, a.proceed-order, .order-btn, .go-order-btn, .new-order-btn, .summary-proceed-btn {
-  background: var(--fs-saffron) !important; color: var(--fs-on-leaf) !important; border: 0;
+  background: var(--fs-saffron) !important; color: var(--fs-on-saffron) !important; border: 0;
   border-radius: var(--fs-r-pill) !important; font-weight: 800;
-  box-shadow: 0 8px 20px rgba(194,65,12,.28) !important;
+  box-shadow: 0 8px 20px rgba(11,61,34,.22) !important;
   transition: transform .2s var(--fs-spring), box-shadow .2s;
 }
 .submit-btn:active, .go-order-btn:active, .new-order-btn:active, .summary-proceed-btn:active, .btn-fill:active, .auth-btn:active { transform: scale(.97); }
@@ -452,7 +461,7 @@ body.fs-auth .auth-guest-btn { padding: 8px 16px; font-size: 13.5px; line-height
 #submitConfirmDialog .fs-dialog-icon, #submitConfirmDialog .fs-dialog-icon svg { color: var(--fs-leaf) !important; stroke: var(--fs-leaf); }
 #submitConfirmDialog .fs-dialog-icon { background: var(--fs-leaf-tint) !important; }
 #submitConfirmDialog .fs-dialog-cancel { flex: 1 1 0; font-size: 13.5px; padding: 0 8px; }
-#submitConfirmDialog .fs-dialog-confirm { flex: 1.6 1 0; font-size: 13.5px; padding: 0 10px; background: var(--fs-saffron) !important; color: var(--fs-on-leaf) !important; }
+#submitConfirmDialog .fs-dialog-confirm { flex: 1.6 1 0; font-size: 13.5px; padding: 0 10px; background: var(--fs-saffron) !important; color: var(--fs-on-saffron) !important; }
 
 /* dark theme: older rules hard-code warm browns */
 body.dark-mode input:not([type="checkbox"]):not([type="radio"]):not(.qty-input):not(.veg-search-input),
@@ -727,3 +736,15 @@ body.dark-mode .install-bar-btn { color: #14201A; }
 .acc-deleted p { color: var(--fs-ink-2, #3d5248); line-height: 1.55; margin: 10px 0 20px; }
 body.dark-mode .pf-danger-btn.pf-danger-solid { color: #1A1914; }
 body.dark-mode .pf-hint, body.dark-mode .pf-note, body.dark-mode .pf-link-row small { color: #9DB3A8; }
+
+/* Logo (FreshSupply leaf F kit): yellow wordmark on the green header, green on light cards, yellow on dark cards */
+.header-logo { display: inline-flex; align-items: center; }
+.brand-wordmark { display: block; height: 26px; width: auto; max-width: 100%; }
+.app-header .brand-wordmark { height: 26px; }
+.auth-logo .brand-wordmark, .reset-logo .brand-wordmark { height: 30px; }
+.brand-on-dark { display: none; }
+body.dark-mode .brand-on-light { display: none; }
+body.dark-mode .brand-on-dark { display: block; }
+@media (max-width: 380px) { .app-header .brand-wordmark { height: 24px; } }
+@media (max-width: 700px) { body.fs-auth .auth-logo .brand-wordmark { height: 26px; } }
+.app-bar-logo img, .login-mark img { display: block; }

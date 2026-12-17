@@ -1051,6 +1051,31 @@ t('account actions need a login and the security token', function () use ($BASE)
     ok($s === 403, "delete_account without a security token got HTTP $s");
 });
 
+t('brand: favicon, app icons and logo files are served and every page links them', function () use ($BASE) {
+    $c = new Client($BASE);
+    foreach (['/favicon.ico', '/favicon.svg', '/assets/images/icons/icon-192.png', '/assets/images/icons/icon-512.png',
+              '/assets/images/icons/icon-maskable-512.png', '/assets/images/icons/apple-touch-icon.png',
+              '/assets/images/brand/wordmark.svg', '/assets/images/brand/wordmark-on-green.svg', '/assets/images/brand/symbol-on-green.svg'] as $f) {
+        [$st, $h, , $body] = $c->req('GET', $f);
+        ok($st === 200 && strlen($body) > 100, "$f returned HTTP $st");
+    }
+    foreach (['/index.php', '/login.php', '/cart.php', '/admin/login.php', '/reset-password.php?token=x'] as $page) {
+        [, , , $html] = $c->req('GET', $page);
+        ok(strpos($html, 'favicon.svg') !== false && strpos($html, 'favicon.ico') !== false, "$page has no favicon links");
+        ok(strpos($html, 'apple-touch-icon') !== false, "$page has no home-screen icon");
+    }
+    [, , , $home] = $c->req('GET', '/index.php');
+    ok(strpos($home, 'brand-wordmark') !== false, 'the home page does not show the logo');
+    $man = json_decode(file_get_contents(__DIR__ . '/../manifest.json'), true);
+    ok(($man['theme_color'] ?? '') === '#0E7A3A', 'manifest theme colour is not the logo green');
+    foreach ($man['icons'] as $ic) {
+        $f = realpath(__DIR__ . '/../' . ltrim($ic['src'], './'));
+        ok($f && is_file($f), 'manifest icon missing: ' . $ic['src']);
+        $sz = @getimagesize($f);
+        ok($sz && $sz[0] === (int)explode('x', $ic['sizes'])[0], 'manifest icon has the wrong size: ' . $ic['src']);
+    }
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

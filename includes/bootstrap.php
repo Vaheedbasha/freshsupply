@@ -178,6 +178,14 @@ function fs_wants_json(): bool {
         || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';
 }
 
+/** The favicon and home-screen icons, for the <head> of every page (customer and admin). */
+function fs_brand_icons(): string {
+    $u = fn(string $p) => htmlspecialchars(assetUrl($p, true), ENT_QUOTES);
+    return '<link rel="icon" href="' . $u('favicon.ico') . '" sizes="48x48">' . "\n"
+         . '  <link rel="icon" href="' . $u('favicon.svg') . '" type="image/svg+xml">' . "\n"
+         . '  <link rel="apple-touch-icon" href="' . $u('assets/images/icons/apple-touch-icon.png') . '">' . "\n";
+}
+
 // ── 6. CSRF enforcement for every state-changing request ───────────────────
 if (PHP_SAPI !== 'cli' && !in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD', 'OPTIONS'], true)) {
     $sent = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['_csrf'] ?? ''));

@@ -15,13 +15,7 @@ $supplierWhatsapp = SUPPLIER_WHATSAPP;
 <header class="app-header">
   <div class="header-inner">
     <a href="index.php" class="header-logo" aria-label="FreshSupply Home">
-      <div class="logo-icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22V12"/><path d="M12 12C12 12 6 9 4 3c4 0 8 3 8 9z"/>
-          <path d="M12 12c0 0 6-3 8-9-4 0-8 3-8 9z"/>
-        </svg>
-      </div>
-      <span class="logo-text">Fresh<span>Supply</span></span>
+      <img class="brand-wordmark" src="<?= htmlspecialchars(assetUrl('assets/images/brand/wordmark-on-green.svg', true)) ?>" alt="FreshSupply" width="138" height="26">
     </a>
     <span class="header-title d-none d-md-block" role="heading" aria-level="1"><?= htmlspecialchars($pageTitle) ?></span>
         <div class="header-actions">

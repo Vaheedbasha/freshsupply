@@ -111,7 +111,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--fs-leaf); outli
 
 /* primary action = saffron, everything else leaf or outline */
 .submit-btn, .place-order-btn, .proceed-btn, .btn-proceed, #proceedBtn, .summary-cta, a.proceed-order, .order-btn {
-  background: var(--fs-saffron) !important; color: #fff !important; border-radius: var(--fs-r-ctl) !important; box-shadow: none !important;
+  background: var(--fs-saffron) !important; color: var(--fs-on-saffron, #0B3D22) !important; border-radius: var(--fs-r-ctl) !important; box-shadow: none !important;
 }
 .submit-btn:hover, .place-order-btn:hover, .proceed-btn:hover, .btn-proceed:hover, #proceedBtn:hover, .summary-cta:hover, a.proceed-order:hover, .order-btn:hover {
   background: var(--fs-saffron-dark) !important;
@@ -139,7 +139,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--fs-leaf); outli
 /* text-first catalog: a picture slot exists only for vegetables that have a real photo */
 .veg-unavail-text { font-size: 12px; font-weight: 600; color: var(--fs-danger); margin-left: 6px; }
 .d-veg-row .d-veg-name, .veggie-card .veggie-name { overflow-wrap: anywhere; }
-.summary-proceed-btn { background: var(--fs-saffron) !important; color: #fff !important; border-radius: var(--fs-r-ctl) !important; box-shadow: none !important; }
+.summary-proceed-btn { background: var(--fs-saffron) !important; color: var(--fs-on-saffron, #0B3D22) !important; border-radius: var(--fs-r-ctl) !important; box-shadow: none !important; }
 .summary-proceed-btn:hover { background: var(--fs-saffron-dark) !important; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -166,7 +166,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--fs-leaf); outli
 .fs-dialog-title { font-family: var(--fs-font-head) !important; }
 .fs-dialog-btn, .qty-btn, .delivery-option, .payment-option, label.delivery-card, label.payment-card { border-radius: var(--fs-r-ctl); }
 .cart-section-card h2, .cart-section-card .section-title { font-size: 18px; }
-#submitConfirmBackdrop ~ .fs-dialog .fs-dialog-confirm { background: var(--fs-saffron); color: #fff; }
+#submitConfirmBackdrop ~ .fs-dialog .fs-dialog-confirm { background: var(--fs-saffron); color: var(--fs-on-saffron, #0B3D22); }
 
 /* ---- login, sign-up and reset pages (standalone pages that load this file last) ---- */
 .auth-card { border-radius: var(--fs-r-card); max-width: 420px; }
@@ -319,7 +319,7 @@ body.dark-mode .btn-green { background: var(--fs-leaf) !important; color: #14201
 body.dark-mode .dark-toggle-btn .theme-icon-moon { display: none; }
 body.dark-mode .dark-toggle-btn .theme-icon-sun { display: block; }
 body.dark-mode .dark-toggle-btn { background: #2C4A35 !important; color: #EDE7D8 !important; }
-.dark-toggle-btn:focus-visible, .btn-fill:focus-visible, .btn-line:focus-visible, .faq-item summary:focus-visible, .contact-tile:focus-visible { outline: 2px solid var(--fs-saffron); outline-offset: 2px; }
+.dark-toggle-btn:focus-visible, .btn-fill:focus-visible, .btn-line:focus-visible, .faq-item summary:focus-visible, .contact-tile:focus-visible { outline: 2px solid var(--fs-ink); outline-offset: 2px; }
 
 /* ============================================================
    Info pages: About, FAQ, Support (shared components)

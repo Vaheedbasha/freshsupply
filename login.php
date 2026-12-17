@@ -16,10 +16,10 @@ $defaultTab = $_GET['tab']      ?? 'public';
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#065F46">
+  <meta name="theme-color" content="#0E7A3A">
   <link rel="manifest" href="<?= htmlspecialchars(assetUrl('manifest.json', true)) ?>">
-  <link rel="apple-touch-icon" href="<?= htmlspecialchars(assetUrl('assets/images/icons/apple-touch-icon.png', true)) ?>">
   <title>FreshSupply | Login</title>
+  <?= fs_brand_icons() ?>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -342,15 +342,8 @@ $defaultTab = $_GET['tab']      ?? 'public';
 
   <!-- Logo -->
   <div class="auth-logo">
-    <div class="auth-logo-icon">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-           stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22V12"/>
-        <path d="M12 12C12 12 6 9 4 3c4 0 8 3 8 9z"/>
-        <path d="M12 12c0 0 6-3 8-9-4 0-8 3-8 9z"/>
-      </svg>
-    </div>
-    <span class="auth-logo-text">Fresh<span>Supply</span></span>
+    <img class="brand-wordmark brand-on-light" src="<?= htmlspecialchars(assetUrl('assets/images/brand/wordmark.svg', true)) ?>" alt="FreshSupply" width="159" height="30">
+    <img class="brand-wordmark brand-on-dark" src="<?= htmlspecialchars(assetUrl('assets/images/brand/wordmark-on-green.svg', true)) ?>" alt="" width="159" height="30" aria-hidden="true">
   </div>
 
   <!-- Customer Login -->

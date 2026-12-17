@@ -12,14 +12,14 @@ $styleCss = assetUrl('assets/css/style.css', true);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#065F46" id="metaThemeColor">
+  <meta name="theme-color" content="#0E7A3A" id="metaThemeColor">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="FreshSupply">
   <link rel="manifest" href="<?= htmlspecialchars(assetUrl('manifest.json', true)) ?>">
-  <link rel="apple-touch-icon" href="<?= htmlspecialchars(assetUrl('assets/images/icons/apple-touch-icon.png', true)) ?>">
   <title>FreshSupply | <?= htmlspecialchars($pageTitle ?? 'Order') ?></title>
+  <?= fs_brand_icons() ?>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
   <link rel="stylesheet" href="<?= htmlspecialchars($styleCss) ?>">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/ordering.css', true)) ?>">
@@ -156,7 +156,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
       btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
     }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', isDark ? '#0B2E22' : '#065F46');
+    if (meta) meta.setAttribute('content', isDark ? '#0B3D22' : '#0E7A3A');
   }
   function toggleDarkMode() {
     document.body.classList.toggle('dark-mode');
