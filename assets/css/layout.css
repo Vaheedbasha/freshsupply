@@ -124,7 +124,7 @@
   display: inline-flex; align-items: center; gap: 6px;
   height: 34px; padding: 0 14px;
   background: var(--card-bg); border: 1.5px solid var(--border);
-  border-radius: 9px; font-family: 'Poppins', sans-serif;
+  border-radius: 9px; font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 12px; font-weight: 600; color: var(--text-secondary);
   cursor: pointer; transition: var(--transition); white-space: nowrap;
 }
@@ -148,7 +148,7 @@
   cursor: pointer; transition: var(--transition);
   color: var(--text-muted); font-size: 11px; font-weight: 500;
   min-width: 56px; position: relative;
-  border: none; background: none; text-decoration: none; font-family: 'Poppins', sans-serif;
+  border: none; background: none; text-decoration: none; font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
 }
 .bottom-nav-item.active       { color: var(--green-primary); }
 .bottom-nav-item.active svg   { stroke: var(--green-primary); }

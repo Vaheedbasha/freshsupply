@@ -4,7 +4,7 @@
    ============================================================ */
 
 body {
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   background: #FFFAEB;
   color: #1F2937;
 }
@@ -49,7 +49,7 @@ body {
 .admin-input {
   width: 100%; padding: 9px 12px;
   border: 1.5px solid #D1D5DB; border-radius: 9px;
-  font-family: 'Poppins', sans-serif; font-size: 14px;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 14px;
   margin-bottom: 14px; outline: none;
   transition: border-color 0.2s; color: #1F2937;
 }
@@ -58,7 +58,7 @@ body {
 .admin-select {
   width: 100%; padding: 9px 12px;
   border: 1.5px solid #D1D5DB; border-radius: 9px;
-  font-family: 'Poppins', sans-serif; font-size: 14px;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 14px;
   margin-bottom: 14px; outline: none;
   background: #fff; cursor: pointer;
   transition: border-color 0.2s;
@@ -69,7 +69,7 @@ body {
 .btn-green {
   background: #0E7A3A; color: #fff; border: none;
   padding: 10px 20px; border-radius: 9px;
-  font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 14px; font-weight: 600;
   cursor: pointer; transition: 0.2s;
   display: inline-flex; align-items: center; gap: 7px;
 }
@@ -79,7 +79,7 @@ body {
 .btn-red {
   background: #FEF2F2; color: #E53935; border: 1px solid #FECACA;
   padding: 8px 14px; border-radius: 8px;
-  font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 13px; font-weight: 600;
   cursor: pointer; transition: 0.2s;
 }
 .btn-red:hover { background: #E53935; color: #fff; border-color: #E53935; }
@@ -87,7 +87,7 @@ body {
 .btn-neutral {
   background: #F3F4F6; color: #6B7280; border: none;
   padding: 9px 16px; border-radius: 9px;
-  font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 13px; font-weight: 600;
   cursor: pointer; transition: 0.2s;
 }
 .btn-neutral:hover { background: #E5E7EB; color: #1F2937; }
@@ -117,7 +117,7 @@ tr.order-row:hover td { background: #FAFAFA; }
 /* ── Status select (inline) ── */
 .status-select {
   border: none; padding: 4px 8px; border-radius: 20px;
-  font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 600;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 12px; font-weight: 600;
   cursor: pointer; outline: none;
 }
 
@@ -243,21 +243,21 @@ tr.order-row:hover td { background: #FAFAFA; }
 /* ── Inventory inputs ── */
 .inv-input {
   padding: 6px 10px; border: 1.5px solid #E5E7EB; border-radius: 7px;
-  font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 13px; font-weight: 600;
   outline: none; transition: border-color 0.2s; color: #1F2937;
 }
 .inv-input:focus { border-color: #5CC93F; }
 
 .inv-select {
   padding: 6px 8px; border: 1.5px solid #E5E7EB; border-radius: 7px;
-  font-family: 'Poppins', sans-serif; font-size: 13px;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 13px;
   outline: none; background: #fff; cursor: pointer;
 }
 
 /* ── Toggle pill ── */
 .toggle-pill {
   border: none; padding: 4px 12px; border-radius: 20px;
-  font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 600;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 12px; font-weight: 600;
   cursor: pointer; transition: 0.2s; white-space: nowrap;
 }
 
@@ -275,7 +275,7 @@ tr.order-row:hover td { background: #FAFAFA; }
 .store-status-label { font-size: 15px; font-weight: 700; flex: 1; }
 .store-toggle-btn {
   height: 38px; padding: 0 20px; border: none; border-radius: 9px;
-  font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 13px; font-weight: 600;
   cursor: pointer; transition: 0.2s;
 }
 
@@ -284,7 +284,7 @@ tr.order-row:hover td { background: #FAFAFA; }
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 12px; background: #25D366; color: #fff;
   border: none; border-radius: 8px;
-  font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 600;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 12px; font-weight: 600;
   cursor: pointer; text-decoration: none; transition: 0.2s; white-space: nowrap;
 }
 .wa-confirm-btn:hover { background: #128C7E; color: #fff; }
@@ -296,11 +296,11 @@ tr.order-row:hover td { background: #FAFAFA; }
 }
 .orders-search {
   height: 36px; padding: 0 12px; border: 1.5px solid #D1D5DB; border-radius: 8px;
-  font-family: 'Poppins', sans-serif; font-size: 13px; outline: none; width: 200px;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 13px; outline: none; width: 200px;
 }
 .orders-filter {
   height: 36px; padding: 0 10px; border: 1.5px solid #D1D5DB; border-radius: 8px;
-  font-family: 'Poppins', sans-serif; font-size: 13px; outline: none;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-size: 13px; outline: none;
   background: #fff; cursor: pointer;
 }
 

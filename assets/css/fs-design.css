@@ -42,8 +42,8 @@
   /* scale */
   --fs-r-ctl: 6px;
   --fs-r-card: 10px;
-  --fs-font-head: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --fs-font-body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-font-head: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* re-point the legacy variables */
   --green-primary: var(--fs-leaf);
@@ -461,7 +461,7 @@ body.dark-mode .sticky-cart-count { background: rgba(20,32,26,0.15) !important; 
 .veg-photo { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: #fff; border: 1px solid var(--fs-line); }
 .veg-photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .veg-photo.no-photo { background: var(--fs-leaf-tint); display: flex; align-items: center; justify-content: center; }
-.veg-photo .veg-initial { display: none; font-family: 'Fraunces', serif; font-size: 40px; font-weight: 600; color: var(--fs-leaf); }
+.veg-photo .veg-initial { display: none; font-family: var(--fs-font-head); font-size: 40px; font-weight: 800; color: var(--fs-leaf); }
 .veg-photo.no-photo .veg-initial { display: block; }
 .veg-photo-badge { position: absolute; left: 6px; bottom: 6px; background: var(--fs-surface); color: var(--fs-danger); border: 1px solid var(--fs-line); border-radius: 4px; font-size: 12px; font-weight: 600; padding: 1px 6px; }
 .veggie-unavailable .veg-photo img { opacity: .5; }
@@ -479,7 +479,7 @@ body.dark-mode .veg-photo .veg-initial { color: var(--fs-leaf); }
 /* cart row thumbnail: small and relevant, never a big picture */
 .ci-img { width: 48px !important; height: 48px !important; border-radius: 6px !important; background: #fff; border: 1px solid var(--fs-line); position: relative; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .ci-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.ci-img .ci-initial { display: none; font-family: 'Fraunces', serif; font-size: 20px; font-weight: 600; color: var(--fs-leaf); }
+.ci-img .ci-initial { display: none; font-family: var(--fs-font-head); font-size: 20px; font-weight: 800; color: var(--fs-leaf); }
 .ci-img.no-photo { background: var(--fs-leaf-tint); }
 .ci-img.no-photo .ci-initial { display: block; }
 body.dark-mode .ci-img { background: #fff; }

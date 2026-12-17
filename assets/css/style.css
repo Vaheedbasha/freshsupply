@@ -3,7 +3,6 @@
    Mobile-First Vegetable Ordering System
    ============================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 
 /* CSS Variables — Light Mode (default) */
 :root {
@@ -47,7 +46,7 @@ html {
 }
 
 body {
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   background: var(--bg);
   color: var(--text-primary);
   font-size: 15px;
@@ -574,7 +573,7 @@ img {
   text-align: center;
   border-radius: var(--radius-input);
   border: 1.5px solid var(--border-input);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
@@ -616,7 +615,7 @@ img {
   background: var(--green-primary);
   color: white;
   border: none;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 15px;
   font-weight: 600;
   padding: 0 20px;
@@ -857,7 +856,7 @@ img {
   border: 1.5px solid var(--border);
   border-radius: 10px;
   background: var(--card-bg);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 16px;
   font-weight: 700;
   color: var(--text-primary);
@@ -948,7 +947,7 @@ img {
   padding: 0 14px;
   border: 1.5px solid var(--border-input);
   border-radius: var(--radius-input);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 15px;
   font-weight: 500;
   color: var(--text-primary);
@@ -1023,7 +1022,7 @@ textarea.form-control {
   color: white;
   border: none;
   border-radius: var(--radius-card);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -1157,7 +1156,7 @@ textarea.form-control {
   color: white;
   border: none;
   border-radius: var(--radius-card);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -1315,7 +1314,7 @@ textarea.form-control {
   font-weight: 500;
   padding: 4px 8px;
   border-radius: 6px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   transition: var(--transition);
 }
 .clear-all-btn:hover { color: #A5281B; }
@@ -1749,7 +1748,7 @@ div#veggieListDesktop {
   color: #fff;
   border: none;
   border-radius: 10px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
@@ -1772,7 +1771,7 @@ div#veggieListDesktop {
   background: none;
   border: none;
   color: var(--text-muted);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
@@ -1938,7 +1937,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   border: 1.5px solid var(--border-input);
   border-radius: 12px;
   background: var(--card-bg);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
@@ -2163,7 +2162,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   color: var(--green-primary);
   border: 1.5px solid #D5E8C8;
   border-radius: 9px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -2209,7 +2208,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   height: 38px;
   border: none;
   border-radius: 9px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -2323,7 +2322,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   padding: 0 14px;
   border: 1.5px solid var(--border-input);
   border-radius: 10px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
@@ -2349,7 +2348,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   color: #fff;
   border: none;
   border-radius: 10px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -2411,7 +2410,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   padding: 0 12px;
   border: 1.5px solid var(--border-input);
   border-radius: 9px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 13px;
   font-weight: 500;
   color: var(--text-primary);
@@ -2432,7 +2431,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   height: 38px;
   padding: 0 18px;
   border-radius: 9px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -2475,7 +2474,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   padding: 0 12px;
   border: 1.5px solid var(--border-input);
   border-radius: 9px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
@@ -2489,7 +2488,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   padding: 0 12px;
   border: 1.5px solid var(--border-input);
   border-radius: 9px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
@@ -2748,7 +2747,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   height: 46px;
   border-radius: 12px;
   border: none;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -3053,7 +3052,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   color: var(--green-primary);
   border: 1.5px solid #D5E8C8;
   border-radius: 10px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -3223,7 +3222,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   text-align: center;
   border: 1.5px solid var(--border-input);
   border-radius: 8px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
@@ -3259,7 +3258,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   padding: 10px 12px;
   border: 1.5px solid var(--border-input);
   border-radius: 10px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 14px;
   color: var(--text-primary);
   resize: none;
@@ -3309,7 +3308,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   border: 1.5px solid var(--border);
   background: var(--bg);
   color: var(--text-secondary);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -3324,7 +3323,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   border: none;
   background: var(--green-primary);
   color: #fff;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -3401,7 +3400,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   color: #A5281B;
   border: 1.5px solid #EBC4BE;
   border-radius: 10px;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fs-font-body, 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;

@@ -259,7 +259,7 @@ $defaultTab = $_GET['tab']      ?? 'public';
     .fs-dialog-title { font-size:17px;font-weight:700;color:var(--fs-ink);margin:0 0 8px; }
     .fs-dialog-msg { font-size:13.5px;color:var(--fs-ink-2);line-height:1.55;margin:0 0 22px; }
     .fs-dialog-actions { display:flex;gap:10px; }
-    .fs-dialog-btn { flex:1;height:46px;border-radius:12px;border:none;font-family:'Source Sans 3',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:0.2s; }
+    .fs-dialog-btn { flex:1;height:46px;border-radius:12px;border:none;font-family:var(--fs-font-body);font-size:14px;font-weight:600;cursor:pointer;transition:0.2s; }
     .fs-dialog-confirm { color:#fff; }
     .fs-dialog-confirm:hover { opacity:0.9; }
 
