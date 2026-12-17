@@ -31,18 +31,38 @@ const Cart = {
   /**
    * Add or update an item in the cart.
    */
-  set(id, name, img, qty, price, unit) {
+  set(id, name, img, qty, price, unit, max) {
     const items = this.get();
     const idx   = items.findIndex(i => i.id === id);
     if (idx >= 0) {
       items[idx].qty   = qty;
       items[idx].price = price;
       items[idx].img   = img;
+      if (max) items[idx].max = max;
     } else {
-      items.push({ id, name, img, qty, price, unit });
+      items.push({ id, name, img, qty, price, unit, max: max || undefined });
     }
     this._save(items);
     Cart.refreshBadges();
+  },
+
+  /**
+   * Apply the shop's current "max per order" limits to the saved cart. `list` is the
+   * vegetable list from the API. Returns the names of items that had to be reduced.
+   */
+  applyLimits(list) {
+    const items = this.get();
+    const cut = [];
+    items.forEach(it => {
+      const veg = list.find(v => v.veg_id === it.id);
+      const max = veg ? parseInt(veg.max_qty, 10) : 0;
+      if (max > 0) {
+        it.max = max;
+        if (it.qty > max) { it.qty = max; cut.push(it.name); }
+      }
+    });
+    this._save(items);
+    return cut;
   },
 
   /** Remove an item by id */

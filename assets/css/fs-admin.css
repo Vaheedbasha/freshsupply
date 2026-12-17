@@ -196,6 +196,7 @@ body.dark-mode .fs-dialog-confirm { color: #1A1914 !important; }
 .veg-table .vt-name { width: 150px; font-weight: 600; }
 .veg-table .vt-price { width: 80px; }
 .veg-table .vt-unit { width: 84px; }
+.veg-table .vt-max { width: 58px; }
 .veg-table .vt-num { color: var(--fs-ink-3); font-size: 14px; width: 36px; }
 .veg-table tr.is-off td { opacity: .6; }
 .veg-table input, .veg-table select, .veg-card-field input, .veg-card-field select { min-height: 40px; font-size: 15px; padding: 0 10px; }
@@ -228,6 +229,7 @@ body.dark-mode .fs-dialog-confirm { color: #1A1914 !important; }
 .veg-table .vt-name { width: 110px; }
 .veg-table .vt-img input[type=text] { width: 90px; }
 .veg-table .vt-unit { width: 76px; }
+.veg-table .vt-max { width: 52px; }
 .order-card-toggle { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; color: var(--fs-ink-2) !important; background: transparent !important; border: 0; transition: transform .15s; }
 .order-card-toggle.open svg { transform: rotate(90deg); }
 .order-card-toggle.open { transform: none !important; }
@@ -409,15 +411,18 @@ body.admin-login::before { content: ""; position: absolute; top: 0; left: 0; rig
 
 /* vegetable table: give names, prices and units room to be read */
 @media (min-width: 769px) {
-  .veg-table .vt-name { width: auto; min-width: 180px; }
+  .veg-table .vt-name { width: auto; min-width: 140px; }
   .veg-table .vt-name input { width: 100%; }
-  .veg-table .vt-price { width: 100px; }
-  .veg-table .vt-price input { width: 92px; }
-  .veg-table .vt-unit { width: 104px; }
-  .veg-table .vt-unit select { width: 96px; }
+  .veg-table .vt-price { width: 84px; }
+  .veg-table .vt-price input { width: 76px; }
+  .veg-table .vt-unit { width: 92px; }
+  .veg-table .vt-unit select { width: 84px; }
+  .veg-table .vt-max { width: 62px; }
   .veg-table td, .veg-table th { padding: 8px 6px !important; }
-  .veg-table .vt-img input[type=text] { width: 96px; }
+  .veg-table .vt-img input[type=text] { width: 80px; }
   .veg-table input, .veg-table select { padding: 0 8px; font-size: 14px; }
+  /* icon-only Upload in the table so the Save and Delete buttons stay in view */
+  .veg-table .vt-upload { font-size: 0; gap: 0; padding: 0 10px; min-width: 40px; justify-content: center; }
 }
 
 body.admin-login, body.admin-login *, body.admin-login *::before { box-sizing: border-box; }

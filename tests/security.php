@@ -18,6 +18,7 @@ if (!preg_match('#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#', $BASE)) {
 }
 define('BASEPATH_T', dirname(__DIR__));
 require BASEPATH_T . '/includes/bootstrap.php';
+require_once BASEPATH_T . '/includes/veg_limits.php';
 if (DB_HOST !== 'localhost' && DB_HOST !== '127.0.0.1') {
     fwrite(STDERR, "Refusing to run: config.php does not point at a local database.\n");
     exit(2);
@@ -97,11 +98,20 @@ t('client price/subtotal/fee are ignored; server recomputes from DB', function (
     $row = $pdo->prepare('SELECT subtotal,transport,total FROM orders WHERE order_id=?'); $row->execute([$j['order_id']]); $r = $row->fetch();
     ok(near((float)$r['total'], $expSub + $expFee), "stored total {$r['total']} != " . ($expSub + $expFee));
 });
-t('bulk order cannot be bought for a tiny client subtotal', function () use ($BASE) {
-    $c = (new Client($BASE))->withCsrf();
-    [$s, , $j] = $c->req('POST', '/api/place-order.php', order([
-        'items' => [['id' => $GLOBALS['tomato']['id'], 'qty' => 100, 'unit' => 'Kg', 'price' => 0.01]], 'subtotal' => 100, 'delivery_fee' => -50]));
-    ok(is_array($j) && !empty($j['success']) && (float)$j['total'] >= 4000, 'total must reflect DB price x qty, got ' . json_encode($j));
+t('bulk order cannot be bought for a tiny client subtotal', function () use ($BASE, $pdo) {
+    // Needs the 100 kg ceiling open for tomatoes; the per-vegetable limit has its own test further down.
+    fs_ensure_veg_limit_column();
+    $tid = (int)$GLOBALS['tomato']['id'];
+    $was = (int)$pdo->query("SELECT max_qty FROM vegetables WHERE id=$tid")->fetchColumn();
+    $pdo->exec("UPDATE vegetables SET max_qty=100 WHERE id=$tid");
+    try {
+        $c = (new Client($BASE))->withCsrf();
+        [$s, , $j] = $c->req('POST', '/api/place-order.php', order([
+            'items' => [['id' => $GLOBALS['tomato']['id'], 'qty' => 100, 'unit' => 'Kg', 'price' => 0.01]], 'subtotal' => 100, 'delivery_fee' => -50]));
+        ok(is_array($j) && !empty($j['success']) && (float)$j['total'] >= 4000, 'total must reflect DB price x qty, got ' . json_encode($j));
+    } finally {
+        $pdo->prepare('UPDATE vegetables SET max_qty=? WHERE id=?')->execute([$was ?: 10, $tid]);
+    }
 });
 t('zero, negative and absurd quantities are rejected', function () use ($BASE) {
     foreach ([0, -5, 100000] as $q) {
@@ -1074,6 +1084,63 @@ t('brand: favicon, app icons and logo files are served and every page links them
         $sz = @getimagesize($f);
         ok($sz && $sz[0] === (int)explode('x', $ic['sizes'])[0], 'manifest icon has the wrong size: ' . $ic['src']);
     }
+});
+
+echo "\nMost per order, set for each vegetable\n";
+t('max per order: stored per vegetable, enforced when the order is placed, set only by an admin', function () use ($BASE, $pdo) {
+    $tid = (int)$GLOBALS['tomato']['id'];
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $admin = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    $guest = (new Client($BASE))->withCsrf();
+    $upd = fn($c, array $b) => $c->req('POST', '/api/vegetables.php?action=update', array_merge(['id' => $tid, 'name' => 'Tomato', 'price' => (float)$GLOBALS['tomato']['price'], 'unit' => 'Kg'], $b));
+    $limit = fn() => (int)$pdo->query("SELECT max_qty FROM vegetables WHERE id=$tid")->fetchColumn();
+    $was = null;
+    try {
+        [, , $list] = $guest->req('GET', '/api/vegetables.php?action=list');
+        ok(!empty($list['vegetables']) && isset($list['vegetables'][0]['max_qty']), 'the catalogue does not carry max_qty');
+        $was = $limit();
+        ok($was >= 1 && $was <= 100, "unexpected starting limit $was");
+
+        [$st] = $upd($guest, ['max_qty' => 1]);
+        ok($limit() === $was, 'a visitor could change the limit (HTTP ' . $st . ')');
+
+        [, , $r] = $upd($admin, ['max_qty' => 5]);
+        ok(!empty($r['success']) && $limit() === 5, 'admin could not set the limit: ' . json_encode($r));
+        $upd($admin, ['max_qty' => 500]);
+        ok($limit() === 100, 'a limit above 100 was not capped, got ' . $limit());
+        $upd($admin, ['max_qty' => 0]);
+        ok($limit() === 1, 'a limit of 0 was not raised to 1, got ' . $limit());
+        $upd($admin, ['max_qty' => 5]);
+        $up2 = $admin->req('POST', '/api/vegetables.php?action=update', ['id' => $tid, 'name' => 'Tomato', 'price' => (float)$GLOBALS['tomato']['price'], 'unit' => 'Kg']);
+        ok($limit() === 5, 'an update that sends no limit changed it');
+
+        $item = fn($q) => ['items' => [['id' => $GLOBALS['tomato']['id'], 'name' => 'Tomato', 'qty' => $q, 'unit' => 'Kg', 'price' => 1]]];
+        [, , $okOrder] = $guest->req('POST', '/api/place-order.php', order($item(5)));
+        ok(!empty($okOrder['success']), 'an order at the limit was refused: ' . json_encode($okOrder));
+        [, , $tooMany] = $guest->req('POST', '/api/place-order.php', order($item(6)));
+        ok(empty($tooMany['success']), 'an order over the limit was accepted');
+        ok(strpos((string)($tooMany['message'] ?? ''), '5 kg') !== false, 'the refusal does not say the limit: ' . json_encode($tooMany));
+        $split = ['items' => [
+            ['id' => $GLOBALS['tomato']['id'], 'name' => 'Tomato', 'qty' => 3, 'unit' => 'Kg', 'price' => 1],
+            ['id' => $GLOBALS['tomato']['id'], 'name' => 'Tomato', 'qty' => 3, 'unit' => 'Kg', 'price' => 1]]];
+        [, , $dup] = $guest->req('POST', '/api/place-order.php', order($split));
+        ok(empty($dup['success']), 'splitting one vegetable over two lines got past the limit');
+
+        [, , $add] = $admin->req('POST', '/api/vegetables.php?action=add', ['name' => 'Limit Check Veg', 'price' => 10, 'unit' => 'Piece', 'max_qty' => 7]);
+        ok(!empty($add['success']), 'could not add a vegetable with a limit: ' . json_encode($add));
+        $newLimit = (int)$pdo->query('SELECT max_qty FROM vegetables WHERE id=' . (int)$add['id'])->fetchColumn();
+        ok($newLimit === 7, "new vegetable limit was $newLimit");
+        $pdo->prepare('DELETE FROM vegetables WHERE id=?')->execute([(int)$add['id']]);
+        [, , $add2] = $admin->req('POST', '/api/vegetables.php?action=add', ['name' => 'Limit Default Veg', 'price' => 10, 'unit' => 'Kg']);
+        ok((int)$pdo->query('SELECT max_qty FROM vegetables WHERE id=' . (int)$add2['id'])->fetchColumn() === 10, 'a new vegetable did not start at 10');
+        $pdo->prepare('DELETE FROM vegetables WHERE id=?')->execute([(int)$add2['id']]);
+    } finally {
+        if ($was !== null) $pdo->prepare('UPDATE vegetables SET max_qty=? WHERE id=?')->execute([$was, $tid]);
+    }
+    $js = file_get_contents(__DIR__ . '/../assets/js/app.js') . file_get_contents(__DIR__ . '/../assets/js/cart-page.js');
+    ok(strpos($js, 'vegMax(') !== false && strpos($js, 'showMaxDialog') !== false, 'the shop and cart screens do not use the limit');
+    $adminPage = file_get_contents(__DIR__ . '/../admin/vegetables.php');
+    ok(strpos($adminPage, 'newVegMax') !== false && strpos($adminPage, 'vmax-') !== false, 'the admin screen has no field for the limit');
 });
 
 echo "\n$passed passed, $failed failed\n";

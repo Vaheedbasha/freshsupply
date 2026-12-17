@@ -59,7 +59,7 @@ $admin = currentAdmin();
     .veg-card.inactive { opacity: 0.55; }
     
     #addVegForm { display: none; background: var(--fs-surface-2); border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--fs-line); }
-    .add-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px 16px; }
+    .add-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 12px 16px; }
     .add-grid .full-width { grid-column: 1/-1; }
     .add-grid label { display: block; font-size: 12px; font-weight: 500; color: var(--fs-ink-2); margin-bottom: 5px; }
     .add-grid input, .add-grid select { width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid var(--fs-line-strong); border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; }
@@ -102,6 +102,7 @@ $admin = currentAdmin();
             <?php endforeach; ?>
           </select>
         </div>
+        <div><label for="newVegMax">Max per order</label><input type="number" id="newVegMax" value="10" min="1" max="100" step="1" title="The most a customer can order of this vegetable in one order"></div>
         <div class="full-width">
           <label for="newVegFile">Photo</label>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -129,13 +130,14 @@ $admin = currentAdmin();
             <th>Name</th>
             <th style="width:80px;">Price</th>
             <th style="width:70px;">Unit</th>
+            <th style="width:64px;" title="The most a customer can order of this vegetable in one order">Max</th>
             <th style="width:60px;">Status</th>
             <th style="width:180px;">Image URL</th>
             <th style="width:100px;">Actions</th>
           </tr>
         </thead>
         <tbody id="vegTableBody">
-          <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--fs-ink-3);">Loading...</td></tr>
+          <tr><td colspan="9" style="text-align:center;padding:30px;color:var(--fs-ink-3);">Loading...</td></tr>
         </tbody>
       </table>
     </div>
@@ -191,7 +193,7 @@ async function loadInventory() {
     renderTable();
     renderCards();
   } catch(e) {
-    document.getElementById('vegTableBody').innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--fs-danger);">${e.message}</td></tr>`;
+    document.getElementById('vegTableBody').innerHTML = `<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--fs-danger);">${e.message}</td></tr>`;
     document.getElementById('vegCardsContainer').innerHTML = `<div style="text-align:center;padding:20px;color:var(--fs-danger);">${e.message}</div>`;
   }
 }
@@ -215,17 +217,19 @@ function vegThumb(v) {
 const UNITS = ['Kg', 'Bunch', 'Piece', 'Gram', 'Dozen', '250g'];
 const ICON_UPLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 20h16"/></svg>';
 const ICON_TRASH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>';
+function maxOf(v) { const n = parseInt(v.max_qty, 10); return n > 0 ? n : 10; }
 function unitOptions(sel) { return UNITS.map(u => '<option value="' + u + '"' + (sel === u ? ' selected' : '') + '>' + u + '</option>').join(''); }
 
 function renderTable() {
   const tbody = document.getElementById('vegTableBody');
-  if (!vegData.length) { tbody.innerHTML = '<tr><td colspan="8" class="veg-empty">No vegetables yet.</td></tr>'; return; }
+  if (!vegData.length) { tbody.innerHTML = '<tr><td colspan="9" class="veg-empty">No vegetables yet.</td></tr>'; return; }
   tbody.innerHTML = vegData.map((v, i) => `<tr id="vrow-${v.id}" class="${v.is_available ? '' : 'is-off'}">
     <td class="vt-num">${i + 1}</td>
     <td>${vegThumb(v)}</td>
     <td><input type="text" value="${esc(v.name)}" id="vname-${v.id}" class="vt-name" aria-label="Name"></td>
     <td><input type="number" value="${v.price}" id="vprice-${v.id}" min="0" step="0.5" class="vt-price" aria-label="Price in rupees"></td>
     <td><select id="vunit-${v.id}" class="vt-unit" aria-label="Unit">${unitOptions(v.unit)}</select></td>
+    <td><input type="number" value="${maxOf(v)}" id="vmax-${v.id}" min="1" max="100" step="1" class="vt-max" aria-label="Most a customer can order at once"></td>
     <td><button type="button" onclick="toggleVeg(${v.id})" id="vtoggle-${v.id}" class="badge ${v.is_available ? 'status-confirmed' : 'status-failed'}" aria-label="${v.is_available ? 'Active, tap to turn off' : 'Off, tap to turn on'}">${v.is_available ? 'Active' : 'Off'}</button></td>
     <td>
       <div class="vt-img">
@@ -258,6 +262,7 @@ function renderCards() {
       <div class="veg-card-field"><label for="cprice-${v.id}">Price (&#8377;)</label><input type="number" value="${v.price}" id="cprice-${v.id}" min="0" step="0.5"></div>
       <div class="veg-card-field"><label for="cunit-${v.id}">Unit</label><select id="cunit-${v.id}">${unitOptions(v.unit)}</select></div>
     </div>
+    <div class="veg-card-field"><label for="cmax-${v.id}">Max per order (${esc(v.unit)})</label><input type="number" value="${maxOf(v)}" id="cmax-${v.id}" min="1" max="100" step="1"></div>
     <div class="veg-card-field"><label for="cimg-${v.id}">Image URL</label>
       <div class="vt-img">
         <input type="text" value="${esc(v.image_url || '')}" id="cimg-${v.id}" placeholder="Image URL">
@@ -315,15 +320,17 @@ function previewNewPhoto(input) {
 async function addVegetable() {
   const n=document.getElementById('newVegName').value.trim(); const p=parseFloat(document.getElementById('newVegPrice').value);
   const u=document.getElementById('newVegUnit').value; const i=document.getElementById('newVegImageUrl').value.trim();
+  const mx=parseInt(document.getElementById('newVegMax').value,10)||10;
   const fileInput=document.getElementById('newVegFile'); const file=fileInput.files[0];
   const m=document.getElementById('addVegMsg'); const say=(text,bad)=>{m.style.color=bad?'var(--fs-danger)':'var(--fs-leaf)';m.textContent=text;};
   if(!n||!p){say('Name and price required.',true);return;}
+  if(mx<1||mx>100){say('Max per order must be 1 to 100.',true);return;}
   const btn=document.getElementById('addVegBtn'); btn.disabled=true; say('Saving…'); // one tap, one vegetable
   try {
-    const r=await fetch('../api/vegetables.php?action=add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,price:p,unit:u,image_url:i,is_available:1})}); const d=await r.json();
+    const r=await fetch('../api/vegetables.php?action=add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,price:p,unit:u,image_url:i,is_available:1,max_qty:mx})}); const d=await r.json();
     if(!d.success){say(d.message,true);return;}
     const photo = file ? await sendPhoto(file, d.id) : null;
-    document.getElementById('newVegName').value='';document.getElementById('newVegPrice').value='';document.getElementById('newVegImageUrl').value='';
+    document.getElementById('newVegName').value='';document.getElementById('newVegPrice').value='';document.getElementById('newVegMax').value='10';document.getElementById('newVegImageUrl').value='';
     fileInput.value='';previewNewPhoto(fileInput);
     if(photo && !photo.success) say(n+' added, but the photo was not saved: '+photo.message+' Use Upload next to it.',true);
     else { say(n+' added'); setTimeout(()=>{m.textContent='';},3000); }
@@ -335,8 +342,9 @@ async function addVegetable() {
 async function saveVeg(id) {
   const n=document.getElementById('vname-'+id).value.trim(); const p=parseFloat(document.getElementById('vprice-'+id).value);
   const u=document.getElementById('vunit-'+id).value; const i=document.getElementById('vimg-'+id).value.trim();
-  const s=document.getElementById('vsave-'+id);
-  try { const r=await fetch('../api/vegetables.php?action=update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,name:n,price:p,unit:u,image_url:i})}); const d=await r.json();
+  const mx=parseInt(document.getElementById('vmax-'+id).value,10); const s=document.getElementById('vsave-'+id);
+  if(!(mx>=1&&mx<=100)){s.style.color='var(--fs-danger)';s.textContent='Max per order must be 1 to 100.';return;}
+  try { const r=await fetch('../api/vegetables.php?action=update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,name:n,price:p,unit:u,image_url:i,max_qty:mx})}); const d=await r.json();
     if(d.success){s.textContent='Saved';setTimeout(()=>{s.textContent='';},2000);loadInventory();}else{s.style.color='var(--fs-danger)';s.textContent=d.message;} }catch(e){s.style.color='var(--fs-danger)';s.textContent='Error';}
 }
 
@@ -345,6 +353,7 @@ async function saveCardVeg(id) {
   document.getElementById('vname-'+id).value=document.getElementById('cname-'+id).value;
   document.getElementById('vprice-'+id).value=document.getElementById('cprice-'+id).value;
   document.getElementById('vunit-'+id).value=document.getElementById('cunit-'+id).value;
+  document.getElementById('vmax-'+id).value=document.getElementById('cmax-'+id).value;
   document.getElementById('vimg-'+id).value=document.getElementById('cimg-'+id).value;
   await saveVeg(id);
   setTimeout(()=>{const vsave=document.getElementById('vsave-'+id);if(vsave)csave.textContent=vsave.textContent;},50);

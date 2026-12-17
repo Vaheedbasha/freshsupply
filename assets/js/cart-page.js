@@ -45,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateBadges();
     updateStickyBar();
     loadSavedAddresses();
+    syncLimits();
   } catch(e) {
     console.error('Cart page error:', e);
     const empty = document.getElementById('emptyCartState');
@@ -584,7 +585,7 @@ function buildRow(item) {
     '        ' + minusOrTrash('cbtn-minus-' + item.id) + '',
     (weight
       ? '        <input class="cqty-input cqty-weight-input" type="text" readonly value="' + weightLabel(item.qty) + '" id="cqty-' + item.id + '">'
-      : '        <input class="cqty-input" type="number" min="1" max="999" value="' + item.qty + '" id="cqty-' + item.id + '" onchange="cartQtyInputChange(\'' + item.id + '\',this.value)">'
+      : '        <input class="cqty-input" type="number" min="1" max="' + (item.max || 100) + '" value="' + item.qty + '" id="cqty-' + item.id + '" onchange="cartQtyInputChange(\'' + item.id + '\',this.value)">'
     ) + '',
     '        <button class="cqty-btn cqty-plus" onclick="' + (weight ? 'cartCycleQty' : 'cartQtyChange') + '(\'' + item.id + '\',1)" aria-label="Increase quantity of ' + item.name + '">+</button>',
     '      </div>',
@@ -595,7 +596,7 @@ function buildRow(item) {
     '    ' + minusOrTrash('cbtn-minus-m-' + item.id) + '',
     (weight
       ? '    <input class="cqty-input cqty-weight-input" type="text" readonly value="' + weightLabel(item.qty) + '" id="cqty-m-' + item.id + '">'
-      : '    <input class="cqty-input" type="number" min="1" max="999" value="' + item.qty + '" id="cqty-m-' + item.id + '" onchange="cartQtyInputChange(\'' + item.id + '\',this.value)">'
+      : '    <input class="cqty-input" type="number" min="1" max="' + (item.max || 100) + '" value="' + item.qty + '" id="cqty-m-' + item.id + '" onchange="cartQtyInputChange(\'' + item.id + '\',this.value)">'
     ) + '',
     '    <button class="cqty-btn cqty-plus" onclick="' + (weight ? 'cartCycleQty' : 'cartQtyChange') + '(\'' + item.id + '\',1)">+</button>',
     '  </div>',
@@ -610,6 +611,7 @@ function cartCycleQty(id, delta) {
   if (!item) return;
   const newQty = nextWeight(item.qty, delta);
   if (newQty === item.qty) return;
+  if (delta > 0 && item.max && newQty > item.max) { showMaxDialog(item); return; }
   if (newQty <= 0) {
     Cart.remove(id);
     renderCart();
@@ -636,8 +638,8 @@ function cartQtyChange(id, delta) {
     updateStickyBar();
     return;
   }
-  if (newQty > 100) {
-    showFsDialog('Maximum Quantity', 'Maximum quantity is 100 per item.', null, 'ok');
+  if (newQty > (item.max || 100)) {
+    showMaxDialog(item);
     return;
   }
   Cart.set(id, item.name, item.img, newQty, item.price, item.unit);
@@ -650,15 +652,45 @@ function cartQtyChange(id, delta) {
 function cartQtyInputChange(id, rawVal) {
   let qty = parseInt(rawVal);
   if (isNaN(qty) || qty < 1) qty = 1;
-  if (qty > 100) qty = 100;
   const items = Cart.get();
   const item  = items.find(i => i.id === id);
   if (!item) return;
+  const cap = item.max || 100;
+  if (qty > cap) { qty = cap; showMaxDialog(item); }
   Cart.set(id, item.name, item.img, qty, item.price, item.unit);
   patchRow(id, qty, item.price);
   refreshBill();
   updateBadges();
   updateStickyBar();
+}
+
+/** "Maximum 10 kg of Tomato per order" dialog. */
+function limitUnitWord(unit, n) {
+  const u = String(unit || '').toLowerCase();
+  if (u === 'kg') return 'kg';
+  if (n === 1) return u;
+  return u === 'piece' ? 'pieces' : (u === 'bunch' ? 'bunches' : u);
+}
+function showMaxDialog(item) {
+  const cap = item.max || 100;
+  const label = cap + ' ' + limitUnitWord(item.unit, cap);
+  showFsDialog('Maximum Quantity', 'Maximum ' + label + ' of ' + item.name + ' per order. Please call us if you need more.', null, 'ok');
+}
+
+/** Pick up the latest "max per order" limits and reduce anything over them. */
+async function syncLimits() {
+  try {
+    const res  = await fetch(fsUrl('api/vegetables.php?action=list'));
+    const data = await res.json();
+    if (!data.success || !Array.isArray(data.vegetables)) return;
+    const cut = Cart.applyLimits(data.vegetables);
+    renderCart();
+    updateBadges();
+    updateStickyBar();
+    if (cut.length) {
+      showFsDialog('Quantity reduced', cut.join(', ') + (cut.length > 1 ? ' were' : ' was') + ' over the most we can deliver in one order, so the amount was reduced. Please call us if you need more.', null, 'ok');
+    }
+  } catch (e) { /* offline: the server still checks the limit when the order is placed */ }
 }
 
 function patchRow(id, qty, price) {

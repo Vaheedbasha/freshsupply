@@ -8,9 +8,10 @@
  */
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/store.php';
+require_once __DIR__ . '/veg_limits.php';
 
 const FS_MAX_LINES    = 60;
-const FS_MAX_QTY      = 100;   // matches the 100 kg ceiling of the ordering screen
+const FS_MAX_QTY      = FS_ABSOLUTE_MAX_QTY;   // the hard ceiling; each vegetable also has its own max_qty
 
 /** Is $qty an allowed amount for $unit? Kg: 250g/500g/750g or whole kg. Others: whole numbers. */
 function fs_valid_qty(float $qty, string $unit): bool {
@@ -43,7 +44,8 @@ function fs_price_cart(array $items): array {
 
     $lines = [];
     $subtotal = 0.0;
-    $find = db()->prepare('SELECT id, veg_id, name, price, unit, is_available FROM vegetables WHERE id = ? OR veg_id = ? LIMIT 1');
+    fs_ensure_veg_limit_column();
+    $find = db()->prepare('SELECT id, veg_id, name, price, unit, is_available, max_qty FROM vegetables WHERE id = ? OR veg_id = ? LIMIT 1');
     foreach ($wanted as $key => $qty) {
         $key = (string)$key; // PHP turns numeric array keys into ints
         $find->execute([ctype_digit($key) ? (int)$key : 0, $key]);
@@ -56,6 +58,10 @@ function fs_price_cart(array $items): array {
         }
         if (!fs_valid_qty($qty, (string)$veg['unit'])) {
             return ['ok' => false, 'error' => 'Invalid quantity for ' . $veg['name'] . '.'];
+        }
+        $limit = max(1, (int)($veg['max_qty'] ?? FS_DEFAULT_MAX_QTY));
+        if ($qty > $limit) {
+            return ['ok' => false, 'error' => 'The most you can order of ' . $veg['name'] . ' is ' . fs_qty_text((float)$limit, (string)$veg['unit']) . ' per order. Please reduce it, or call us for a larger order.'];
         }
         $price = (float)$veg['price'];
         $lineTotal = round($price * $qty, 2);

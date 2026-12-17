@@ -15,6 +15,7 @@ require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/veg_photos.php';
+require_once BASEPATH . '/includes/veg_limits.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 
@@ -25,6 +26,7 @@ $isAdmin = isAdminLoggedIn();
 // ── PUBLIC: Fetch vegetables for ordering page ─────────────────
 if ($method === 'GET' && in_array($action, ['list', 'active', ''])) {
     try {
+        fs_ensure_veg_limit_column();
         $sql = 'SELECT * FROM vegetables ORDER BY sort_order ASC, id ASC';
         $vegetables = db()->query($sql)->fetchAll();
         if ($action === 'active') {
@@ -64,6 +66,7 @@ if ($method === 'POST' && $action === 'add') {
     $unit      = trim($data['unit']      ?? 'Kg');
     $imageUrl  = trim($data['image_url'] ?? '');
     $available = isset($data['is_available']) ? (int)$data['is_available'] : 1;
+    $maxQty    = fs_clean_max_qty($data['max_qty'] ?? FS_DEFAULT_MAX_QTY);
 
     if (!$name || $price <= 0) {
         echo json_encode(['success' => false, 'message' => 'Name and price are required.']);
@@ -71,6 +74,7 @@ if ($method === 'POST' && $action === 'add') {
     }
 
     try {
+        fs_ensure_veg_limit_column();
         // Auto-generate veg_id
         $maxId = db()->query("SELECT MAX(CAST(SUBSTRING(veg_id,2) AS UNSIGNED)) FROM vegetables")->fetchColumn();
         $newNum = str_pad((int)$maxId + 1, 2, '0', STR_PAD_LEFT);
@@ -80,10 +84,10 @@ if ($method === 'POST' && $action === 'add') {
         $maxSort = db()->query("SELECT MAX(sort_order) FROM vegetables")->fetchColumn();
 
         $stmt = db()->prepare(
-            'INSERT INTO vegetables (veg_id, name, price, unit, image_url, sort_order, is_available)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO vegetables (veg_id, name, price, unit, image_url, sort_order, is_available, max_qty)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
-        $stmt->execute([$vegId, $name, $price, $unit, $imageUrl, (int)$maxSort + 1, $available]);
+        $stmt->execute([$vegId, $name, $price, $unit, $imageUrl, (int)$maxSort + 1, $available, $maxQty]);
 
         echo json_encode(['success' => true, 'veg_id' => $vegId, 'id' => db()->lastInsertId()]);
     } catch (Exception $e) {
@@ -109,10 +113,14 @@ if ($method === 'POST' && $action === 'update') {
     }
 
     try {
+        fs_ensure_veg_limit_column();
         $stmt = db()->prepare(
             'UPDATE vegetables SET name=?, price=?, unit=?, image_url=? WHERE id=?'
         );
         $stmt->execute([$name, $price, $unit, $imageUrl, $id]);
+        if (array_key_exists('max_qty', $data)) {   // older screens do not send it; leave the limit alone then
+            db()->prepare('UPDATE vegetables SET max_qty=? WHERE id=?')->execute([fs_clean_max_qty($data['max_qty']), $id]);
+        }
         echo json_encode(['success' => true]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);

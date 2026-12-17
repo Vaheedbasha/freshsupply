@@ -31,6 +31,22 @@ WEIGHT_VALUES.forEach(v => {
 
 function isWeightBased(unit) { return unit === 'Kg'; }
 
+/** Most a customer may order of this vegetable in one order (set per vegetable in admin). */
+function vegMax(veg) {
+  const n = parseInt(veg && veg.max_qty, 10);
+  return n > 0 ? n : 10;
+}
+function limitUnitWord(unit, n) {
+  const u = String(unit || '').toLowerCase();
+  if (u === 'kg') return 'kg';
+  if (n === 1) return u;
+  return u === 'piece' ? 'pieces' : (u === 'bunch' ? 'bunches' : u);
+}
+function maxMessage(veg) {
+  const unit = limitUnitWord(veg.unit, vegMax(veg));
+  return 'Maximum ' + vegMax(veg) + ' ' + unit + ' of ' + veg.name + ' per order. Please call us for more.';
+}
+
 function weightLabel(qty) {
   return WEIGHT_LABELS[qty] || (qty >= 1 ? qty + 'kg' : Math.round(qty * 1000) + 'g');
 }
@@ -291,13 +307,13 @@ function mobileCard(veg, i) {
                    value="${weightLabel(qty)}" id="m-qty-${veg.veg_id}"
                    aria-label="Quantity of ${escHtml(veg.name)}"
                    ${unavail ? 'disabled' : ''}>`
-          : `<input class="qty-input" type="number" min="0" max="999"
+          : `<input class="qty-input" type="number" min="0" max="${vegMax(veg)}"
                    value="${qty}" id="m-qty-${veg.veg_id}"
                    aria-label="Quantity of ${escHtml(veg.name)}"
                    ${unavail ? 'disabled' : ''}
                    oninput="handleQtyInput('${veg.veg_id}',this.value,'m')">`
         }
-        <button class="qty-btn plus"
+        <button class="qty-btn plus${qty >= vegMax(veg) ? ' at-max' : ''}"
                 onclick="${weight ? `cycleQty('${veg.veg_id}',1,'m')` : `updateQty('${veg.veg_id}',1,'m')`}"
                 ${unavail ? 'disabled' : ''}
                 aria-label="Increase quantity of ${escHtml(veg.name)}">+</button>
@@ -357,13 +373,13 @@ function desktopRow(veg, i) {
                    value="${weightLabel(qty)}" id="d-qty-${veg.veg_id}"
                    aria-label="Quantity of ${escHtml(veg.name)}"
                    ${unavail ? 'disabled' : ''}>`
-          : `<input class="qty-input" type="number" min="0" max="999"
+          : `<input class="qty-input" type="number" min="0" max="${vegMax(veg)}"
                    value="${qty}" id="d-qty-${veg.veg_id}"
                    aria-label="Quantity of ${escHtml(veg.name)}"
                    ${unavail ? 'disabled' : ''}
                    oninput="handleQtyInput('${veg.veg_id}',this.value,'d')">`
         }
-        <button class="qty-btn plus"
+        <button class="qty-btn plus${qty >= vegMax(veg) ? ' at-max' : ''}"
                 onclick="${weight ? `cycleQty('${veg.veg_id}',1,'d')` : `updateQty('${veg.veg_id}',1,'d')`}"
                 ${unavail ? 'disabled' : ''}
                 aria-label="Increase quantity of ${escHtml(veg.name)}">+</button>
@@ -388,6 +404,8 @@ function cycleQty(vegId, delta, ctx) {
   const currentQty = Cart.qty(vegId);
   const newQty = nextWeight(currentQty, delta);
   if (newQty === currentQty) return; // at min/max
+  const limitVeg = VEGETABLES.find(v => v.veg_id === vegId);
+  if (delta > 0 && limitVeg && newQty > vegMax(limitVeg)) { showToast(maxMessage(limitVeg)); return; }
   // Update the current view's input BEFORE applyQtyChange (just like updateQty does)
   const input = document.getElementById(`${ctx}-qty-${vegId}`);
   if (input) input.value = weightLabel(newQty);
@@ -397,7 +415,14 @@ function cycleQty(vegId, delta, ctx) {
 function updateQty(vegId, delta, ctx) {
   const input = document.getElementById(`${ctx}-qty-${vegId}`);
   if (!input) return;
-  const newVal = Math.max(0, (parseInt(input.value) || 0) + delta);
+  const limitVeg = VEGETABLES.find(v => v.veg_id === vegId);
+  const before = parseInt(input.value) || 0;
+  let newVal = Math.max(0, before + delta);
+  if (limitVeg && newVal > vegMax(limitVeg)) {
+    showToast(maxMessage(limitVeg));
+    newVal = vegMax(limitVeg);
+    if (newVal === before) return;
+  }
   input.value  = newVal;
   applyQtyChange(vegId, newVal, ctx);
 }
@@ -405,7 +430,9 @@ function updateQty(vegId, delta, ctx) {
 function handleQtyInput(vegId, rawVal, ctx) {
   let val = parseInt(rawVal);
   if (isNaN(val) || val < 0) val = 0;
-  if (val > 100) val = 100;
+  const limitVeg = VEGETABLES.find(v => v.veg_id === vegId);
+  const cap = limitVeg ? vegMax(limitVeg) : 100;
+  if (val > cap) { val = cap; showToast(maxMessage(limitVeg)); }
   const input = document.getElementById(`${ctx}-qty-${vegId}`);
   if (input) input.value = val;
   applyQtyChange(vegId, val, ctx);
@@ -427,6 +454,8 @@ function applyQtyChange(vegId, qty, ctx) {
     card.classList.toggle('in-cart', qty > 0);
     const minus = card.querySelector('.qty-btn.minus');
     if (minus) minus.disabled = (qty === 0);
+    const plus = card.querySelector('.qty-btn.plus');
+    if (plus) plus.classList.toggle('at-max', qty >= vegMax(veg));
   }
 
   // Sync the other view (mobile ↔ desktop)
@@ -445,6 +474,8 @@ function applyQtyChange(vegId, qty, ctx) {
       otherCard.classList.toggle('in-cart', qty > 0);
       const otherMinus = otherCard.querySelector('.qty-btn.minus');
       if (otherMinus) otherMinus.disabled = (qty === 0);
+      const otherPlus = otherCard.querySelector('.qty-btn.plus');
+      if (otherPlus) otherPlus.classList.toggle('at-max', qty >= vegMax(veg));
     }
   }
 
@@ -458,7 +489,8 @@ function applyQtyChange(vegId, qty, ctx) {
       vegPhoto(veg),
       qty,
       parseFloat(veg.price),
-      veg.unit
+      veg.unit,
+      vegMax(veg)
     );
   }
 
