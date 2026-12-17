@@ -591,7 +591,7 @@ function buildRow(item) {
     '        <button class="cqty-btn cqty-plus" onclick="' + (weight ? 'cartCycleQty' : 'cartQtyChange') + '(\'' + item.id + '\',1)" aria-label="Increase quantity of ' + item.name + '">+</button>',
     '      </div>',
     '    </div>',
-    '    <div class="ci-line-price" id="cprice-' + item.id + '">' + fsMoney((item.qty * item.price)) + '</div>',
+    '    <div class="ci-line-price" id="cprice-' + item.id + '">' + fsMoney(fsLineTotal(item.price, item.qty)) + '</div>',
     '  </div>',
     '  <div class="ci-bottom" id="cqty-wrap-m-' + item.id + '">',
     '    ' + minusOrTrash('cbtn-minus-m-' + item.id) + '',
@@ -1077,7 +1077,7 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId, server)
     '<div class="success-detail-row' + (cls ? ' ' + cls : '') + '"><span class="success-detail-label">' + label + '</span><span class="success-detail-value">' + value + '</span></div>';
 
   const itemRows = items.map(function(it) {
-    const line = Math.round(it.qty * it.price * 100) / 100;
+    const line = fsLineTotal(it.price, it.qty);
     return '<div class="success-item"><div><div class="success-item-name">' + esc(it.name) + '</div>' +
            '<div class="success-item-qty">' + esc(displayQty(it.qty, it.unit)) + ' \u00D7 ' + fsMoney(it.price) + '</div></div>' +
            '<div class="success-item-total">' + fsMoney(line) + '</div></div>';
@@ -1151,11 +1151,17 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId, server)
 // ═══════════════════════════════════════════════════════════════
 let fsGeo = null;   // { lat, lng, acc } while a pin is set
 
-function setLocStatus(text, kind, withRemove) {
+function setLocStatus(text, kind, withRemove, undoFn) {
   const box = document.getElementById('locStatus');
   if (!box) return;
   box.className = 'loc-status' + (kind ? ' ' + kind : '');
   box.textContent = text || '';
+  if (text && undoFn) {
+    const u = document.createElement('button');
+    u.type = 'button'; u.className = 'loc-remove'; u.textContent = 'Undo';
+    u.onclick = function () { undoFn(); setLocStatus('Your previous address is back. The pin is still saved.', 'ok', true); };
+    box.appendChild(u);
+  }
   if (text && withRemove) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'loc-remove'; b.textContent = 'Remove pin';
@@ -1173,19 +1179,45 @@ function clearLocationPin() {
   if (t) t.textContent = 'Use my current location';
 }
 
-/** Put a looked-up address into whichever address field is showing, only if it is still empty. */
+/**
+ * Put the address found for the pin into whichever address field is showing.
+ * It replaces what is there (the customer asked for their current location), so a selected
+ * saved address is switched to "current location" and unlocked for editing. The old text is
+ * kept so the status line can offer Undo. Returns what happened, or null.
+ */
 function fillAddressFromLocation(a) {
   const form = document.getElementById('cartAddrForm');
   if (form && form.style.display !== 'none' && form.offsetParent !== null) {
-    const put = (id, v) => { const el = document.getElementById(id); if (el && v && !el.value.trim()) el.value = v; };
+    const was = {};
+    const put = (id, v) => { const el = document.getElementById(id); if (el && v) { was[id] = el.value; el.value = v; } };
     put('cartAddrLine1', a.line); put('cartAddrCity', a.city); put('cartAddrPincode', a.pincode);
     const st = document.getElementById('cartAddrState');
-    if (st && a.state && !st.value) { for (const o of st.options) { if (o.value.toLowerCase() === a.state.toLowerCase()) { st.value = o.value; break; } } }
-    return true;
+    if (st && a.state) { for (const o of st.options) { if (o.value.toLowerCase() === a.state.toLowerCase()) { was.cartAddrState = st.value; st.value = o.value; break; } } }
+    return { undo: function () { Object.keys(was).forEach(id => { const el = document.getElementById(id); if (el) el.value = was[id]; }); } };
   }
   const box = document.getElementById('deliveryAddress') || document.getElementById('guestAddress');
-  if (box && box.offsetParent !== null && !box.value.trim()) { box.value = a.address; return true; }
-  return false;
+  if (!box || box.offsetParent === null) return null;
+  const before = box.value, wasReadOnly = box.readOnly;
+  const selectedBefore = document.querySelector('.addr-select-option.selected');
+  const previewBefore = (document.getElementById('addrAccordionPreview') || {}).textContent || '';
+  if (box.id === 'deliveryAddress') {
+    setAddressDisplay(false);                                   // saved addresses are shown read-only: unlock it
+    document.querySelectorAll('.addr-select-option').forEach(o => {
+      o.classList.remove('selected');
+      const r = o.querySelector('input[type="radio"]'); if (r) r.checked = false;
+    });
+    updateAddrPreview('Current location');
+  }
+  box.value = a.address;
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  return { undo: function () {
+    box.value = before;
+    if (box.id === 'deliveryAddress') {
+      setAddressDisplay(wasReadOnly);
+      if (selectedBefore) { selectedBefore.classList.add('selected'); const r = selectedBefore.querySelector('input[type="radio"]'); if (r) r.checked = true; }
+      updateAddrPreview(previewBefore.replace(/…$/, ''));
+    }
+  } };
 }
 
 function useCurrentLocation() {
@@ -1214,10 +1246,17 @@ function useCurrentLocation() {
         body: JSON.stringify({ lat: fsGeo.lat, lng: fsGeo.lng }),
       });
       const data = await res.json();
-      if (data && data.success && fillAddressFromLocation(data)) {
-        setLocStatus('Address filled from your location. Please add your house or flat number.', 'ok', true);
+      const filled = data && data.success ? fillAddressFromLocation(data) : null;
+      if (filled) {
+        setLocStatus('Address filled from your location. Please add your house or flat number at the start.', 'ok', true, filled.undo);
+        const box = document.getElementById('deliveryAddress') || document.getElementById('guestAddress');
+        if (box && box.offsetParent !== null) { box.focus({ preventScroll: true }); try { box.setSelectionRange(0, 0); } catch (e) {} }
+      } else {
+        setLocStatus('Location pinned, but we could not read a street address for it. Please check or type your address.', 'warn', true);
       }
-    } catch (e) { /* the pin is enough; they can type the address */ }
+    } catch (e) {
+      setLocStatus('Location pinned, but the address lookup is not available. Please check or type your address.', 'warn', true);
+    }
     done();
   }, function (err) {
     const msg = err && err.code === 1

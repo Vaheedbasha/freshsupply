@@ -285,21 +285,101 @@ function packLabel(unit) {
   return /^\d/.test(u) ? u : '1 ' + u;
 }
 
-/** Price of what one tap on ADD puts in the cart (250g of a Kg item, else one unit). */
-function packPrice(veg) {
-  const p = parseFloat(veg.price);
-  return isWeightBased(veg.unit) ? p * WEIGHT_VALUES[1] : p;
+// ══════════════════════════════════════════════════════════════
+// QUANTITY PICKER + LIVE PRICE (shared by phone cards and desktop rows)
+//   Kg items:      [250g] [500g] [1kg] chips, then ADD
+//   Other units:   [-] 1 [+] stepper, then ADD
+// Prices always come from the loaded product data: price x quantity.
+// ══════════════════════════════════════════════════════════════
+const QUICK_WEIGHTS = [0.25, 0.5, 1];
+const pendingQty = {};   // what a card will add on ADD, per vegetable (not in cart yet)
+
+function pendingFor(veg) {
+  const q = pendingQty[veg.veg_id];
+  if (q) return q;
+  return isWeightBased(veg.unit) ? QUICK_WEIGHTS[0] : 1;
 }
 
-/** "₹10 / 250g" with the per-kg price small beside it; other units: "₹20 / pc". */
+/** The quantity the card is showing: what is in the cart, else what ADD would add. */
+function shownQty(veg) {
+  const inCart = Cart.qty(veg.veg_id);
+  return inCart > 0 ? inCart : pendingFor(veg);
+}
+
+/** "₹10" big, "₹40/kg" small. Other units: "₹20" and "/ pc". */
 function priceHtml(veg) {
+  const unitPrice = parseFloat(veg.price) || 0;
+  const qty  = shownQty(veg);
+  const unit = unitShort(veg.unit);
+  const total = fsMoney(fsLineTotal(unitPrice, qty));
   if (isWeightBased(veg.unit)) {
-    return '<strong>' + fsMoney(packPrice(veg)) + '</strong>'
-      + '<span class="veggie-unit">/ ' + escHtml(packLabel(veg.unit)) + '</span>'
-      + '<span class="veggie-perkg">' + fsMoney(parseFloat(veg.price)) + '/kg</span>';
+    const odd = QUICK_WEIGHTS.indexOf(qty) === -1;   // e.g. 1.5kg in the cart: say which quantity this is
+    return '<strong>' + total + '</strong>'
+      + (odd ? '<span class="veggie-for">' + escHtml(weightLabel(qty)) + '</span>' : '')
+      + '<span class="veggie-perkg">' + fsMoney(unitPrice) + '/kg</span>';
   }
-  return '<strong>' + fsMoney(parseFloat(veg.price)) + '</strong>'
-    + '<span class="veggie-unit">/ ' + escHtml(unitShort(veg.unit)) + '</span>';
+  return '<strong>' + total + '</strong>'
+    + (qty === 1
+        ? '<span class="veggie-unit">/ ' + escHtml(unit) + '</span>'
+        : '<span class="veggie-perkg">' + fsMoney(unitPrice) + '/' + escHtml(unit) + ' &times; ' + qty + '</span>');
+}
+
+/** The selector row under the price. */
+function pickHtml(veg, ctx) {
+  const id = escHtml(veg.veg_id);
+  const unavail = !parseInt(veg.is_available);
+  const dis = unavail ? ' disabled' : '';
+  if (isWeightBased(veg.unit)) {
+    const cur = shownQty(veg);
+    return '<div class="veg-pick veg-chips" role="group" aria-label="Choose quantity of ' + escHtml(veg.name) + '">'
+      + QUICK_WEIGHTS.map(w =>
+          '<button type="button" class="veg-chip' + (w === cur ? ' active' : '') + '" data-w="' + w + '"'
+          + ' aria-pressed="' + (w === cur) + '"' + dis
+          + ' onclick="pickWeight(\'' + id + '\',' + w + ',\'' + ctx + '\')">' + weightLabel(w) + '</button>').join('')
+      + '</div>';
+  }
+  const p = pendingFor(veg);
+  return '<div class="veg-pick veg-step">'
+    + '<div class="pick-step" role="group" aria-label="Choose quantity of ' + escHtml(veg.name) + '">'
+    +   '<button type="button" class="pick-btn" data-d="-1" aria-label="Fewer ' + escHtml(veg.name) + '"' + (unavail || p <= 1 ? ' disabled' : '') + ' onclick="pickStep(\'' + id + '\',-1)">&#8722;</button>'
+    +   '<span class="pick-val" aria-live="polite">' + p + '</span>'
+    +   '<button type="button" class="pick-btn" data-d="1" aria-label="More ' + escHtml(veg.name) + '"' + dis + ' onclick="pickStep(\'' + id + '\',1)">+</button>'
+    + '</div>'
+    + '<div class="pick-note"></div>'
+    + '</div>';
+}
+
+/** True when one more tap on "-" takes the item out of the cart (250g of a Kg item, 1 of anything else). */
+function atMinStep(veg, qty) {
+  return qty > 0 && qty <= (isWeightBased(veg.unit) ? WEIGHT_VALUES[1] : 1);
+}
+
+/** The ADD button, which opens into a green stepper once the item is in the cart. */
+function buyHtml(veg, ctx, qty, unavail, weight) {
+  const id = escHtml(veg.veg_id);
+  return `
+      <div class="qty-control${ctx === 'd' ? ' d-qty' : ''}">
+        <button class="qty-btn minus${atMinStep(veg, qty) ? ' is-remove' : ''}"
+                id="${ctx}-minus-${id}"
+                onclick="${weight ? `cycleQty('${id}',-1,'${ctx}')` : `updateQty('${id}',-1,'${ctx}')`}"
+                ${qty === 0 || unavail ? 'disabled' : ''}
+                aria-label="${atMinStep(veg, qty) ? 'Remove ' : 'Decrease quantity of '}${escHtml(veg.name)}${atMinStep(veg, qty) ? ' from cart' : ''}">&#8722;</button>
+        ${weight
+          ? `<input class="qty-input qty-weight-input" type="text" readonly
+                   value="${weightLabel(qty)}" id="${ctx}-qty-${id}"
+                   aria-label="Quantity of ${escHtml(veg.name)}"
+                   ${unavail ? 'disabled' : ''}>`
+          : `<input class="qty-input" type="number" min="0" max="${vegMax(veg)}"
+                   value="${qty}" id="${ctx}-qty-${id}"
+                   aria-label="Quantity of ${escHtml(veg.name)}"
+                   ${unavail ? 'disabled' : ''}
+                   oninput="handleQtyInput('${id}',this.value,'${ctx}')">`
+        }
+        <button class="qty-btn plus${qty >= vegMax(veg) ? ' at-max' : ''}"
+                onclick="plusTap('${id}','${ctx}')"
+                ${unavail ? 'disabled' : ''}
+                aria-label="Add ${escHtml(veg.name)} to cart">+</button>
+      </div>`;
 }
 
 function mobileCard(veg, i) {
@@ -310,35 +390,13 @@ function mobileCard(veg, i) {
   return `
     <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="m-card-${veg.veg_id}"${revealAttr(i)}>
-      <div class="veg-media">
-      ${photoHtml(veg, unavail)}
-      <div class="qty-control">
-        <button class="qty-btn minus"
-                id="m-minus-${veg.veg_id}"
-                onclick="${weight ? `cycleQty('${veg.veg_id}',-1,'m')` : `updateQty('${veg.veg_id}',-1,'m')`}"
-                ${qty === 0 || unavail ? 'disabled' : ''}
-                aria-label="Decrease quantity of ${escHtml(veg.name)}">&#8722;</button>
-        ${weight
-          ? `<input class="qty-input qty-weight-input" type="text" readonly
-                   value="${weightLabel(qty)}" id="m-qty-${veg.veg_id}"
-                   aria-label="Quantity of ${escHtml(veg.name)}"
-                   ${unavail ? 'disabled' : ''}>`
-          : `<input class="qty-input" type="number" min="0" max="${vegMax(veg)}"
-                   value="${qty}" id="m-qty-${veg.veg_id}"
-                   aria-label="Quantity of ${escHtml(veg.name)}"
-                   ${unavail ? 'disabled' : ''}
-                   oninput="handleQtyInput('${veg.veg_id}',this.value,'m')">`
-        }
-        <button class="qty-btn plus${qty >= vegMax(veg) ? ' at-max' : ''}"
-                onclick="${weight ? `cycleQty('${veg.veg_id}',1,'m')` : `updateQty('${veg.veg_id}',1,'m')`}"
-                ${unavail ? 'disabled' : ''}
-                aria-label="Increase quantity of ${escHtml(veg.name)}">+</button>
-      </div>
-      </div>
+      <div class="veg-media">${photoHtml(veg, unavail)}</div>
       <div class="veggie-info">
         <div class="veggie-name">${escHtml(veg.name)}</div>
         <div class="veggie-price">${priceHtml(veg)}</div>
       </div>
+      ${pickHtml(veg, 'm')}
+      ${buyHtml(veg, 'm', qty, unavail, weight)}
     </div>`;
 }
 
@@ -372,35 +430,13 @@ function desktopRow(veg, i) {
   return `
     <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="d-card-${veg.veg_id}"${revealAttr(i)}>
-      <div class="veg-media">
-      ${photoHtml(veg, unavail)}
-      <div class="qty-control d-qty">
-        <button class="qty-btn minus"
-                id="d-minus-${veg.veg_id}"
-                onclick="${weight ? `cycleQty('${veg.veg_id}',-1,'d')` : `updateQty('${veg.veg_id}',-1,'d')`}"
-                ${qty === 0 || unavail ? 'disabled' : ''}
-                aria-label="Decrease quantity of ${escHtml(veg.name)}">&#8722;</button>
-        ${weight
-          ? `<input class="qty-input qty-weight-input" type="text" readonly
-                   value="${weightLabel(qty)}" id="d-qty-${veg.veg_id}"
-                   aria-label="Quantity of ${escHtml(veg.name)}"
-                   ${unavail ? 'disabled' : ''}>`
-          : `<input class="qty-input" type="number" min="0" max="${vegMax(veg)}"
-                   value="${qty}" id="d-qty-${veg.veg_id}"
-                   aria-label="Quantity of ${escHtml(veg.name)}"
-                   ${unavail ? 'disabled' : ''}
-                   oninput="handleQtyInput('${veg.veg_id}',this.value,'d')">`
-        }
-        <button class="qty-btn plus${qty >= vegMax(veg) ? ' at-max' : ''}"
-                onclick="${weight ? `cycleQty('${veg.veg_id}',1,'d')` : `updateQty('${veg.veg_id}',1,'d')`}"
-                ${unavail ? 'disabled' : ''}
-                aria-label="Increase quantity of ${escHtml(veg.name)}">+</button>
-      </div>
-      </div>
+      <div class="veg-media">${photoHtml(veg, unavail)}</div>
       <div class="d-veg-info">
         <span class="d-veg-name">${escHtml(veg.name)}</span>
         <span class="d-veg-price">${priceHtml(veg)}</span>
       </div>
+      ${pickHtml(veg, 'd')}
+      ${buyHtml(veg, 'd', qty, unavail, weight)}
     </div>`;
 }
 
@@ -419,6 +455,85 @@ function cycleQty(vegId, delta, ctx) {
   const input = document.getElementById(`${ctx}-qty-${vegId}`);
   if (input) input.value = weightLabel(newQty);
   applyQtyChange(vegId, newQty, ctx);
+}
+
+/** Tap on a quantity chip: before ADD it only chooses; once in the cart it sets that quantity. */
+function pickWeight(vegId, w, ctx) {
+  const veg = VEGETABLES.find(v => v.veg_id === vegId);
+  if (!veg || !parseInt(veg.is_available)) return;
+  if (w > vegMax(veg)) { showToast(maxMessage(veg)); return; }
+  if (Cart.qty(vegId) > 0) {
+    if (Cart.qty(vegId) === w) return;
+    setCartQtyAbsolute(veg, w, ctx);
+  } else {
+    pendingQty[vegId] = w;
+    syncCard(vegId);
+  }
+}
+
+/** [-] n [+] before ADD, for pieces, bunches and other units. */
+function pickStep(vegId, delta) {
+  const veg = VEGETABLES.find(v => v.veg_id === vegId);
+  if (!veg) return;
+  const cap = vegMax(veg);
+  let q = pendingFor(veg) + delta;
+  if (q > cap) { showToast(maxMessage(veg)); q = cap; }
+  pendingQty[vegId] = Math.max(1, q);
+  syncCard(vegId);
+}
+
+function setCartQtyAbsolute(veg, qty, ctx) {
+  ['m', 'd'].forEach(c => {
+    const input = document.getElementById(`${c}-qty-${veg.veg_id}`);
+    if (input) input.value = isWeightBased(veg.unit) ? weightLabel(qty) : qty;
+  });
+  applyQtyChange(veg.veg_id, qty, ctx);
+}
+
+/** The green button: ADD puts the chosen quantity in the cart; inside the cart it adds one more step. */
+function plusTap(vegId, ctx) {
+  const veg = VEGETABLES.find(v => v.veg_id === vegId);
+  if (!veg) return;
+  const have = Cart.qty(vegId);
+  if (have > 0) {
+    return isWeightBased(veg.unit) ? cycleQty(vegId, 1, ctx) : updateQty(vegId, 1, ctx);
+  }
+  const want = pendingFor(veg);
+  if (want > vegMax(veg)) { showToast(maxMessage(veg)); return; }
+  setCartQtyAbsolute(veg, want, ctx);
+}
+
+/** Refresh price, chips, stepper and the in-cart note of one vegetable on every card showing it. */
+function syncCard(vegId) {
+  const veg = VEGETABLES.find(v => v.veg_id === vegId);
+  if (!veg) return;
+  const inCart = Cart.qty(vegId);
+  const cur = shownQty(veg);
+  ['m', 'd'].forEach(ctx => {
+    const card = document.getElementById((ctx === 'm' ? 'm-card-' : 'd-card-') + vegId);
+    if (!card) return;
+    const price = card.querySelector('.veggie-price, .d-veg-price');
+    if (price) price.innerHTML = priceHtml(veg);
+    card.querySelectorAll('.veg-chip').forEach(b => {
+      const on = parseFloat(b.dataset.w) === cur;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const minusBtn = card.querySelector('.qty-btn.minus');
+    if (minusBtn) {
+      const rm = atMinStep(veg, inCart);
+      minusBtn.classList.toggle('is-remove', rm);
+      minusBtn.setAttribute('aria-label', rm ? 'Remove ' + veg.name + ' from cart' : 'Decrease quantity of ' + veg.name);
+    }
+    const fewer = card.querySelector('.pick-btn[data-d="-1"]');
+    if (fewer) fewer.disabled = pendingFor(veg) <= 1;
+    const plusBtn = card.querySelector('.qty-btn.plus');
+    if (plusBtn) plusBtn.setAttribute('aria-label', (inCart > 0 ? 'Add one more ' : 'Add ') + veg.name + (inCart > 0 ? '' : ' to cart'));
+    const val = card.querySelector('.pick-val');
+    if (val) val.textContent = pendingFor(veg);
+    const note = card.querySelector('.pick-note');
+    if (note) note.textContent = inCart > 0 ? inCart + ' in cart \u00B7 ' + fsMoney(fsLineTotal(parseFloat(veg.price), inCart)) : '';
+  });
 }
 
 function updateQty(vegId, delta, ctx) {
@@ -506,6 +621,7 @@ function applyQtyChange(vegId, qty, ctx) {
   updateSummaryPanel();
   updateCartUI();
   updateBottomNavBadge();
+  syncCard(vegId);
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -555,7 +671,7 @@ function updateSummaryPanel() {
         <span class="summary-item-qty">${displayQty(item.qty, item.unit)}</span>
       </div>
       <span class="summary-item-price">
-        ${fsMoney((item.qty * item.price))}
+        ${fsMoney(fsLineTotal(item.price, item.qty))}
       </span>
     </div>`).join('');
 

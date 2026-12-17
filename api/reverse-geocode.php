@@ -48,6 +48,11 @@ if (function_exists('curl_init')) {
     if ($res !== false && curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200) $body = $res;
     curl_close($ch);
 }
+if ($body === null && filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+    $ctx = stream_context_create(['http' => ['timeout' => 5, 'header' => "User-Agent: FreshSupply-delivery-form/1.0\r\n", 'ignore_errors' => true]]);
+    $res = @file_get_contents($url, false, $ctx);
+    if ($res !== false && isset($http_response_header[0]) && strpos($http_response_header[0], ' 200') !== false) $body = $res;
+}
 $parsed = $body ? fs_parse_reverse_geocode((array)json_decode($body, true)) : null;
 if (!$parsed) {
     // Not an error for the customer: the pin still works, they just type the address.

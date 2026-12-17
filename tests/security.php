@@ -1200,6 +1200,48 @@ t('shop page: search sits in the sticky header, not in the hero', function () us
     ok(substr_count($html, 'id="vegSearch"') === 1, 'there is more than one search box');
 });
 
+echo "\nQuantity picker and live price\n";
+t('quantity picker: the page rounds a line exactly like the server, and every card uses the product data', function () use ($BASE) {
+    $cart = file_get_contents(__DIR__ . '/../assets/js/cart.js');
+    ok(preg_match('/function fsLineTotal\(.*?\n}\n/s', $cart, $m) === 1, 'fsLineTotal is missing from cart.js');
+    $prices = [7.5, 8.75, 33.33, 8.35, 17.45, 0.1, 29.99, 40, 30, 35, 12.5, 18.18];
+    $qtys   = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 10];
+    $js = $m[0] . "\nconst out = [];\nfor (const p of " . json_encode($prices) . ") for (const q of " . json_encode($qtys) . ") out.push(fsLineTotal(p, q));\nconsole.log(JSON.stringify(out));\n";
+    $tmp = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fs_line_' . bin2hex(random_bytes(4)) . '.js';
+    file_put_contents($tmp, $js);
+    $node = trim((string)@shell_exec('node -e "console.log(1)" 2>&1')) === '1';
+    if ($node) {
+        $got = json_decode((string)shell_exec('node ' . escapeshellarg($tmp)), true);
+        $want = [];
+        foreach ($prices as $p) foreach ($qtys as $q) $want[] = round($p * $q, 2);
+        $bad = [];
+        foreach ($want as $i => $w) if (!is_array($got) || abs($got[$i] - $w) > 1e-9) $bad[] = "#$i want $w got " . ($got[$i] ?? 'none');
+        @unlink($tmp);
+        ok(!$bad, 'the page and the server round differently: ' . implode('; ', array_slice($bad, 0, 5)));
+    } else { @unlink($tmp); }
+
+    $app = file_get_contents(__DIR__ . '/../assets/js/app.js');
+    ok(strpos($app, 'QUICK_WEIGHTS = [0.25, 0.5, 1]') !== false && strpos($app, 'function pickWeight') !== false && strpos($app, 'function pickStep') !== false, 'the chip and stepper pickers are missing');
+    ok(strpos($app, 'fsLineTotal(unitPrice, qty)') !== false, 'the card price is not calculated from the product price');
+    ok(!preg_match('/₹\s*\d/u', substr($app, strpos($app, 'function priceHtml'), 1400)), 'a price is typed into the card code');
+    ok(substr_count($app, "pickHtml(veg, 'm')") === 1 && substr_count($app, "pickHtml(veg, 'd')") === 1, 'phone and desktop cards do not both use the picker');
+});
+
+t('location fills the selected address (even a locked saved one), and the grid is 2/3/4/5 columns', function () {
+    $js = file_get_contents(__DIR__ . '/../assets/js/cart-page.js');
+    $fill = substr($js, strpos($js, 'function fillAddressFromLocation'), 2600);
+    ok(strpos($fill, 'setAddressDisplay(false)') !== false, 'a saved address stays locked, so location cannot fill it');
+    ok(strpos($fill, 'box.value = a.address') !== false, 'location does not write the address into the field');
+    ok(strpos($fill, '!box.value.trim()') === false, 'location still refuses to replace an address that is already there');
+    ok(strpos($fill, 'undo') !== false, 'there is no way to undo the replaced address');
+    $css = file_get_contents(__DIR__ . '/../assets/css/fs-premium.css');
+    $tail = substr($css, strrpos($css, 'Mobile-first card grid'));
+    ok(preg_match('/\.veggie-list \{ grid-template-columns: repeat\(2,/', $tail) === 1, 'phones are not 2 columns');
+    ok(preg_match('/veggieListDesktop[^}]*repeat\(3,/', $tail) === 1 && preg_match('/min-width: 992px\)[^}]*repeat\(4,/', $tail) === 1 && preg_match('/min-width: 1200px\)[^}]*repeat\(5,/', $tail) === 1, 'tablet/desktop columns are not 3, 4 and 5');
+    $app = file_get_contents(__DIR__ . '/../assets/js/app.js');
+    ok(strpos($app, 'is-remove') !== false && strpos($app, 'function atMinStep') !== false, 'the remove (bin) state is missing');
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

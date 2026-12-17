@@ -10,6 +10,16 @@ function fsMoney(n) {
   return '\u20B9' + n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 }
 
+/**
+ * Price of one cart line: price x quantity, rounded to paise exactly like the server
+ * (includes/pricing.php rounds each line to 2 decimals, then adds the lines up).
+ * The tiny nudge stops 8.335 turning into 8.33 because of binary floating point.
+ */
+function fsLineTotal(price, qty) {
+  const v = (Number(price) || 0) * (Number(qty) || 0);
+  return Math.round(v * 100 + (v >= 0 ? 1e-7 : -1e-7)) / 100;
+}
+
 const Cart = {
 
   KEY: 'fs_cart',
@@ -89,7 +99,7 @@ const Cart = {
 
   /** Subtotal (before transport) */
   subtotal() {
-    return this.get().reduce((s, i) => s + (i.qty * i.price), 0);
+    return Math.round(this.get().reduce((s, i) => s + fsLineTotal(i.price, i.qty), 0) * 100) / 100;
   },
 
   /** Returns true if item with given id is in cart */
