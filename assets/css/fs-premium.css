@@ -889,20 +889,8 @@ body.dark-mode .form-section-title, body.dark-mode .form-section-title span { co
 }
 .veg-chip:active { transform: scale(.94); }
 .veg-chip.active { background: var(--fs-leaf); border-color: var(--fs-leaf); color: var(--fs-on-leaf); }
-.veg-chip:focus-visible, .pick-btn:focus-visible { outline: 3px solid var(--fs-ink); outline-offset: 1px; }
-.veg-chip:disabled, .pick-btn:disabled { opacity: .5; cursor: not-allowed; }
-
-.veg-step { position: relative; }
-.pick-step {
-  display: flex; align-items: center; justify-content: space-between; height: 28px;
-  border: 1px solid var(--fs-line-strong); border-radius: 8px; background: var(--fs-surface); overflow: hidden;
-}
-.pick-btn { width: 34px; height: 100%; border: 0; background: transparent; color: var(--fs-leaf); font: 800 17px/1 var(--fs-font-body); padding: 0; cursor: pointer; }
-.pick-btn:active { background: var(--fs-leaf-tint); }
-.pick-val { flex: 1; text-align: center; font-size: 13px; font-weight: 800; color: var(--fs-ink); }
-.pick-note { display: none; align-items: center; justify-content: center; height: 28px; font-size: 11.5px; font-weight: 700; color: var(--fs-leaf); }
-.veggie-card.in-cart .pick-step, .d-veg-row.in-cart .pick-step { display: none; }
-.veggie-card.in-cart .pick-note, .d-veg-row.in-cart .pick-note { display: flex; }
+.veg-chip:focus-visible { outline: 3px solid var(--fs-ink); outline-offset: 1px; }
+.veg-chip:disabled { opacity: .5; cursor: not-allowed; }
 
 /* ADD: full width, brand yellow; in the cart it becomes the green stepper */
 .veggie-list, .veggie-list-desktop, div#veggieListDesktop { align-items: stretch !important; }   /* cards in a row share one height */
@@ -918,8 +906,8 @@ body.dark-mode .form-section-title, body.dark-mode .form-section-title span { co
 .veggie-card:not(.in-cart) .qty-btn.plus::after, .d-veg-row:not(.in-cart) .qty-btn.plus::after { content: "ADD"; font-size: 13px; font-weight: 800; letter-spacing: .04em; }
 .veggie-card.in-cart .qty-btn.minus, .veggie-card.in-cart .qty-btn.plus, .d-veg-row.in-cart .qty-btn.minus, .d-veg-row.in-cart .qty-btn.plus,
 body.dark-mode .veggie-card.in-cart .qty-btn.minus, body.dark-mode .veggie-card.in-cart .qty-btn.plus { width: 34px !important; height: 29px !important; }
-.veggie-unavailable .veg-chip, .veggie-unavailable .pick-step { opacity: .5; pointer-events: none; }
-body.dark-mode .veg-chip:not(.active), body.dark-mode .pick-step { background: var(--fs-surface-2); }
+.veggie-unavailable .veg-chip { opacity: .5; pointer-events: none; }
+body.dark-mode .veg-chip:not(.active) { background: var(--fs-surface-2); }
 
 @media (max-width: 767.98px) {
   .veggie-list { gap: 12px 8px !important; }
@@ -928,7 +916,7 @@ body.dark-mode .veg-chip:not(.active), body.dark-mode .pick-step { background: v
 }
 @media (min-width: 768px) {
   .d-veg-row .veg-chip { font-size: 12px; height: 30px; }
-  .d-veg-row .pick-step, .d-veg-row .pick-note, .d-veg-row .veg-pick { min-height: 30px; height: 30px; }
+  .d-veg-row .veg-pick { min-height: 30px; height: 30px; }
   .d-veg-row .qty-control { height: 34px; }
 }
 
@@ -957,13 +945,9 @@ div#veggieListDesktop, .veggie-list-desktop { grid-template-columns: repeat(3, m
   .veggie-card .veggie-price { column-gap: 3px; }
   .veggie-card .veggie-price strong { font-size: 15px; }
   .veggie-card .veggie-unit, .veggie-perkg, .veggie-for { font-size: 10px; }
-  .veg-pick, .pick-note { min-height: 26px; height: 26px; }
+  .veg-pick { min-height: 26px; height: 26px; }
   .veg-chips { gap: 3px; }
   .veg-chip { height: 26px; font-size: 10.5px; border-radius: 7px; }
-  .pick-step { height: 26px; border-radius: 7px; }
-  .pick-btn { width: 30px; font-size: 16px; }
-  .pick-val { font-size: 12.5px; }
-  .pick-note { font-size: 10.5px; }
   /* ADD: a small yellow pill on the photo; once in the cart it becomes a green stepper across the photo bottom */
   .veggie-card .veg-media > .qty-control, .veggie-card.in-cart .veg-media > .qty-control {
     position: absolute; right: 5px; bottom: 5px; left: auto; width: auto; height: 28px; border-radius: 9px;

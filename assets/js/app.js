@@ -338,15 +338,8 @@ function pickHtml(veg, ctx) {
           + ' onclick="pickWeight(\'' + id + '\',' + w + ',\'' + ctx + '\')">' + weightLabel(w) + '</button>').join('')
       + '</div>';
   }
-  const p = pendingFor(veg);
-  return '<div class="veg-pick veg-step">'
-    + '<div class="pick-step" role="group" aria-label="Choose quantity of ' + escHtml(veg.name) + '">'
-    +   '<button type="button" class="pick-btn" data-d="-1" aria-label="Fewer ' + escHtml(veg.name) + '"' + (unavail || p <= 1 ? ' disabled' : '') + ' onclick="pickStep(\'' + id + '\',-1)">&#8722;</button>'
-    +   '<span class="pick-val" aria-live="polite">' + p + '</span>'
-    +   '<button type="button" class="pick-btn" data-d="1" aria-label="More ' + escHtml(veg.name) + '"' + dis + ' onclick="pickStep(\'' + id + '\',1)">+</button>'
-    + '</div>'
-    + '<div class="pick-note"></div>'
-    + '</div>';
+  // Pieces, bunches and other units: no chooser. ADD adds 1, then the card shows the green stepper.
+  return '';
 }
 
 /** True when one more tap on "-" takes the item out of the cart (250g of a Kg item, 1 of anything else). */
@@ -470,17 +463,6 @@ function pickWeight(vegId, w, ctx) {
   }
 }
 
-/** [-] n [+] before ADD, for pieces, bunches and other units. */
-function pickStep(vegId, delta) {
-  const veg = VEGETABLES.find(v => v.veg_id === vegId);
-  if (!veg) return;
-  const cap = vegMax(veg);
-  let q = pendingFor(veg) + delta;
-  if (q > cap) { showToast(maxMessage(veg)); q = cap; }
-  pendingQty[vegId] = Math.max(1, q);
-  syncCard(vegId);
-}
-
 function setCartQtyAbsolute(veg, qty, ctx) {
   ['m', 'd'].forEach(c => {
     const input = document.getElementById(`${c}-qty-${veg.veg_id}`);
@@ -524,14 +506,8 @@ function syncCard(vegId) {
       minusBtn.classList.toggle('is-remove', rm);
       minusBtn.setAttribute('aria-label', rm ? 'Remove ' + veg.name + ' from cart' : 'Decrease quantity of ' + veg.name);
     }
-    const fewer = card.querySelector('.pick-btn[data-d="-1"]');
-    if (fewer) fewer.disabled = pendingFor(veg) <= 1;
     const plusBtn = card.querySelector('.qty-btn.plus');
     if (plusBtn) plusBtn.setAttribute('aria-label', (inCart > 0 ? 'Add one more ' : 'Add ') + veg.name + (inCart > 0 ? '' : ' to cart'));
-    const val = card.querySelector('.pick-val');
-    if (val) val.textContent = pendingFor(veg);
-    const note = card.querySelector('.pick-note');
-    if (note) note.textContent = inCart > 0 ? inCart + ' in cart \u00B7 ' + fsMoney(fsLineTotal(parseFloat(veg.price), inCart)) : '';
   });
 }
 

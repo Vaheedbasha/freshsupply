@@ -1249,7 +1249,8 @@ t('quantity picker: the page rounds a line exactly like the server, and every ca
     } else { @unlink($tmp); }
 
     $app = file_get_contents(__DIR__ . '/../assets/js/app.js');
-    ok(strpos($app, 'QUICK_WEIGHTS = [0.25, 0.5, 1]') !== false && strpos($app, 'function pickWeight') !== false && strpos($app, 'function pickStep') !== false, 'the chip and stepper pickers are missing');
+    ok(strpos($app, 'QUICK_WEIGHTS = [0.25, 0.5, 1]') !== false && strpos($app, 'function pickWeight') !== false, 'the chip picker is missing');
+    ok(strpos($app, 'function pickStep') === false && strpos($app, 'pick-step') === false, 'piece items still have a quantity chooser before ADD');
     ok(strpos($app, 'fsLineTotal(unitPrice, qty)') !== false, 'the card price is not calculated from the product price');
     ok(!preg_match('/₹\s*\d/u', substr($app, strpos($app, 'function priceHtml'), 1400)), 'a price is typed into the card code');
     ok(substr_count($app, "pickHtml(veg, 'm')") === 1 && substr_count($app, "pickHtml(veg, 'd')") === 1, 'phone and desktop cards do not both use the picker');
