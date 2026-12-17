@@ -7,11 +7,11 @@
 .app-header {
   position: sticky; top: 0; z-index: 999;
   height: var(--header-height);
-  background: linear-gradient(135deg, #2E7D32 0%, #388E3C 100%);
+  background: linear-gradient(135deg, #0E7A3A 0%, #388E3C 100%);
   border-bottom: none;
   padding: 0 16px;
   display: flex; align-items: center;
-  box-shadow: 0 2px 12px rgba(46,125,50,0.2);
+  box-shadow: 0 2px 12px rgba(14,122,58,0.2);
 }
 .header-inner {
   display: flex; align-items: center; justify-content: space-between;

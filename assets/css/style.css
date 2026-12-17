@@ -7,9 +7,9 @@
 
 /* CSS Variables — Light Mode (default) */
 :root {
-  --green-primary: #2F5D3A;
+  --green-primary: #0E7A3A;
   --green-soft: #4F7F5A;
-  --green-light: #E7EEE1;
+  --green-light: #E4F5DC;
   --green-mid: #3D6B47;
   --bg: #F7F2E8;
   --card-bg: #FFFDF8;
@@ -19,7 +19,7 @@
   --border: #DDD6C6;
   --border-input: #C4BBA6;
   --shadow-card: 0 2px 8px rgba(0,0,0,0.05);
-  --shadow-hover: 0 4px 16px rgba(46,125,50,0.12);
+  --shadow-hover: 0 4px 16px rgba(14,122,58,0.12);
   --shadow-sticky: 0 2px 12px rgba(0,0,0,0.08);
   --radius-card: 16px;
   --radius-btn: 10px;
@@ -285,7 +285,7 @@ img {
   height: 38px;
   padding: 0 14px;
   background: var(--fs-leaf-tint);
-  color: #2F5D3A;
+  color: #0E7A3A;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
@@ -592,13 +592,13 @@ img {
 
 .qty-input:focus {
   border-color: var(--green-soft);
-  box-shadow: 0 0 0 3px rgba(76,175,80,0.12);
+  box-shadow: 0 0 0 3px rgba(92,201,63,0.12);
 }
 
 /* Better focus-visible for quantity input */
 .qty-input:focus-visible {
   border-color: var(--green-soft);
-  box-shadow: 0 0 0 3px rgba(76,175,80,0.25);
+  box-shadow: 0 0 0 3px rgba(92,201,63,0.25);
   outline: 2px solid var(--green-soft);
 }
 
@@ -621,7 +621,7 @@ img {
   font-weight: 600;
   padding: 0 20px;
   cursor: pointer;
-  box-shadow: 0 4px 20px rgba(46,125,50,0.35);
+  box-shadow: 0 4px 20px rgba(14,122,58,0.35);
   text-decoration: none;
   transition: var(--transition);
   /* Ensure full touch target */
@@ -844,7 +844,7 @@ img {
 /* Plus button — green accent */
 .cqty-plus {
   color: var(--green-primary);
-  border-color: #C9D9C0;
+  border-color: #D5E8C8;
   background: var(--green-light);
 }
 .cqty-plus:hover { background: var(--green-primary); color: #fff; border-color: var(--green-primary); }
@@ -959,12 +959,12 @@ img {
 
 .form-control:focus {
   border-color: var(--green-soft);
-  box-shadow: 0 0 0 3px rgba(76,175,80,0.12);
+  box-shadow: 0 0 0 3px rgba(92,201,63,0.12);
 }
 
 .form-control:focus-visible {
   border-color: var(--green-soft);
-  box-shadow: 0 0 0 3px rgba(76,175,80,0.25);
+  box-shadow: 0 0 0 3px rgba(92,201,63,0.25);
   outline: 2px solid var(--green-soft);
 }
 
@@ -1037,7 +1037,7 @@ textarea.form-control {
 
 .submit-btn:hover {
   background: var(--green-mid);
-  box-shadow: 0 4px 16px rgba(46,125,50,0.3);
+  box-shadow: 0 4px 16px rgba(14,122,58,0.3);
 }
 
 .submit-btn:active {
@@ -1761,7 +1761,7 @@ div#veggieListDesktop {
 .summary-proceed-btn:hover {
   background: var(--green-mid);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(46,125,50,0.25);
+  box-shadow: 0 4px 12px rgba(14,122,58,0.25);
 }
 
 .summary-proceed-btn:active {
@@ -1807,7 +1807,7 @@ body.dark-mode {
   --border: #2D4A2D;
   --border-input: #3D5E3D;
   --shadow-card: 0 2px 8px rgba(0,0,0,0.3);
-  --shadow-hover: 0 4px 16px rgba(76,175,80,0.15);
+  --shadow-hover: 0 4px 16px rgba(92,201,63,0.15);
   --shadow-sticky: 0 2px 12px rgba(0,0,0,0.3);
   --toast-bg: #3A3A32;
   --toast-text: #DDD6C6;
@@ -1948,7 +1948,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 
 .veg-search-input:focus {
   border-color: var(--green-soft);
-  box-shadow: 0 0 0 3px rgba(76,175,80,0.12);
+  box-shadow: 0 0 0 3px rgba(92,201,63,0.12);
 }
 
 .veg-search-input::placeholder {
@@ -1962,11 +1962,11 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   display: flex;
   align-items: center;
   gap: 12px;
-  background: linear-gradient(135deg, #E7EEE1 0%, #CFDCC7 100%);
+  background: linear-gradient(135deg, #E4F5DC 0%, #CFDCC7 100%);
   border-radius: 14px;
   padding: 12px 16px;
   margin-bottom: 14px;
-  border: 1px solid #C9D9C0;
+  border: 1px solid #D5E8C8;
 }
 
 .seasonal-emoji {
@@ -2125,7 +2125,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 
 .dash-tl-step.tl-active .tl-dot {
   background: var(--green-primary);
-  box-shadow: 0 0 0 3px rgba(46,125,50,0.2);
+  box-shadow: 0 0 0 3px rgba(14,122,58,0.2);
 }
 
 .dash-tl-step.tl-active {
@@ -2161,7 +2161,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   padding: 0 14px;
   background: var(--green-light);
   color: var(--green-primary);
-  border: 1.5px solid #C9D9C0;
+  border: 1.5px solid #D5E8C8;
   border-radius: 9px;
   font-family: 'Poppins', sans-serif;
   font-size: 12px;
@@ -2332,7 +2332,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 }
 .pf-input:focus {
   border-color: var(--green-soft);
-  box-shadow: 0 0 0 3px rgba(76,175,80,0.12);
+  box-shadow: 0 0 0 3px rgba(92,201,63,0.12);
 }
 .pf-actions {
   margin-top: 18px;
@@ -2369,8 +2369,8 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
 .profile-msg-success {
   display: block;
   background: var(--fs-leaf-tint);
-  color: #2F5D3A;
-  border: 1px solid #C9D9C0;
+  color: #0E7A3A;
+  border: 1px solid #D5E8C8;
 }
 .profile-msg-error {
   display: block;
@@ -3051,7 +3051,7 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   padding: 0 16px;
   background: var(--green-light);
   color: var(--green-primary);
-  border: 1.5px solid #C9D9C0;
+  border: 1.5px solid #D5E8C8;
   border-radius: 10px;
   font-family: 'Poppins', sans-serif;
   font-size: 13px;

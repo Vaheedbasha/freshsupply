@@ -69,7 +69,7 @@
   background: var(--green-primary); color: #fff; border: none;
   font-family: 'Poppins', sans-serif; font-size: 15px; font-weight: 600;
   padding: 0 20px; cursor: pointer; text-decoration: none;
-  box-shadow: 0 4px 22px rgba(46,125,50,0.38); transition: var(--transition);
+  box-shadow: 0 4px 22px rgba(14,122,58,0.38); transition: var(--transition);
 }
 .sticky-cart-btn:hover  { background: var(--green-mid); color: #fff; }
 .sticky-cart-btn:active { transform: scale(0.98); }
@@ -283,7 +283,7 @@
 .addr-edit-btn:hover {
   background: var(--fs-leaf-tint);
   color: var(--green-primary);
-  border-color: #C9D9C0;
+  border-color: #D5E8C8;
 }
 .addr-edit-btn:active {
   transform: scale(0.9);
@@ -359,7 +359,7 @@
 }
 .addr-fi:focus {
   border-color: var(--green-primary);
-  box-shadow: 0 0 0 3px rgba(46,125,50,0.08);
+  box-shadow: 0 0 0 3px rgba(14,122,58,0.08);
 }
 select.addr-fi {
   cursor: pointer;
@@ -417,11 +417,11 @@ select.addr-fi {
   align-items: center;
   gap: 6px;
   transition: all 0.2s;
-  box-shadow: 0 1px 4px rgba(46,125,50,0.2);
+  box-shadow: 0 1px 4px rgba(14,122,58,0.2);
 }
 .addr-btn-save:hover {
   background: var(--green-mid);
-  box-shadow: 0 2px 8px rgba(46,125,50,0.3);
+  box-shadow: 0 2px 8px rgba(14,122,58,0.3);
 }
 .addr-btn-save:active {
   transform: scale(0.97);
@@ -452,13 +452,13 @@ textarea.form-control[readonly]:focus {
 .qty-weight-input {
   font-size: 11px !important; font-weight: 700 !important;
   color: var(--green-primary) !important; cursor: default !important;
-  background: var(--fs-surface-2) !important; border-color: #C9D9C0 !important;
+  background: var(--fs-surface-2) !important; border-color: #D5E8C8 !important;
   letter-spacing: 0.2px;
 }
 .cqty-weight-input {
   font-size: 12px !important; font-weight: 700 !important;
   color: var(--green-primary) !important; cursor: default !important;
-  background: var(--fs-surface-2) !important; border-color: #C9D9C0 !important;
+  background: var(--fs-surface-2) !important; border-color: #D5E8C8 !important;
 }
 
 /* ── Cart page ── */
@@ -504,7 +504,7 @@ textarea.form-control[readonly]:focus {
 .cqty-minus:hover     { border-color: var(--green-primary); color: var(--green-primary); }
 .cqty-del             { color: #A5281B; border-color: #EBC4BE; background: var(--fs-danger-bg); }
 .cqty-del:hover       { background: #A5281B; color: #fff; border-color: #A5281B; }
-.cqty-plus            { color: var(--green-primary); border-color: #C9D9C0; background: var(--green-light); }
+.cqty-plus            { color: var(--green-primary); border-color: #D5E8C8; background: var(--green-light); }
 .cqty-plus:hover      { background: var(--green-primary); color: #fff; border-color: var(--green-primary); }
 .cqty-input {
   width: 54px; height: 44px; text-align: center; border: 1.5px solid var(--border);

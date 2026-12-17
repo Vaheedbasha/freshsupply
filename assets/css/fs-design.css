@@ -13,9 +13,9 @@
    ============================================================ */
 :root {
   /* brand */
-  --fs-leaf: #2F5D3A;
+  --fs-leaf: #0E7A3A;
   --fs-leaf-dark: #234A2D;
-  --fs-leaf-tint: #E7EEE1;
+  --fs-leaf-tint: #E4F5DC;
   --fs-saffron: #B85C0A;          /* white text on this passes 4.5:1 */
   --fs-saffron-dark: #9A4C06;
   /* neutrals (warm) */
@@ -29,12 +29,12 @@
   --fs-danger: #A5281B;
   --fs-danger-bg: #FBEAE7;
   --fs-surface-2: #EFE9DB;
-  --fs-header: #2F5D3A;
+  --fs-header: #0E7A3A;
   --fs-notice-bg: #FBF1E4;
   --fs-tap: 44px;
   /* order status badges: muted, readable in both themes */
   --st-pending-fg: #8A4A07;   --st-pending-bg: #F6E7D0;
-  --st-confirmed-fg: #2F5D3A; --st-confirmed-bg: #E7EEE1;
+  --st-confirmed-fg: #0E7A3A; --st-confirmed-bg: #E4F5DC;
   --st-processing-fg: #234A2D; --st-processing-bg: #D4E2CC;
   --st-out-fg: #6B3604;       --st-out-bg: #EFD3A8;
   --st-delivered-fg: #55554A; --st-delivered-bg: #EFE9DB;
@@ -238,7 +238,7 @@ body.dark-mode {
 body.dark-mode { background: var(--fs-page); color: var(--fs-ink); }
 body.dark-mode .app-header { background: var(--fs-header); border-bottom-color: #2C4A35; }
 body.dark-mode .app-header .logo-text, body.dark-mode .app-header .logo-text span, body.dark-mode .app-header .header-title { color: #fff !important; }
-body.dark-mode .app-header .logo-icon { background: #2F5D3A; }
+body.dark-mode .app-header .logo-icon { background: #0E7A3A; }
 /* filled green buttons: dark text on light green */
 body.dark-mode .btn-green, body.dark-mode .refresh-prices-btn, body.dark-mode .auth-btn,
 body.dark-mode .qty-btn.plus, body.dark-mode .qty-plus { background: var(--fs-leaf) !important; color: #14201A !important; }
@@ -272,7 +272,7 @@ body.dark-mode .auth-divider { color: var(--fs-ink-3); }
 body.dark-mode .reset-card .btn, body.dark-mode .reset-card button[type=submit], body.dark-mode .reset-card a { background: var(--fs-leaf); color: #14201A !important; }
 body.dark-mode .reset-logo-text { color: var(--fs-ink) !important; }
 body.dark-mode .reset-logo-text span { color: var(--fs-leaf) !important; }
-body.dark-mode .reset-logo-icon { background: #2F5D3A !important; }
+body.dark-mode .reset-logo-icon { background: #0E7A3A !important; }
 body.dark-mode .reset-subtitle, body.dark-mode .invalid-state p { color: var(--fs-ink-2) !important; font-size: 14px; }
 body.dark-mode .invalid-state .icon { background: #3A1F1B !important; }
 body.dark-mode .invalid-state h3 { color: var(--fs-danger) !important; }
@@ -307,7 +307,7 @@ body.dark-mode #cancelConfirmBtn { background: #C4503F !important; }
 body.dark-mode #pfSaveText, body.dark-mode #pfSaveText + *, body.dark-mode button:has(#pfSaveText) { color: #14201A !important; }
 body.dark-mode button:has(#pfSaveText) { background: var(--fs-leaf) !important; }
 /* base style for the shared green action button on public pages */
-.btn-green { background: var(--fs-leaf-base, #2F5D3A); color: #fff; border-radius: var(--fs-r-ctl); font-weight: 600; cursor: pointer; }
+.btn-green { background: var(--fs-leaf-base, #0E7A3A); color: #fff; border-radius: var(--fs-r-ctl); font-weight: 600; cursor: pointer; }
 body.dark-mode .btn-green { background: var(--fs-leaf) !important; color: #14201A !important; }
 
 /* ============================================================
@@ -340,7 +340,7 @@ body.dark-mode .dark-toggle-btn { background: #2C4A35 !important; color: #EDE7D8
 .info-card-end p { margin: 0; }
 .info-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .btn-fill, .btn-line { display: inline-flex; align-items: center; justify-content: center; min-height: var(--fs-tap); padding: 0 18px; border-radius: var(--fs-r-ctl); font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; border: 1px solid transparent; }
-.btn-fill { background: #2F5D3A; color: #fff; }
+.btn-fill { background: #0E7A3A; color: #fff; }
 .btn-fill:hover { background: #234A2D; }
 .btn-line { background: transparent; color: var(--fs-ink); border-color: var(--fs-line-strong); }
 .btn-line:hover { background: var(--fs-surface-2); }

@@ -102,13 +102,13 @@ function buildEmailHtml(string $type, string $name, string $actionUrl): string
   }
 </style>
 </head>
-<body style="margin:0; padding:0; background:#EEE9DC;">
+<body style="margin:0; padding:0; background:#FFF4CC;">
 <!-- preheader (hidden) -->
-<div style="display:none; max-height:0; overflow:hidden; opacity:0; font-size:1px; line-height:1px; color:#EEE9DC;">
+<div style="display:none; max-height:0; overflow:hidden; opacity:0; font-size:1px; line-height:1px; color:#FFF4CC;">
   {$intro}
 </div>
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEE9DC;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFF4CC;">
   <tr>
     <td align="center" style="padding:32px 16px;">
 
@@ -117,24 +117,24 @@ function buildEmailHtml(string $type, string $name, string $actionUrl): string
         <!-- wordmark, sits above the card, on the paper background -->
         <tr>
           <td align="center" style="padding:0 0 18px;">
-            <span style="font-family:Georgia,'Times New Roman',serif; font-size:15px; letter-spacing:0.3px; color:#2B4B33;">fresh</span><span style="font-family:Georgia,'Times New Roman',serif; font-size:15px; font-weight:700; letter-spacing:0.3px; color:#B98A1A;">supply</span>
+            <span style="font-family:Georgia,'Times New Roman',serif; font-size:15px; letter-spacing:0.3px; color:#0B3D22;">fresh</span><span style="font-family:Georgia,'Times New Roman',serif; font-size:15px; font-weight:700; letter-spacing:0.3px; color:#0E7A3A;">supply</span>
           </td>
         </tr>
 
         <!-- card -->
         <tr>
-          <td class="pad" style="background:#FFFDF8; border:1px solid #E4DCC8; border-radius:3px; padding:36px 34px 30px;">
+          <td class="pad" style="background:#FFFDF8; border:1px solid #EAE3C6; border-radius:3px; padding:36px 34px 30px;">
 
             <!-- seed-row divider mark: a small solid dot flanked by hairlines -->
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;">
               <tr>
-                <td style="border-top:1px solid #E4DCC8; font-size:0; line-height:0;">&nbsp;</td>
-                <td width="8" style="padding:0 8px;"><span style="display:inline-block; width:5px; height:5px; border-radius:50%; background:#6E8F5C;">&nbsp;</span></td>
-                <td style="border-top:1px solid #E4DCC8; font-size:0; line-height:0; width:100%;">&nbsp;</td>
+                <td style="border-top:1px solid #EAE3C6; font-size:0; line-height:0;">&nbsp;</td>
+                <td width="8" style="padding:0 8px;"><span style="display:inline-block; width:5px; height:5px; border-radius:50%; background:#0E7A3A;">&nbsp;</span></td>
+                <td style="border-top:1px solid #EAE3C6; font-size:0; line-height:0; width:100%;">&nbsp;</td>
               </tr>
             </table>
 
-            <p class="headline" style="margin:0 0 4px; font-family:Georgia,'Times New Roman',serif; font-size:22px; font-weight:700; color:#20291F;">
+            <p class="headline" style="margin:0 0 4px; font-family:Georgia,'Times New Roman',serif; font-size:22px; font-weight:700; color:#0B3D22;">
               Hi {$name},
             </p>
 
@@ -149,7 +149,7 @@ function buildEmailHtml(string $type, string $name, string $actionUrl): string
             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
               <tr>
                 <td align="center" class="btn-cell" style="padding:0 0 14px;">
-                  <a href="{$actionUrl}" style="display:inline-block; min-width:180px; background:#2B4B33; color:#FBF8F0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; font-size:14px; font-weight:600; letter-spacing:0.2px; padding:13px 30px; border-radius:3px; text-align:center;">{$btnText}</a>
+                  <a href="{$actionUrl}" style="display:inline-block; min-width:180px; background:#0E7A3A; color:#FFFFFF; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; font-size:14px; font-weight:600; letter-spacing:0.2px; padding:13px 30px; border-radius:3px; text-align:center;">{$btnText}</a>
                 </td>
               </tr>
             </table>
@@ -163,7 +163,7 @@ function buildEmailHtml(string $type, string $name, string $actionUrl): string
               <tr>
                 <td style="padding:12px 16px;">
                   <p style="margin:0 0 5px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; font-size:11.5px; color:#8A8670;">{$altLine}</p>
-                  <p style="margin:0; word-break:break-all; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; font-size:11.5px;"><a href="{$actionUrl}" style="color:#2B4B33;">{$actionUrl}</a></p>
+                  <p style="margin:0; word-break:break-all; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; font-size:11.5px;"><a href="{$actionUrl}" style="color:#0B3D22;">{$actionUrl}</a></p>
                 </td>
               </tr>
             </table>
@@ -185,11 +185,11 @@ function buildEmailHtml(string $type, string $name, string $actionUrl): string
                 </td>
                 <td class="stack-spacer" style="padding:0 8px; font-size:12px; color:#C9C2A9;">&nbsp;&middot;&nbsp;</td>
                 <td class="stack" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; font-size:12px;">
-                  <a href="tel:{$telHref}" style="color:#2B4B33;">{$phone}</a>
+                  <a href="tel:{$telHref}" style="color:#0B3D22;">{$phone}</a>
                 </td>
                 <td class="stack-spacer" style="padding:0 8px; font-size:12px; color:#C9C2A9;">&nbsp;&middot;&nbsp;</td>
                 <td class="stack" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; font-size:12px;">
-                  <a href="https://wa.me/{$whatsapp}" style="color:#2B4B33;">WhatsApp</a>
+                  <a href="https://wa.me/{$whatsapp}" style="color:#0B3D22;">WhatsApp</a>
                 </td>
               </tr>
             </table>

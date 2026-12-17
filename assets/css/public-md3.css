@@ -25,8 +25,8 @@
 .form-control:focus,
 .addr-fi:focus,
 .qty-input:focus {
-  border-color: #2F5D3A !important;
-  box-shadow: 0 0 0 3px rgba(46,125,50,0.1) !important;
+  border-color: #0E7A3A !important;
+  box-shadow: 0 0 0 3px rgba(14,122,58,0.1) !important;
 }
 
 /* ── MD3 Styled Buttons ── */
@@ -42,7 +42,7 @@
 .go-order-btn:hover,
 .new-order-btn:hover,
 .summary-proceed-btn:hover {
-  box-shadow: 0 4px 16px rgba(46,125,50,0.25) !important;
+  box-shadow: 0 4px 16px rgba(14,122,58,0.25) !important;
   transform: translateY(-1px);
 }
 .submit-btn:active,
@@ -62,7 +62,7 @@
   height: 52px !important;
   border-radius: 14px !important;
   background: var(--fs-leaf-tint) !important;
-  color: #2F5D3A !important;
+  color: #0E7A3A !important;
 }
 .fs-dialog-confirm {
   border-radius: 10px !important;
@@ -85,13 +85,13 @@
   transition: box-shadow 0.2s ease, border-color 0.2s ease !important;
 }
 .acc-hub-card:hover {
-  box-shadow: 0 4px 12px rgba(46,125,50,0.08) !important;
+  box-shadow: 0 4px 12px rgba(14,122,58,0.08) !important;
 }
 
 /* ── Acc welcome header refinement ── */
 .acc-welcome {
   border-radius: 16px !important;
-  box-shadow: 0 4px 16px rgba(46,125,50,0.2) !important;
+  box-shadow: 0 4px 16px rgba(14,122,58,0.2) !important;
 }
 
 /* ── Dashboard order card refinement ── */
@@ -142,10 +142,10 @@
   transition: border-color 0.2s, background 0.2s, box-shadow 0.2s !important;
 }
 .addr-select-option:hover {
-  box-shadow: 0 2px 8px rgba(46,125,50,0.06);
+  box-shadow: 0 2px 8px rgba(14,122,58,0.06);
 }
 .addr-select-option.selected {
-  box-shadow: 0 0 0 2px rgba(46,125,50,0.08);
+  box-shadow: 0 0 0 2px rgba(14,122,58,0.08);
 }
 
 /* ── Cart items refinement ── */
@@ -159,7 +159,7 @@
 }
 .cqty-btn:hover {
   background: var(--fs-leaf-tint) !important;
-  color: #2F5D3A !important;
+  color: #0E7A3A !important;
 }
 .cqty-input {
   border-radius: 8px !important;
@@ -173,7 +173,7 @@
 
 /* ── Veggie card refinement ── */
 .veggie-card.in-cart {
-  border-color: #2F5D3A !important;
+  border-color: #0E7A3A !important;
 }
 
 /* ── Success screen refinement ── */

@@ -6,10 +6,10 @@
 /* ── Design Tokens ──────────────────────────────────────────── */
 :root {
   /* MD3 Primary palette - Fresh Green */
-  --md-primary: #2E7D32;
-  --md-primary-container: #E8F5E9;
+  --md-primary: #0E7A3A;
+  --md-primary-container: #E4F5DC;
   --md-on-primary: #FFFFFF;
-  --md-primary-dark: #1B5E20;
+  --md-primary-dark: #0B6330;
   --md-primary-light: #A5D6A7;
 
   /* MD3 Secondary palette */
@@ -28,11 +28,11 @@
 
   /* MD3 Neutral palette */
   --md-surface: #FFFFFF;
-  --md-surface-dim: #F4F6F4;
+  --md-surface-dim: #FFFAEB;
   --md-surface-container: #FFFFFF;
   --md-surface-container-low: #FAFAFA;
-  --md-surface-container-high: #F0FDF4;
-  --md-surface-container-highest: #E8F5E9;
+  --md-surface-container-high: #F1FAEA;
+  --md-surface-container-highest: #E4F5DC;
 
   --md-on-surface: #1F2937;
   --md-on-surface-variant: #6B7280;
@@ -683,7 +683,7 @@ body {
   background: var(--md-surface);
   color: var(--md-on-surface);
 }
-.form-control:focus { border-color: var(--md-primary); box-shadow: 0 0 0 3px rgba(46,125,50,0.12); }
+.form-control:focus { border-color: var(--md-primary); box-shadow: 0 0 0 3px rgba(14,122,58,0.12); }
 .form-control::placeholder { color: var(--md-outline); }
 select.form-control {
   appearance: none;
@@ -847,7 +847,7 @@ textarea.form-control { height: auto; padding: 12px 14px; resize: vertical; min-
 .toolbar-right input[type="search"]:focus,
 .toolbar-right select:focus {
   border-color: var(--md-primary);
-  box-shadow: 0 0 0 3px rgba(46,125,50,0.12);
+  box-shadow: 0 0 0 3px rgba(14,122,58,0.12);
 }
 .toolbar-right input[type="search"] { width: 200px; }
 .order-count {
@@ -999,7 +999,7 @@ textarea.form-control { height: auto; padding: 12px 14px; resize: vertical; min-
   min-width: 150px;
   flex: 1;
 }
-.status-update-row select:focus { border-color: var(--md-primary); box-shadow: 0 0 0 3px rgba(46,125,50,0.12); }
+.status-update-row select:focus { border-color: var(--md-primary); box-shadow: 0 0 0 3px rgba(14,122,58,0.12); }
 .btn-status-update {
   height: 40px;
   padding: 0 20px;

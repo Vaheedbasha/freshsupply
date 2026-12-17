@@ -482,7 +482,7 @@ ob_start();
               <div style="font-size:12px;color:var(--text-muted);margin-top:2px;" id="razorpayStatusText">Pay online</div>
             </label>
           </div>
-          <div id="razorpayNotice" style="display:none;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:12px;color:#166534;">
+          <div id="razorpayNotice" style="display:none;background:#F1FAEA;border:1px solid #BFE3AE;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:12px;color:#0B5E2D;">
             You will be redirected to Razorpay secure checkout to complete payment.
           </div>
         </div>

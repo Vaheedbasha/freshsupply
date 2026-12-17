@@ -148,7 +148,7 @@ body.dark-mode .header-logout-btn:hover, body.dark-mode .header-logout-btn:focus
 }
 .fs-hero-inner { max-width: 1280px; margin: 0 auto; }
 .fs-hero-title { font-size: 21px; line-height: 1.25; font-weight: 800; letter-spacing: -0.03em; margin: 2px 2px 4px; color: #fff; }
-.fs-hero-sub { font-size: 13px; margin: 0 2px 12px; color: #D1FAE5; }
+.fs-hero-sub { font-size: 13px; margin: 0 2px 12px; color: #FFF4CC; }
 .fs-hero-wrap .veg-search-wrap { margin: 0; }
 .fs-hero-wrap .veg-search-input,
 body.dark-mode .fs-hero-wrap .veg-search-input {
@@ -414,14 +414,14 @@ body.fs-auth::before { content: ""; position: fixed; inset: 0; z-index: -1;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='176' viewBox='0 0 176 176' fill='none' stroke='white' stroke-opacity='.13' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(16 14) scale(1.5) rotate(-10 12 12)'%3E%3Cpath d='M12 22V12'/%3E%3Cpath d='M12 12C12 12 6 9 4 3c4 0 8 3 8 9z'/%3E%3Cpath d='M12 12c0 0 6-3 8-9-4 0-8 3-8 9z'/%3E%3C/g%3E%3Cg transform='translate(98 20) scale(1.4) rotate(12 12 12)'%3E%3Ccircle cx='12' cy='14' r='7.5'/%3E%3Cpath d='M8.5 7.5c1.2.9 2.3 1.3 3.5 1.3s2.3-.4 3.5-1.3M12 4.5v4'/%3E%3C/g%3E%3Cg transform='translate(24 98) scale(1.5) rotate(30 12 12)'%3E%3Cpath d='M8 8h8L12 22z'/%3E%3Cpath d='M12 8V3M12 8L9.5 4M12 8l2.5-4'/%3E%3C/g%3E%3Cg transform='translate(100 100) scale(1.5) rotate(-20 12 12)'%3E%3Cpath d='M5 20C4 10 10 4 20 4c0 10-6 16-15 16z'/%3E%3Cpath d='M5 20L14 11'/%3E%3C/g%3E%3Ccircle cx='86' cy='88' r='2'/%3E%3Ccircle cx='154' cy='78' r='2'/%3E%3Ccircle cx='64' cy='162' r='2'/%3E%3Ccircle cx='16' cy='70' r='1.6'/%3E%3C/svg%3E") center top / 176px 176px,
               radial-gradient(70% 45% at 88% 6%, rgba(255,255,255,.16), transparent 70%),
               var(--fs-hero); }
-.auth-tagline { margin-top: 14px; font-size: 13px; font-weight: 600; letter-spacing: .01em; text-align: center; color: #D1FAE5; }
+.auth-tagline { margin-top: 14px; font-size: 13px; font-weight: 600; letter-spacing: .01em; text-align: center; color: #FFF4CC; }
 @media (max-height: 699px) { .auth-tagline { display: none; } } /* short screens: the form comes first */
 body.fs-auth .auth-card, body.fs-auth .reset-card {
   border: 0 !important; border-radius: 28px !important;
   box-shadow: var(--fs-shadow-2) !important; animation: fsRise .5s var(--fs-ease) both;
 }
 .auth-logo-icon { background: var(--fs-hero) !important; border-radius: 16px !important; }
-.auth-btn, body.dark-mode .auth-btn { min-height: 52px; border-radius: var(--fs-r-pill) !important; background: var(--fs-leaf) !important; color: var(--fs-on-leaf) !important; font-weight: 800; box-shadow: 0 8px 20px rgba(4,120,87,.25); }
+.auth-btn, body.dark-mode .auth-btn { min-height: 52px; border-radius: var(--fs-r-pill) !important; background: var(--fs-leaf) !important; color: var(--fs-on-leaf) !important; font-weight: 800; box-shadow: 0 8px 20px rgba(14,122,58,.25); }
 .auth-guest-btn { border-radius: var(--fs-r-pill) !important; min-height: 48px; }
 
 /* ---------------- motion ---------------- */
@@ -674,7 +674,7 @@ body.dark-mode .install-bar-btn { color: #14201A; }
   body.fs-auth .auth-input { height: 42px; font-size: 16px; border-radius: 10px; padding: 0 12px; } /* 16px stops iPhone zooming in */
   body.fs-auth .auth-row { margin-top: 8px; }
   body.fs-auth .auth-remember { font-size: 12.5px; gap: 8px; }
-  body.fs-auth .auth-btn { height: 46px; min-height: 46px; margin-top: 10px; box-shadow: 0 6px 14px rgba(4,120,87,.22); }
+  body.fs-auth .auth-btn { height: 46px; min-height: 46px; margin-top: 10px; box-shadow: 0 6px 14px rgba(14,122,58,.22); }
   body.fs-auth .auth-divider { margin: 10px 0; }
   body.fs-auth .auth-guest-btn { height: 42px; min-height: 42px; margin-top: 0; padding: 0 16px; }
   body.fs-auth .auth-consent { margin-top: 8px; }
@@ -748,3 +748,12 @@ body.dark-mode .brand-on-dark { display: block; }
 @media (max-width: 380px) { .app-header .brand-wordmark { height: 24px; } }
 @media (max-width: 700px) { body.fs-auth .auth-logo .brand-wordmark { height: 26px; } }
 .app-bar-logo img, .login-mark img { display: block; }
+
+/* Logo palette touches: Sprout for hover, Soft Yellow for light highlights (never as text on white) */
+@media (hover: hover) {
+  body:not(.dark-mode) .veggie-card:hover { border-color: var(--fs-sprout) !important; }
+  body:not(.dark-mode) .acc-row:hover, body:not(.dark-mode) .acc-row:active { background: var(--fs-leaf-tint); }
+  body:not(.dark-mode) .header-action-btn:hover { background: rgba(92,201,63,.35); }
+}
+.cart-bar-note { color: var(--fs-soft-yellow); }
+::selection { background: var(--fs-soft-yellow); color: var(--fs-deep-green); }

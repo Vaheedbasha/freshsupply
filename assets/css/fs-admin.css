@@ -281,7 +281,7 @@ html { -webkit-tap-highlight-color: transparent; }
 /* ---- top bar ---- */
 .app-bar { background: var(--fs-hero) !important; border: 0; height: calc(var(--header-height) + env(safe-area-inset-top, 0px)); }
 .app-bar-title { font-size: 18px; font-weight: 800; letter-spacing: -.025em; }
-.app-bar-page { font-weight: 600; font-size: 13px; color: #D1FAE5; opacity: 1; letter-spacing: 0; }
+.app-bar-page { font-weight: 600; font-size: 13px; color: #FFF4CC; opacity: 1; letter-spacing: 0; }
 .app-bar-logo { background: rgba(255,255,255,.16) !important; border-radius: 13px !important; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; }
 .app-bar-btn { border: 1px solid rgba(255,255,255,.16) !important; border-radius: var(--fs-r-pill) !important; font-size: 13px; font-weight: 700; transition: background .2s, transform .2s var(--fs-spring); }
 .app-bar-btn:hover { background: rgba(2,28,19,.38) !important; }
@@ -322,7 +322,7 @@ html { -webkit-tap-highlight-color: transparent; }
 /* ---- dashboard ---- */
 .admin-hero { background: var(--fs-hero); color: #fff; border-radius: 24px; padding: 20px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .admin-hero h1 { margin: 0; color: #fff; font-size: 22px; }
-.admin-hero p { margin: 4px 0 0; color: #D1FAE5; font-size: 13px; }
+.admin-hero p { margin: 4px 0 0; color: #FFF4CC; font-size: 13px; }
 .admin-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .admin-hero-actions a { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: var(--fs-r-pill); background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.2); color: #fff; font-weight: 700; font-size: 13px; text-decoration: none; }
 .admin-hero-actions a:hover { background: rgba(2,28,19,.38); color: #fff; }

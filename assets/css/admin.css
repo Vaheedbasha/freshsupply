@@ -5,13 +5,13 @@
 
 body {
   font-family: 'Poppins', sans-serif;
-  background: #F4F6F4;
+  background: #FFFAEB;
   color: #1F2937;
 }
 
 /* ── Admin header ── */
 .admin-header {
-  background: #2E7D32; color: #fff;
+  background: #0E7A3A; color: #fff;
   padding: 14px 24px;
   display: flex; align-items: center; justify-content: space-between;
   position: sticky; top: 0; z-index: 100;
@@ -33,7 +33,7 @@ body {
 
 /* ── Alerts ── */
 .alert-success {
-  background: #E8F5E9; color: #2E7D32; padding: 12px 16px;
+  background: #E4F5DC; color: #0E7A3A; padding: 12px 16px;
   border-radius: 10px; margin-bottom: 16px; font-size: 13.5px; font-weight: 500;
 }
 .alert-error {
@@ -53,7 +53,7 @@ body {
   margin-bottom: 14px; outline: none;
   transition: border-color 0.2s; color: #1F2937;
 }
-.admin-input:focus { border-color: #4CAF50; }
+.admin-input:focus { border-color: #5CC93F; }
 
 .admin-select {
   width: 100%; padding: 9px 12px;
@@ -63,11 +63,11 @@ body {
   background: #fff; cursor: pointer;
   transition: border-color 0.2s;
 }
-.admin-select:focus { border-color: #4CAF50; }
+.admin-select:focus { border-color: #5CC93F; }
 
 /* ── Buttons ── */
 .btn-green {
-  background: #2E7D32; color: #fff; border: none;
+  background: #0E7A3A; color: #fff; border: none;
   padding: 10px 20px; border-radius: 9px;
   font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600;
   cursor: pointer; transition: 0.2s;
@@ -106,11 +106,11 @@ tr.order-row:hover td { background: #FAFAFA; }
 
 /* ── Badges ── */
 .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
-.badge-active    { background: #E8F5E9; color: #2E7D32; }
+.badge-active    { background: #E4F5DC; color: #0E7A3A; }
 .badge-inactive  { background: #FEF2F2; color: #E53935; }
 .badge-edited    { background: #FFFBEB; color: #856404; }
 .badge-pending   { background: #FFFBEB; color: #F59E0B; }
-.badge-confirmed { background: #E8F5E9; color: #2E7D32; }
+.badge-confirmed { background: #E4F5DC; color: #0E7A3A; }
 .badge-delivered { background: #F3F4F6; color: #6B7280; }
 .badge-cancelled { background: #FEF2F2; color: #E53935; }
 
@@ -129,8 +129,8 @@ tr.order-row:hover td { background: #FAFAFA; }
   display: inline-flex; align-items: center; justify-content: center;
   width: 24px; height: 24px; border-radius: 6px;
 }
-.expand-btn:hover { color: #2E7D32; background: #E8F5E9; }
-.expand-btn.expanded { transform: rotate(90deg); color: #2E7D32; }
+.expand-btn:hover { color: #0E7A3A; background: #E4F5DC; }
+.expand-btn.expanded { transform: rotate(90deg); color: #0E7A3A; }
 
 /* ── Order Detail (Accordion) ── */
 .order-detail-row td { padding: 0; background: #F9FAFB; border-bottom: 2px solid #E5E7EB; }
@@ -174,7 +174,7 @@ tr.order-row:hover td { background: #FAFAFA; }
   vertical-align: middle;
 }
 .items-mini-table tr:last-child td { border-bottom: none; }
-.items-mini-table .item-line-total { font-weight: 700; color: #2E7D32; }
+.items-mini-table .item-line-total { font-weight: 700; color: #0E7A3A; }
 
 /* ── Detail Info Cards ── */
 .detail-info-grid {
@@ -213,7 +213,7 @@ tr.order-row:hover td { background: #FAFAFA; }
 .status-msg {
   font-size: 12px; font-weight: 500; padding: 4px 0; display: none;
 }
-.status-msg.success { color: #2E7D32; display: block; }
+.status-msg.success { color: #0E7A3A; display: block; }
 .status-msg.error { color: #E53935; display: block; }
 
 /* ── Payment Badge ── */
@@ -246,7 +246,7 @@ tr.order-row:hover td { background: #FAFAFA; }
   font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600;
   outline: none; transition: border-color 0.2s; color: #1F2937;
 }
-.inv-input:focus { border-color: #4CAF50; }
+.inv-input:focus { border-color: #5CC93F; }
 
 .inv-select {
   padding: 6px 8px; border: 1.5px solid #E5E7EB; border-radius: 7px;
@@ -270,7 +270,7 @@ tr.order-row:hover td { background: #FAFAFA; }
 .store-status-dot {
   width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
 }
-.store-status-dot.open   { background: #4CAF50; box-shadow: 0 0 0 3px rgba(76,175,80,0.2); }
+.store-status-dot.open   { background: #5CC93F; box-shadow: 0 0 0 3px rgba(92,201,63,0.2); }
 .store-status-dot.closed { background: #E53935; box-shadow: 0 0 0 3px rgba(229,57,53,0.2); }
 .store-status-label { font-size: 15px; font-weight: 700; flex: 1; }
 .store-toggle-btn {
