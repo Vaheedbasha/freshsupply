@@ -349,6 +349,7 @@ function expandAddrAccordion() {
 }
 
 function selectSavedAddress(el, address) {
+  clearLocationPin();   // a pin from "my current location" belongs to the address typed then, not to this one
   document.querySelectorAll('.addr-select-option').forEach(o => o.classList.remove('selected'));
   el.classList.add('selected');
   el.querySelector('input[type="radio"]').checked = true;
@@ -916,6 +917,9 @@ async function submitOrder() {
     subtotal:         subtotal,
     total:            total,
     instructions:     instructions,
+    geo_lat:          fsGeo ? fsGeo.lat : undefined,
+    geo_lng:          fsGeo ? fsGeo.lng : undefined,
+    geo_accuracy:     fsGeo ? fsGeo.acc : undefined,
     items:            items.map(function(i) { return { id: i.id, name: i.name, qty: i.qty, unit: i.unit, price: i.price }; }),
   };
 
@@ -1137,4 +1141,91 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId, server)
   });
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CURRENT LOCATION
+// The customer taps the button and allows the browser prompt. We keep the
+// coordinates with the order (so the delivery person can open a map pin) and
+// try to fill an empty address field from them. Nothing happens on page load.
+// ═══════════════════════════════════════════════════════════════
+let fsGeo = null;   // { lat, lng, acc } while a pin is set
+
+function setLocStatus(text, kind, withRemove) {
+  const box = document.getElementById('locStatus');
+  if (!box) return;
+  box.className = 'loc-status' + (kind ? ' ' + kind : '');
+  box.textContent = text || '';
+  if (text && withRemove) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'loc-remove'; b.textContent = 'Remove pin';
+    b.onclick = function () { clearLocationPin(); };
+    box.appendChild(b);
+  }
+  box.hidden = !text;
+}
+
+function clearLocationPin() {
+  if (!fsGeo) return;
+  fsGeo = null;
+  setLocStatus('');
+  const t = document.getElementById('locBtnText');
+  if (t) t.textContent = 'Use my current location';
+}
+
+/** Put a looked-up address into whichever address field is showing, only if it is still empty. */
+function fillAddressFromLocation(a) {
+  const form = document.getElementById('cartAddrForm');
+  if (form && form.style.display !== 'none' && form.offsetParent !== null) {
+    const put = (id, v) => { const el = document.getElementById(id); if (el && v && !el.value.trim()) el.value = v; };
+    put('cartAddrLine1', a.line); put('cartAddrCity', a.city); put('cartAddrPincode', a.pincode);
+    const st = document.getElementById('cartAddrState');
+    if (st && a.state && !st.value) { for (const o of st.options) { if (o.value.toLowerCase() === a.state.toLowerCase()) { st.value = o.value; break; } } }
+    return true;
+  }
+  const box = document.getElementById('deliveryAddress') || document.getElementById('guestAddress');
+  if (box && box.offsetParent !== null && !box.value.trim()) { box.value = a.address; return true; }
+  return false;
+}
+
+function useCurrentLocation() {
+  const btn = document.getElementById('locBtn');
+  const label = document.getElementById('locBtnText');
+  if (!btn || btn.disabled) return;
+  if (!('geolocation' in navigator) || !window.isSecureContext) {
+    setLocStatus('This browser cannot share your location here. Please type your address.', 'warn');
+    return;
+  }
+  btn.disabled = true; label.textContent = 'Finding you\u2026';
+  setLocStatus('');
+  const done = function () { btn.disabled = false; label.textContent = fsGeo ? 'Update location' : 'Use my current location'; };
+
+  navigator.geolocation.getCurrentPosition(async function (pos) {
+    fsGeo = {
+      lat: Math.round(pos.coords.latitude * 1e6) / 1e6,
+      lng: Math.round(pos.coords.longitude * 1e6) / 1e6,
+      acc: Math.round(pos.coords.accuracy || 0),
+    };
+    const rough = fsGeo.acc > 300;
+    setLocStatus('Location pinned' + (fsGeo.acc ? ' (about ' + (fsGeo.acc >= 1000 ? (fsGeo.acc / 1000).toFixed(1) + ' km' : fsGeo.acc + ' m') + ')' : '') + (rough ? '. Rough: please check the address.' : '.'), rough ? 'warn' : 'ok', true);
+    try {
+      const res = await fetch(fsUrl('api/reverse-geocode.php'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat: fsGeo.lat, lng: fsGeo.lng }),
+      });
+      const data = await res.json();
+      if (data && data.success && fillAddressFromLocation(data)) {
+        setLocStatus('Address filled from your location. Please add your house or flat number.', 'ok', true);
+      }
+    } catch (e) { /* the pin is enough; they can type the address */ }
+    done();
+  }, function (err) {
+    const msg = err && err.code === 1
+      ? 'Location is turned off for this site. Allow it in your browser settings, or type your address.'
+      : err && err.code === 3
+        ? 'Could not get your location in time. Try again, or type your address.'
+        : 'Your location is not available right now. Please type your address.';
+    setLocStatus(msg, 'warn');
+    done();
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }

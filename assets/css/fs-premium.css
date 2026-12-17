@@ -487,7 +487,7 @@ body.dark-mode .qty-btn.minus:not(.veggie-card *):not(.d-veg-row *), body.dark-m
 
 /* checkout address: nested boxes must not eat the phone width */
 @media (max-width: 575px) {
-  .cart-right-col .form-section { padding: 16px 14px !important; }
+  .cart-right-col .form-section { padding: 0 !important; }
   #addrAccordionBody.addr-accordion-body { padding-left: 8px !important; padding-right: 8px !important; }
   #cartAddrForm.cart-addr-form { padding: 12px 10px 14px !important; }
 }
@@ -577,7 +577,7 @@ body:not(.dark-mode) .fs-dialog-confirm:not(.danger) { background: var(--fs-leaf
   /* cart and checkout */
   .cart-container { gap: 8px; }
   .cart-left-col .section-gap, .cart-right-col .section-gap { margin-top: 8px; }
-  .cart-section-header { padding: 7px 12px; }
+  .cart-section-header { padding: 10px 14px; }
   .cart-section-header h3 { font-size: 14px; }
   .ci-row { padding: 7px 12px !important; column-gap: 10px; row-gap: 3px; }
   .ci-img { width: 40px !important; height: 40px !important; }
@@ -593,16 +593,17 @@ body:not(.dark-mode) .fs-dialog-confirm:not(.danger) { background: var(--fs-leaf
   .bill-row { padding: 5px 12px; font-size: 13px; }
   .bill-row.total { padding: 8px 12px; font-size: 14px; }
   .bill-row.total span:last-child { font-size: 17px; }
-  .cart-right-col .form-section { padding: 10px 12px !important; }
+  .cart-right-col .form-section { padding: 0 !important; }
   /* signed in: name and email are already in My Profile */
   .cart-right-col .form-section:has(> .hotel-verified-session) { display: none; }
   .cart-right-col .form-section:has(> .hotel-verified-session) + .section-gap { margin-top: 0; }
-  .cart-right-col .form-section-title { margin-bottom: 7px; font-size: 12px; }
+  .cart-right-col .form-section-title { margin-bottom: 0; font-size: 14px; }
   .cart-right-col .form-group { margin-bottom: 7px; }
   .cart-right-col .form-group:last-child { margin-bottom: 0; }
   .cart-right-col .form-label { margin-bottom: 2px; font-size: 12px; }
-  .cart-right-col .form-control { min-height: 42px; padding: 8px 12px; }
-  .cart-right-col textarea.form-control { min-height: 56px; height: 56px !important; line-height: 1.35; }
+  .cart-right-col .form-control { min-height: 42px; padding: 8px 12px; font-size: 14px; }
+  .cart-right-col .form-control:focus { font-size: 16px; }
+  .cart-right-col textarea.form-control { min-height: 66px; height: auto !important; line-height: 1.4; }
   .cart-right-col #orderInstructions { min-height: 42px; height: 42px !important; }
   .cart-right-col .delivery-type-option, .cart-right-col .payment-option { padding: 6px 8px !important; border-radius: 12px !important; }
   .cart-right-col .delivery-type-option div, .cart-right-col .payment-option div { line-height: 1.25; margin-top: 0 !important; }
@@ -760,3 +761,119 @@ body.dark-mode .brand-on-dark { display: block; }
 
 /* "+" at the most a customer can order of this vegetable */
 .qty-btn.plus.at-max { opacity: .45; }
+
+/* ======== Shop v2: search in the sticky header, compact cards, ADD on the photo ======== */
+.header-search { position: relative; order: 3; flex: 1 0 100%; margin: 0; }
+.header-search .veg-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--fs-ink-3); pointer-events: none; }
+.header-search .veg-search-input, body.dark-mode .header-search .veg-search-input {
+  width: 100%; height: 40px; border: 0 !important; border-radius: var(--fs-r-pill);
+  background: var(--fs-surface) !important; color: var(--fs-ink) !important;
+  padding: 0 14px 0 38px; font-size: 16px; box-shadow: none !important;
+}
+.header-search .veg-search-input:focus { box-shadow: 0 0 0 3px #FFE07A !important; outline: 0; }
+.app-header.has-search .header-inner { flex-wrap: wrap; row-gap: 6px; height: auto !important; min-height: 0 !important; align-content: flex-start; }
+.app-header.has-search { height: auto; padding-top: 6px; padding-bottom: 8px; align-items: flex-start; }
+.app-header.has-search .header-actions { gap: 8px; }
+.app-header.has-search .header-search .veg-search-input { height: 38px; }
+@media (min-width: 768px) {
+  .app-header.has-search { height: var(--header-height); padding-top: 0; padding-bottom: 0; align-items: center; }
+  .app-header.has-search .header-inner { flex-wrap: nowrap; height: auto; }
+  .app-header.has-search .header-search .veg-search-input { height: 40px; }
+  .app-header.has-search .header-title { display: none !important; }
+  .header-search { order: 0; flex: 0 1 460px; margin: 0 20px; }
+}
+/* the hero is now just the free-delivery line */
+.fs-hero-wrap { padding-top: 6px; }
+.fs-hero-wrap .fs-delivery { margin-top: 0; }
+
+/* cards: the pack size moved into the price line, so the strip under the photo is gone */
+.veggie-card .veg-strip, .d-veg-row .veg-strip { display: none !important; }
+.veggie-card .veg-photo, .d-veg-row .veg-photo { aspect-ratio: 5 / 4 !important; }
+.veg-skeleton .veg-skel-img { aspect-ratio: 5 / 4 !important; }
+.veggie-card .qty-control, .d-veg-row .qty-control {
+  right: 6px; bottom: 6px; height: 30px; border-radius: 10px; box-shadow: 0 2px 8px rgba(11,61,34,.2);
+}
+.veggie-card.in-cart .qty-control, .d-veg-row.in-cart .qty-control { left: 6px; }
+.veggie-card .qty-btn, .d-veg-row .qty-btn,
+body.dark-mode .veggie-card .qty-btn.minus, body.dark-mode .d-veg-row .qty-btn.minus,
+body.dark-mode .veggie-card .qty-btn.plus, body.dark-mode .d-veg-row .qty-btn.plus { height: 27px !important; border-radius: 8px !important; }
+.veggie-card .qty-input, .d-veg-row .qty-input, body.dark-mode .veggie-card .qty-input, body.dark-mode .d-veg-row .qty-input { height: 27px !important; }
+.veggie-card:not(.in-cart) .qty-btn.plus, body.dark-mode .veggie-card:not(.in-cart) .qty-btn.plus,
+.d-veg-row:not(.in-cart) .qty-btn.plus, body.dark-mode .d-veg-row:not(.in-cart) .qty-btn.plus { width: 48px !important; }
+.veggie-card:not(.in-cart) .qty-btn.plus::after, .d-veg-row:not(.in-cart) .qty-btn.plus::after { font-size: 12px; }
+.veggie-price, .d-veg-row .d-veg-price { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; row-gap: 0; }
+.veggie-perkg { font-size: 10.5px; font-weight: 600; color: var(--fs-ink-3); white-space: nowrap; }
+.veggie-card .veggie-name, .d-veg-row .d-veg-name { margin-top: 1px; }
+@media (max-width: 767.98px) {
+  .veggie-list { gap: 10px 8px !important; }
+  .veggie-card { gap: 4px !important; }
+}
+
+/* ======== Cart v2: one design for every section ========
+   Every card has the same header (icon + 14px bold title + a hairline), the same
+   padding, and the same 14px text. Typed text is 14px and grows to 16px only while a
+   field is focused (16px stops iPhones zooming in), so addresses no longer look huge. */
+.cart-section-header, .form-section-title {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; margin: 0;
+  border-bottom: 1px solid var(--fs-line);
+}
+.cart-section-header { justify-content: space-between; }
+.cart-section-header h3, .form-section-title {
+  font-size: 14px; line-height: 1.3; font-weight: 800; letter-spacing: -0.02em;
+  text-transform: none; color: var(--fs-ink); display: flex; align-items: center; gap: 8px; margin: 0;
+}
+.form-section-title svg, .cart-section-header h3 svg { width: 16px; height: 16px; color: var(--fs-leaf); flex-shrink: 0; }
+.form-section { padding: 0 !important; overflow: hidden; }
+.form-section > *:not(.form-section-title) { margin-left: 14px; margin-right: 14px; }
+.form-section > .form-group:first-of-type, .form-section > .addr-accordion:first-of-type { margin-top: 12px; }
+.form-section > *:last-child { margin-bottom: 14px; }
+.form-section > .form-section-title + * { margin-top: 12px; }
+.form-section > .hotel-verified-session { margin: 0; padding: 10px 14px !important; }
+.form-label, .addr-fl { font-size: 12px; font-weight: 600; color: var(--fs-ink-2); margin-bottom: 4px; }
+.cart-account-hint { font-size: 12px; color: var(--fs-ink-3); margin-top: 8px; }
+.cart-account-hint a { color: var(--fs-leaf); font-weight: 700; }
+.addr-accordion-title-left { font-size: 13px; font-weight: 600; }
+.addr-accordion { border-radius: 12px; }
+.addr-accordion-header { padding: 9px 12px; }
+.addr-accordion-preview { font-size: 11px; padding: 1px 9px; }
+
+.form-control, .addr-fi { font-size: 14px; font-weight: 500; min-height: 42px; padding: 8px 12px; line-height: 1.4; }
+.form-control:focus, .addr-fi:focus { font-size: 16px; }
+textarea.form-control { min-height: 66px; height: auto; resize: none; field-sizing: content; max-height: 140px; }
+.form-control::placeholder, .addr-fi::placeholder { font-size: 14px; font-weight: 400; color: var(--fs-ink-3); }
+.addr-select-text { font-size: 12.5px !important; line-height: 1.4; }
+.addr-select-label { font-size: 13px !important; }
+.delivery-type-option, .payment-option { padding: 8px 10px !important; border-radius: 12px !important; }
+.delivery-type-option div:first-of-type, .payment-option div:first-of-type { font-size: 13px !important; line-height: 1.3; }
+.delivery-type-option div:last-of-type, .payment-option div:last-of-type { font-size: 11.5px !important; line-height: 1.3; margin-top: 1px !important; }
+.bill-row { font-size: 13px; }
+.cart-left-col .cart-section-card, .cart-right-col .form-section { margin-top: 0; }
+#minOrderProgress { padding: 8px 14px 2px !important; }
+@media (min-width: 768px) {
+  .cart-section-header, .form-section-title { padding: 12px 18px; }
+  .form-section > *:not(.form-section-title) { margin-left: 18px; margin-right: 18px; }
+}
+body.dark-mode .cart-section-header, body.dark-mode .form-section-title { border-bottom-color: var(--fs-line); }
+
+/* current location */
+.loc-row { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.loc-btn {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 6px 14px;
+  border: 1.5px solid var(--fs-leaf); border-radius: var(--fs-r-pill);
+  background: var(--fs-leaf-tint); color: var(--fs-leaf); font: inherit; font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: transform .2s var(--fs-spring), background .2s;
+}
+.loc-btn:hover { background: var(--fs-leaf-tint); filter: brightness(.97); }
+.loc-btn:active { transform: scale(.96); }
+.loc-btn:disabled { opacity: .7; cursor: progress; }
+.loc-btn:disabled svg { animation: fsPulse 1s ease-in-out infinite; }
+@keyframes fsPulse { 50% { opacity: .35; } }
+.loc-status { font-size: 12px; line-height: 1.4; color: var(--fs-ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.loc-status.ok::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--fs-sprout); flex-shrink: 0; }
+.loc-status.warn { color: #8A5A00; }
+body.dark-mode .loc-status.warn { color: #FFE07A; }
+.loc-remove { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--fs-leaf); text-decoration: underline; cursor: pointer; }
+.order-map-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12.5px; font-weight: 700; color: var(--fs-leaf); }
+
+body.dark-mode .form-section-title, body.dark-mode .form-section-title span { color: var(--fs-ink) !important; }

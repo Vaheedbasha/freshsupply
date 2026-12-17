@@ -12,19 +12,30 @@ $anyUser          = $publicUser;
 $supplierPhone    = SUPPLIER_PHONE;
 $supplierWhatsapp = SUPPLIER_WHATSAPP;
 ?>
-<header class="app-header">
+<?php $hasSearch = !empty($headerSearch); $logoSrc = htmlspecialchars(assetUrl('assets/images/brand/wordmark-on-green.svg', true)); ?>
+<header class="app-header<?= $hasSearch ? ' has-search' : '' ?>">
   <div class="header-inner">
-    <a href="index.php" class="header-logo" aria-label="FreshSupply Home">
-      <img class="brand-wordmark" src="<?= htmlspecialchars(assetUrl('assets/images/brand/wordmark-on-green.svg', true)) ?>" alt="FreshSupply" width="138" height="26">
+    <!-- On phones the bottom bar already has Order, so the logo is only a link on larger screens -->
+    <a href="index.php" class="header-logo d-none d-md-flex" aria-label="FreshSupply Home">
+      <img class="brand-wordmark" src="<?= $logoSrc ?>" alt="FreshSupply" width="138" height="26">
     </a>
+    <span class="header-logo d-md-none"><img class="brand-wordmark" src="<?= $logoSrc ?>" alt="FreshSupply" width="138" height="26"></span>
     <span class="header-title d-none d-md-block" role="heading" aria-level="1"><?= htmlspecialchars($pageTitle) ?></span>
-        <div class="header-actions">
+    <?php if ($hasSearch): ?>
+    <div class="header-search veg-search-wrap">
+      <svg class="veg-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" class="veg-search-input" id="vegSearch" placeholder="Search vegetables…" oninput="filterVegetables()" aria-label="Search vegetables" autocomplete="off">
+    </div>
+    <?php endif; ?>
+    <div class="header-actions">
       <!-- Mobile Actions Section -->
       <div class="header-mobile-actions d-flex d-md-none" style="gap: 8px; align-items: center;">
+        <?php if (!in_array($currentPage, ['about', 'customer-support'], true)): /* those pages already have a Call button */ ?>
         <!-- Mobile: Call -->
         <a href="tel:+<?= fs_phone_e164($supplierPhone) ?>" class="header-action-btn header-call-btn" aria-label="Call supplier at <?= htmlspecialchars($supplierPhone) ?>">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4A2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.8a16 16 0 0 0 6.29 6.29l.95-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7a2 2 0 0 1 1.72 2.03z"/></svg>
         </a>
+        <?php endif; ?>
 
       </div>
 

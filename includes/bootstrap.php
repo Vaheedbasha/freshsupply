@@ -33,7 +33,7 @@ if (!headers_sent() && PHP_SAPI !== 'cli') {
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
-    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com")');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(self "https://checkout.razorpay.com")');
     // 'unsafe-inline' is still needed for the existing inline scripts/styles; the redesign
     // phase moves them to files so this can be tightened to nonces.
     header("Content-Security-Policy: default-src 'self'; "

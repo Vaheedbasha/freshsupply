@@ -11,6 +11,7 @@ ob_start();
 try {
     require_once __DIR__ . '/../includes/bootstrap.php';
     require_once BASEPATH . '/includes/db.php';
+    require_once BASEPATH . '/includes/geo.php';
     require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/chrome.php';
     requireAdminLogin('order_manager');
@@ -222,7 +223,10 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
                 <div class="detail-info-grid">
                   <div class="detail-info-item"><div class="detail-info-label">Customer</div><div class="detail-info-value"><?= htmlspecialchars($customerName) ?></div></div>
                   <div class="detail-info-item"><div class="detail-info-label">Phone</div><div class="detail-info-value"><?php if ($phone && $phone !== '-'): ?><a href="tel:<?= htmlspecialchars($phone) ?>" style="color:var(--md-primary);text-decoration:none;"><?= htmlspecialchars($phone) ?></a><?php else: ?>-<?php endif; ?></div></div>
-                  <div class="detail-info-item" style="grid-column:1/-1;"><div class="detail-info-label">Delivery Address</div><div class="detail-info-value"><?= htmlspecialchars($o['delivery_address'] ?? 'Not provided') ?></div></div>
+                  <div class="detail-info-item" style="grid-column:1/-1;"><div class="detail-info-label">Delivery Address</div><div class="detail-info-value"><?= htmlspecialchars($o['delivery_address'] ?? 'Not provided') ?>
+                    <?php if (isset($o['geo_lat']) && $o['geo_lat'] !== null && $o['geo_lng'] !== null): ?>
+                      <a class="order-map-link" href="<?= htmlspecialchars(fs_maps_url((float)$o['geo_lat'], (float)$o['geo_lng'])) ?>" target="_blank" rel="noopener noreferrer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Open pin in Maps<?= !empty($o['geo_accuracy']) ? ' (about ' . (int)$o['geo_accuracy'] . ' m)' : '' ?></a>
+                    <?php endif; ?></div></div>
                   <div class="detail-info-item"><div class="detail-info-label">Delivery Date</div><div class="detail-info-value"><?= date('l, d M Y', strtotime($o['delivery_date'])) ?></div></div>
                   <div class="detail-info-item"><div class="detail-info-label">Payment</div><div class="detail-info-value"><span class="payment-badge payment-<?= strtolower($paymentMethod) ?>"><?= htmlspecialchars($paymentMethod) ?></span></div></div>
                   <?php if ($o['failure_reason']): ?>

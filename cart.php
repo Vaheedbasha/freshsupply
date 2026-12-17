@@ -237,16 +237,14 @@ ob_start();
 
         <!-- Delivery address for public user → Accordion -->
         <div class="form-section section-gap">
+          <div class="form-section-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Delivery Address
+          </div>
           <div class="addr-accordion collapsed" id="addrAccordion">
             <div class="addr-accordion-header" onclick="toggleAddrAccordion()" role="button" tabindex="0" aria-expanded="false">
               <div class="addr-accordion-title-left">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2.2"
-                     stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                  <circle cx="12" cy="10" r="3"/>
-                </svg>
-                <span>Select Delivery Address</span>
+                <span>Saved addresses</span>
               </div>
               <div class="addr-accordion-title-right">
                 <span class="addr-accordion-preview" id="addrAccordionPreview"></span>
@@ -363,8 +361,15 @@ ob_start();
           <!-- Textarea always visible outside accordion body -->
           <div class="form-group" id="deliveryAddressWrap" style="margin-top:10px;">
             <textarea class="form-control" id="deliveryAddress"
-                      placeholder="Enter your full delivery address"
-                      style="height:80px;"></textarea>
+                      placeholder="House / flat no., street, area, city, PIN"
+                      autocomplete="street-address" rows="3"></textarea>
+          </div>
+          <div class="loc-row">
+            <button type="button" class="loc-btn" id="locBtn" onclick="useCurrentLocation()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+              <span id="locBtnText">Use my current location</span>
+            </button>
+            <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
           </div>
         </div>
 
@@ -393,14 +398,21 @@ ob_start();
           <div class="form-group">
             <label class="form-label" for="guestAddress">Delivery Address *</label>
             <textarea class="form-control" id="guestAddress"
-                      placeholder="Full delivery address"
-                      style="height:80px;"></textarea>
+                      placeholder="House / flat no., street, area, city, PIN"
+                      autocomplete="street-address" rows="3"></textarea>
+          </div>
+          <div class="loc-row">
+            <button type="button" class="loc-btn" id="locBtn" onclick="useCurrentLocation()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+              <span id="locBtnText">Use my current location</span>
+            </button>
+            <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
           </div>
           <input type="hidden" id="customerType"    value="guest">
           <input type="hidden" id="sessionVerified" value="1">
-          <p class="cart-account-hint" style="font-size:12px;color:var(--text-muted);margin-top:8px;">
+          <p class="cart-account-hint">
             Want to track your orders?
-            <a href="login.php?signup=1" style="color:var(--green-primary);font-weight:600;">Create a free account</a>
+            <a href="login.php?signup=1">Create a free account</a>
           </p>
         </div>
         <?php endif; ?>

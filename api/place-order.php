@@ -15,6 +15,7 @@ require_once BASEPATH . '/includes/store.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/pricing.php';
 require_once BASEPATH . '/includes/razorpay_lib.php';
+require_once BASEPATH . '/includes/geo.php';
 
 header('Content-Type: application/json');
 
@@ -118,6 +119,10 @@ $itemsText = implode(', ', array_map(function ($l) {
 
 $instructions = mb_substr(trim((string)($data['instructions'] ?? '')), 0, 1000);
 
+// Optional "current location" pin (coordinates only; the typed address stays the main thing)
+$geo = fs_clean_geo($data['geo_lat'] ?? null, $data['geo_lng'] ?? null, $data['geo_accuracy'] ?? null);
+if ($geo && !fs_ensure_order_geo_columns()) $geo = null;
+
 // 9. Payment: cash on delivery, or a Razorpay payment we have verified ourselves
 $paymentMethod   = ($data['payment_method'] ?? 'cod') === 'razorpay' ? 'razorpay' : 'cod';
 $paymentId       = trim((string)($data['payment_id'] ?? ''));
@@ -153,16 +158,18 @@ if (isPublicLoggedIn()) {
 }
 
 try {
+    $geoCols = $geo ? ', geo_lat, geo_lng, geo_accuracy' : '';
+    $geoVals = $geo ? ', ?, ?, ?' : '';
     $stmt = db()->prepare(
         "INSERT INTO orders (order_id, hotel_id, hotel_name, contact, delivery_date,
          delivery_address, items, items_text, subtotal, transport, total,
-         instructions, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())"
+         instructions, status, created_at{$geoCols})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(){$geoVals})"
     );
-    $stmt->execute([
+    $stmt->execute(array_merge([
         $orderId, $hotelId, $customerName, $customerPhone, $deliveryDate, $customerAddress,
         $itemsJson, $itemsText, $subtotal, $transport, $total, $instructions, $orderStatus,
-    ]);
+    ], $geo ?: []));
 
     pushToSheets([
         'timestamp'      => date('Y-m-d H:i:s'),

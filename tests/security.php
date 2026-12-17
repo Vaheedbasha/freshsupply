@@ -19,6 +19,7 @@ if (!preg_match('#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#', $BASE)) {
 define('BASEPATH_T', dirname(__DIR__));
 require BASEPATH_T . '/includes/bootstrap.php';
 require_once BASEPATH_T . '/includes/veg_limits.php';
+require_once BASEPATH_T . '/includes/geo.php';
 if (DB_HOST !== 'localhost' && DB_HOST !== '127.0.0.1') {
     fwrite(STDERR, "Refusing to run: config.php does not point at a local database.\n");
     exit(2);
@@ -1141,6 +1142,62 @@ t('max per order: stored per vegetable, enforced when the order is placed, set o
     ok(strpos($js, 'vegMax(') !== false && strpos($js, 'showMaxDialog') !== false, 'the shop and cart screens do not use the limit');
     $adminPage = file_get_contents(__DIR__ . '/../admin/vegetables.php');
     ok(strpos($adminPage, 'newVegMax') !== false && strpos($adminPage, 'vmax-') !== false, 'the admin screen has no field for the limit');
+});
+
+echo "\nCurrent location pin\n";
+t('location pin: only real coordinates are kept, stored with the order, shown to admin as a map link', function () use ($BASE, $pdo) {
+    ok(fs_clean_geo(17.385044, 78.486671, 35) === [17.385044, 78.486671, 35], 'good coordinates were changed');
+    ok(fs_clean_geo(200, 5) === null && fs_clean_geo(5, 181) === null, 'out-of-range coordinates were accepted');
+    ok(fs_clean_geo(0, 0) === null, '(0,0) was accepted');
+    ok(fs_clean_geo('abc', 5) === null && fs_clean_geo(null, null) === null && fs_clean_geo(NAN, 5) === null, 'junk coordinates were accepted');
+    ok(fs_clean_geo(10, 10, -5)[2] === null, 'a negative accuracy was kept');
+    ok(strpos(fs_maps_url(17.385044, 78.486671), 'query=17.385044%2C78.486671') !== false, 'map link is wrong: ' . fs_maps_url(17.385044, 78.486671));
+
+    $parsed = fs_parse_reverse_geocode(['address' => ['road' => 'MG Road', 'house_number' => '12', 'suburb' => 'Indiranagar', 'city' => 'Bengaluru', 'state' => 'Karnataka', 'postcode' => '560038']]);
+    ok($parsed && $parsed['address'] === '12 MG Road, Indiranagar, Bengaluru, Karnataka - 560038', 'address lines wrong: ' . json_encode($parsed));
+    ok(fs_parse_reverse_geocode(['address' => ['country' => 'India']]) === null, 'an answer with no street or city was used');
+    ok(fs_parse_reverse_geocode(['address' => ['road' => 'X', 'postcode' => 'ABC']])['pincode'] === '', 'a bad postcode was kept');
+
+    $guest = (new Client($BASE))->withCsrf();
+    [, , $with] = $guest->req('POST', '/api/place-order.php', order(['geo_lat' => 17.385044, 'geo_lng' => 78.486671, 'geo_accuracy' => 42, 'delivery_address' => 'Geo Test Street 9']));
+    ok(!empty($with['success']), 'an order with a pin was refused: ' . json_encode($with));
+    $row = $pdo->prepare('SELECT geo_lat, geo_lng, geo_accuracy FROM orders WHERE order_id=?'); $row->execute([$with['order_id']]); $r = $row->fetch(PDO::FETCH_ASSOC);
+    ok($r && abs((float)$r['geo_lat'] - 17.385044) < 1e-6 && abs((float)$r['geo_lng'] - 78.486671) < 1e-6 && (int)$r['geo_accuracy'] === 42, 'pin not stored: ' . json_encode($r));
+
+    [, , $bad] = $guest->req('POST', '/api/place-order.php', order(['geo_lat' => 999, 'geo_lng' => 'x', 'delivery_address' => 'Geo Bad Street 9']));
+    ok(!empty($bad['success']), 'a bad pin broke the order instead of being ignored');
+    $row->execute([$bad['order_id']]); $r2 = $row->fetch(PDO::FETCH_ASSOC);
+    ok($r2 && $r2['geo_lat'] === null && $r2['geo_lng'] === null, 'a bad pin was stored: ' . json_encode($r2));
+
+    [, , $none] = $guest->req('POST', '/api/place-order.php', order(['delivery_address' => 'Geo None Street 9']));
+    ok(!empty($none['success']), 'an order without a pin was refused');
+
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $admin = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    [, , , $html] = $admin->req('GET', '/admin/orders.php?search=' . rawurlencode($with['order_id']));
+    ok(strpos((string)$html, 'Open pin in Maps') !== false && strpos((string)$html, '17.385044') !== false, 'admin does not get the map link');
+    [, , , $html2] = $admin->req('GET', '/admin/orders.php?search=' . rawurlencode($none['order_id']));
+    ok(strpos((string)$html2, 'Open pin in Maps') === false, 'a map link shows on an order with no pin');
+    $pdo->prepare('DELETE FROM orders WHERE order_id IN (?,?,?)')->execute([$with['order_id'], $bad['order_id'], $none['order_id']]);
+});
+
+t('reverse geocode: POST only, real coordinates only, and the browser may use location', function () use ($BASE) {
+    $c = (new Client($BASE))->withCsrf();
+    [$st] = $c->req('GET', '/api/reverse-geocode.php');
+    ok($st === 405, "GET gave HTTP $st");
+    [, , $j] = $c->req('POST', '/api/reverse-geocode.php', ['lat' => 500, 'lng' => 5]);
+    ok(isset($j['success']) && $j['success'] === false, 'nonsense coordinates were looked up');
+    [, $hdr] = $c->req('GET', '/index.php');
+    ok(stripos($hdr, 'geolocation=(self)') !== false, 'the page does not allow the browser to share location with the site');
+    ok(stripos($hdr, 'geolocation=()') === false, 'location is still blocked');
+});
+
+t('shop page: search sits in the sticky header, not in the hero', function () use ($BASE) {
+    [, , , $html] = (new Client($BASE))->req('GET', '/index.php');
+    $hdrEnd = strpos($html, '</header>');
+    $pos = strpos($html, 'id="vegSearch"');
+    ok($hdrEnd !== false && $pos !== false && $pos < $hdrEnd, 'the search box is not inside the header');
+    ok(substr_count($html, 'id="vegSearch"') === 1, 'there is more than one search box');
 });
 
 echo "\n$passed passed, $failed failed\n";

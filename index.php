@@ -13,6 +13,7 @@ $transport  = TRANSPORT_FEE;
 
 $pageTitle   = "Today's Order";
 $pageScripts = ['assets/js/app.js'];
+$headerSearch = true;   // the search box lives in the sticky header on this page
 
 ob_start();
 ?>
@@ -35,21 +36,11 @@ ob_start();
 
 
 
-<!-- Hero: greeting, search and free-delivery progress -->
+<!-- Hero: greeting and free-delivery progress (the search box is in the header) -->
 <section class="fs-hero-wrap">
   <div class="fs-hero-inner">
     <h1 class="fs-hero-title">Fresh vegetables, delivered tomorrow</h1>
     <p class="fs-hero-sub"><?= date('l, d M') ?>. Order today, delivered next day.</p>
-    <div class="veg-search-wrap">
-      <svg class="veg-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-           stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="11" cy="11" r="8"/>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-      </svg>
-      <input type="text" class="veg-search-input" id="vegSearch"
-             placeholder="Search vegetables…" oninput="filterVegetables()"
-             aria-label="Search vegetables" autocomplete="off">
-    </div>
     <div class="fs-delivery">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
       <div class="fs-delivery-body">

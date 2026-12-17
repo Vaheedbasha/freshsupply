@@ -12,7 +12,7 @@ ob_start();
   <div style="max-width:720px;margin:0 auto;">
     <div style="text-align:center;margin-bottom:32px;">
       <h1 style="font-size:26px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">Privacy Policy</h1>
-      <p style="font-size:14px;color:var(--text-secondary);">Last updated: January 2026</p>
+      <p style="font-size:14px;color:var(--text-secondary);">Last updated: December 2026</p>
     </div>
 
     <div style="background:var(--card-bg);border-radius:var(--radius-card);padding:24px;box-shadow:var(--shadow-card);margin-bottom:20px;">
@@ -21,6 +21,7 @@ ob_start();
       <ul style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px;margin-top:8px;">
         <li>Name, email address, and phone number when you create an account</li>
         <li>Delivery address and contact details for order fulfillment</li>
+        <li>Your current location, only if you tap &ldquo;Use my current location&rdquo; at checkout and allow your browser to share it. We keep the coordinates with that order so the delivery person can find your door. To fill in your address, the coordinates are sent from our server (not your browser) to OpenStreetMap&rsquo;s address lookup; nothing else is sent. You can always type your address instead.</li>
         <li>Order history and preferences to improve your experience</li>
         <li>Communication data when you contact our support team</li>
       </ul>

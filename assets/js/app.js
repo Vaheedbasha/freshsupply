@@ -285,6 +285,23 @@ function packLabel(unit) {
   return /^\d/.test(u) ? u : '1 ' + u;
 }
 
+/** Price of what one tap on ADD puts in the cart (250g of a Kg item, else one unit). */
+function packPrice(veg) {
+  const p = parseFloat(veg.price);
+  return isWeightBased(veg.unit) ? p * WEIGHT_VALUES[1] : p;
+}
+
+/** "₹10 / 250g" with the per-kg price small beside it; other units: "₹20 / pc". */
+function priceHtml(veg) {
+  if (isWeightBased(veg.unit)) {
+    return '<strong>' + fsMoney(packPrice(veg)) + '</strong>'
+      + '<span class="veggie-unit">/ ' + escHtml(packLabel(veg.unit)) + '</span>'
+      + '<span class="veggie-perkg">' + fsMoney(parseFloat(veg.price)) + '/kg</span>';
+  }
+  return '<strong>' + fsMoney(parseFloat(veg.price)) + '</strong>'
+    + '<span class="veggie-unit">/ ' + escHtml(unitShort(veg.unit)) + '</span>';
+}
+
 function mobileCard(veg, i) {
   const qty     = Cart.qty(veg.veg_id);
   const unavail = !parseInt(veg.is_available);
@@ -295,7 +312,6 @@ function mobileCard(veg, i) {
          id="m-card-${veg.veg_id}"${revealAttr(i)}>
       <div class="veg-media">
       ${photoHtml(veg, unavail)}
-      <div class="veg-strip"><span class="veg-pack">${escHtml(packLabel(veg.unit))}</span></div>
       <div class="qty-control">
         <button class="qty-btn minus"
                 id="m-minus-${veg.veg_id}"
@@ -321,10 +337,7 @@ function mobileCard(veg, i) {
       </div>
       <div class="veggie-info">
         <div class="veggie-name">${escHtml(veg.name)}</div>
-        <div class="veggie-price">
-          <strong>${fsMoney(parseFloat(veg.price))}</strong>
-          <span class="veggie-unit">/ ${escHtml(unitShort(veg.unit))}</span>
-        </div>
+        <div class="veggie-price">${priceHtml(veg)}</div>
       </div>
     </div>`;
 }
@@ -361,7 +374,6 @@ function desktopRow(veg, i) {
          id="d-card-${veg.veg_id}"${revealAttr(i)}>
       <div class="veg-media">
       ${photoHtml(veg, unavail)}
-      <div class="veg-strip"><span class="veg-pack">${escHtml(packLabel(veg.unit))}</span></div>
       <div class="qty-control d-qty">
         <button class="qty-btn minus"
                 id="d-minus-${veg.veg_id}"
@@ -387,10 +399,7 @@ function desktopRow(veg, i) {
       </div>
       <div class="d-veg-info">
         <span class="d-veg-name">${escHtml(veg.name)}</span>
-        <span class="d-veg-price">
-          ${fsMoney(parseFloat(veg.price))}
-          <em>/ ${escHtml(unitShort(veg.unit))}</em>
-        </span>
+        <span class="d-veg-price">${priceHtml(veg)}</span>
       </div>
     </div>`;
 }
