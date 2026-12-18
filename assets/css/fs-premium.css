@@ -1256,3 +1256,38 @@ button.veg-size:disabled { opacity: .55; cursor: not-allowed; }
 .fs-delivery-track { background: rgba(255,255,255,.28); }
 .fs-delivery-fill { background: #fff; }
 .header-action-btn, .header-whatsapp-btn, .header-login-btn, .header-user-pill, .header-logout-btn, .cart-btn { background: rgba(255,255,255,.16) !important; border-color: rgba(255,255,255,.2) !important; }
+
+/* ======== Dark green header (the logo's own green) and quiet header buttons ========
+   The lime "Supply" needs a dark background, so the header and the delivery line are the logo's
+   deep green. Buttons and "Place order" stay in the brighter brand green. */
+:root { --fs-header-bg: #043A1B; }
+.app-header, .fs-hero-wrap { background: var(--fs-header-bg) !important; }
+
+/* Call and Language: small, outlined, no filled blob */
+.hdr-btn {
+  height: 32px; min-width: 32px; padding: 0 9px; gap: 5px;
+  background: transparent; border: 1px solid rgba(255,255,255,.3);
+  font-size: 12px; font-weight: 700; letter-spacing: .02em;
+}
+.hdr-btn:hover, .hdr-btn[aria-expanded="true"] { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.5); }
+.hdr-btn svg { width: 15px; height: 15px; }
+.hdr-btn .hdr-caret { width: 10px; height: 10px; }
+.hdr-contact-btn { width: 32px; padding: 0; }
+.hdr-lang-btn { padding: 0 10px 0 8px; }
+@media (min-width: 768px) {
+  .hdr-btn { height: 34px; }
+  .hdr-contact-btn { width: auto; padding: 0 11px 0 10px; }
+}
+.app-header .header-actions { gap: 6px; }
+
+/* Desktop: Login, Account and Cart match the Call and Language buttons (same height, same outline) */
+@media (min-width: 768px) {
+  .app-header .header-login-btn, .app-header .cart-btn, .app-header .header-user-pill {
+    height: 34px; min-height: 0; background: transparent !important; border: 1px solid rgba(255,255,255,.3) !important; font-size: 12px;
+  }
+  .app-header .header-login-btn:hover, .app-header .cart-btn:hover, .app-header .header-user-pill:hover { background: rgba(255,255,255,.12) !important; border-color: rgba(255,255,255,.5) !important; }
+  .app-header .header-login-btn, .app-header .header-user-pill { padding: 0 12px; }
+  .app-header .cart-btn { width: 34px; min-width: 34px; padding: 0; }
+  .app-header .cart-btn svg { width: 17px; height: 17px; }
+  .app-header .header-logout-btn { height: 34px; width: 34px; min-width: 34px; }
+}
