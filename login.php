@@ -21,8 +21,9 @@ $defaultTab = $_GET['tab']      ?? 'public';
   <title>FreshSupply | Login</title>
   <?= fs_brand_icons() ?>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+  <script>try{var fsl=localStorage.getItem('fs_lang');if(fsl==='hi'||fsl==='te')document.documentElement.lang=fsl;}catch(e){}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@500;600;700&family=Noto+Sans+Telugu:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -201,7 +202,6 @@ $defaultTab = $_GET['tab']      ?? 'public';
     .auth-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
     .auth-row .auth-remember, .auth-row .forgot-link { margin-top: 0; }
     .req { color: var(--fs-danger); font-weight: 700; }
-    body.dark-mode .req, body.dark-mode .auth-field-error { color: #F2A59C; }
     .auth-hint { font-size: 11.5px; font-weight: 400; color: var(--fs-ink-3); margin-left: 4px; }
     .auth-field-error { font-size: 12px; font-weight: 500; color: var(--fs-danger); margin-top: 4px; }
     .auth-title { font-size: 16px; font-weight: 700; margin: 0 0 14px; color: var(--fs-ink); }
@@ -336,14 +336,12 @@ $defaultTab = $_GET['tab']      ?? 'public';
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-premium.css', true)) ?>">
 </head>
 <body class="fs-auth">
-  <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>
 
 <div class="auth-card">
 
   <!-- Logo -->
   <div class="auth-logo">
     <img class="brand-wordmark brand-on-light" src="<?= htmlspecialchars(assetUrl('assets/images/brand/wordmark.svg', true)) ?>" alt="FreshSupply" width="159" height="30">
-    <img class="brand-wordmark brand-on-dark" src="<?= htmlspecialchars(assetUrl('assets/images/brand/wordmark-on-green.svg', true)) ?>" alt="" width="159" height="30" aria-hidden="true">
   </div>
 
   <!-- Customer Login -->
@@ -833,5 +831,6 @@ async function sendForgotPassword() {
 if (/[?&]signup=1\b/.test(location.search)) showRegister();
 </script>
 
+<script src="<?= htmlspecialchars(assetUrl('assets/js/i18n.js', true)) ?>"></script>
 </body>
 </html>

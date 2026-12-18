@@ -38,8 +38,9 @@ if ($token && $email) {
   <link rel="manifest" href="<?= htmlspecialchars(assetUrl('manifest.json', true)) ?>">
   <title>FreshSupply | Reset Password</title>
   <?= fs_brand_icons() ?>
+  <script>try{var fsl=localStorage.getItem('fs_lang');if(fsl==='hi'||fsl==='te')document.documentElement.lang=fsl;}catch(e){}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@500;600;700&family=Noto+Sans+Telugu:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -183,14 +184,12 @@ if ($token && $email) {
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-premium.css', true)) ?>">
 </head>
 <body class="fs-auth">
-  <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>
 
 <div class="reset-card">
 
   <!-- Logo -->
   <div class="reset-logo">
     <img class="brand-wordmark brand-on-light" src="<?= htmlspecialchars(assetUrl('assets/images/brand/wordmark.svg', true)) ?>" alt="FreshSupply" width="159" height="30">
-    <img class="brand-wordmark brand-on-dark" src="<?= htmlspecialchars(assetUrl('assets/images/brand/wordmark-on-green.svg', true)) ?>" alt="" width="159" height="30" aria-hidden="true">
   </div>
 
   <?php if ($valid): ?>
@@ -324,5 +323,6 @@ async function submitReset() {
 }
 </script>
 
+<script src="<?= htmlspecialchars(assetUrl('assets/js/i18n.js', true)) ?>"></script>
 </body>
 </html>
