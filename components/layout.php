@@ -24,6 +24,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
       .fs-sp-mark svg { position: relative; display: block; width: 100%; height: 100%; }
       .fs-sp-mark::before { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 2px solid rgba(255,196,20,.55); animation: fsSpRing .8s .1s ease-out both; }
       .fs-sp-word { width: 150px; height: auto; animation: fsSpWord .32s .2s ease-out both; }
+      .fs-sp-tag { margin: -6px 0 0; padding: 0 24px; text-align: center; color: #FFE9A8; font: 600 13px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; animation: fsSpWord .32s .38s ease-out both; }
     }
     @keyframes fsSpIn { from { opacity: 0; transform: scale(.55) rotate(-8deg); } to { opacity: 1; transform: none; } }
     @keyframes fsSpRing { from { opacity: 1; transform: scale(.7); } to { opacity: 0; transform: scale(1.5); } }
@@ -64,6 +65,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <div id="fsSplash" aria-hidden="true">
     <div class="fs-sp-mark"><svg viewBox="0 0 256 256" focusable="false"><path fill="#FFC414" fill-rule="evenodd" d="M48.27 200.2 L61.89 114.2 C67.59 78.2 93.19 61.8 129.31 61 C161.44 60.2 184.54 55.8 209.07 39.8 C195.31 76.2 167.68 96.6 131.26 99.2 L97.46 99.2 L94.14 120.2 L143.54 120.2 C151.94 120.2 156.25 125.8 154.92 134.2 C153.59 142.6 147.5 148.2 139.1 148.2 L89.7 148.2 L81.47 200.2 C80.68 205.2 77.2 208.2 72.2 208.2 L55 208.2 C50 208.2 47.48 205.2 48.27 200.2ZM104.33 87.4 C133.05 77.8 164.68 65 192.62 50.2 C165.52 69.8 135.96 82.2 104.33 87.4Z"/></svg></div>
     <img class="fs-sp-word" src="<?= htmlspecialchars(assetUrl('assets/images/brand/wordmark-on-green.svg', true)) ?>" alt="" width="150" height="28">
+    <p class="fs-sp-tag">Skip the market rush</p>
   </div>
   <!-- Shown only while the phone has no internet -->
   <div id="fsOffline" class="fs-offline" role="status" aria-live="polite" hidden><span id="fsOfflineText">You are offline. You can look around, but ordering needs internet.</span></div>
@@ -99,7 +101,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
     var s = document.getElementById('fsSplash');
     if (!s || getComputedStyle(s).display === 'none') { if (s) s.remove(); return; }
     try { sessionStorage.setItem('fs_splash', '1'); } catch (e) {}
-    var HOLD = 800, ready = false, started = 0, gone = false;
+    var HOLD = 1000, ready = false, started = 0, gone = false;
     function fade() { s.classList.add('done'); setTimeout(function () { s.remove(); }, 380); }
     function go() {
       if (gone || !ready || !started) return;

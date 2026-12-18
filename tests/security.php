@@ -1356,7 +1356,8 @@ t('app intro: only in the installed app, once per launch, skipped for reduced mo
     $l = file_get_contents(BASEPATH_T . '/components/layout.php');
     ok(strpos($l, '@media (display-mode: standalone)') !== false, 'the intro is not limited to the installed app');
     ok(strpos($l, "sessionStorage.getItem('fs_splash')") !== false && strpos($l, 'prefers-reduced-motion') !== false, 'the intro can replay or ignores reduced motion');
-    ok(strpos($l, 'setTimeout(hide, 1500)') !== false && strpos($l, "'fs:ready'") !== false, 'the intro has no time limit or does not follow the catalogue');
+    ok(strpos($l, '}, 2500);') !== false && strpos($l, "'fs:ready'") !== false && strpos($l, "'animationstart'") !== false, 'the intro has no time limit, does not follow the catalogue, or is not timed from its first frame');
+    ok(strpos($l, 'Skip the market rush') !== false, 'the tagline is missing from the intro');
     ok(strpos(file_get_contents(BASEPATH_T . '/assets/js/app.js'), "dispatchEvent(new Event('fs:ready'))") !== false, 'the shop does not announce that the catalogue is ready');
 });
 t('loading cards ship with the page and match the three-column grid', function () use ($BASE) {
