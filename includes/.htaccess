@@ -1,0 +1,10 @@
+# Library code, settings and secrets. Nothing in this folder is ever opened from a browser:
+# the pages load these files on the server (require), which this rule does not affect.
+Options -Indexes
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

@@ -345,6 +345,11 @@ t('upload folder refuses to run scripts', function () {
     $f = BASEPATH_T . '/assets/images/vegetables/.htaccess';
     ok(is_file($f) && stripos(file_get_contents($f), 'php') !== false, 'assets/images/vegetables/.htaccess missing');
 });
+t('the includes folder (settings, secrets, libraries) cannot be opened from a browser', function () {
+    $f = BASEPATH_T . '/includes/.htaccess';
+    $h = is_file($f) ? file_get_contents($f) : '';
+    ok(stripos($h, 'Require all denied') !== false && stripos($h, 'Deny from all') !== false, 'includes/.htaccess is missing or does not deny direct requests');
+});
 t('reviews: you cannot review through someone else\'s order', function () use ($BASE, $pdo, $tomato) {
     $pa = publicUser($pdo, 'rev_a@example.test', 'Review#Pass1'); $pb = publicUser($pdo, 'rev_b@example.test', 'Review#Pass1');
     $b = (new Client($BASE))->withCsrf();
