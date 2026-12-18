@@ -1240,6 +1240,22 @@ t('shop page: search sits in the sticky header, not in the hero', function () us
     ok(substr_count($html, 'id="vegSearch"') === 1, 'there is more than one search box');
 });
 
+t('appearance: dark mode is a setting in Account, set before first paint, and the shop header and cart bar are simple', function () use ($BASE) {
+    $c = new Client($BASE);
+    [, , , $home] = $c->req('GET', '/index.php');
+    ok(strpos($home, "getItem('fs_theme')") !== false && strpos($home, 'assets/js/theme.js') !== false, 'the theme is not applied from the head');
+    ok(strpos($home, 'id="installBar"') === false && strpos($home, 'id="fsDeliveryText"') === false, 'the shop page still has the install bar or the delivery strip');
+    ok(strpos($home, 'js-shop-terms') !== false && strpos($home, 'cart-bar-sub') !== false, 'the terms line or the slim cart bar is missing');
+    [, , , $acc] = $c->req('GET', '/my-account.php');
+    ok(strpos($acc, 'data-theme-choice="auto"') !== false && strpos($acc, 'data-theme-choice="light"') !== false && strpos($acc, 'data-theme-choice="dark"') !== false, 'the Appearance choices are missing in Account');
+    [$s, , , $js] = $c->req('GET', '/assets/js/theme.js');
+    ok($s === 200 && strpos($js, 'prefers-color-scheme') !== false, 'theme.js is not served');
+    $css = file_get_contents(__DIR__ . '/../assets/css/fs-premium.css');
+    ok(strpos($css, 'html[data-theme="dark"]') !== false && strpos($css, 'color-scheme: dark') !== false, 'the dark theme styles are missing');
+    $i18n = file_get_contents(__DIR__ . '/../assets/js/i18n.js');
+    ok(strpos($i18n, "'Appearance'") !== false && strpos($i18n, "'Match my phone'") !== false, 'Appearance is not translated');
+});
+
 echo "\nQuantity picker and live price\n";
 t('quantity picker: the page rounds a line exactly like the server, and every card uses the product data', function () use ($BASE) {
     $cart = file_get_contents(__DIR__ . '/../assets/js/cart.js');

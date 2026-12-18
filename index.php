@@ -56,32 +56,9 @@ ob_start();
 
 
 
-<!-- Hero: greeting and free-delivery progress (the search box is in the header) -->
-<section class="fs-hero-wrap">
-  <div class="fs-hero-inner">
-    <h1 class="fs-hero-title visually-hidden">Skip the market rush</h1>
-    <div class="fs-delivery">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-      <div class="fs-delivery-body">
-        <div id="fsDeliveryText">Free delivery on orders above &#8377;<?= (int)getStoreSetting('free_delivery_threshold', '500') ?></div>
-        <div class="fs-delivery-track" aria-hidden="true"><div class="fs-delivery-fill" id="fsDeliveryFill"></div></div>
-      </div>
-    </div>
-  </div>
-</section>
+<h1 class="visually-hidden">Skip the market rush</h1>
 
 <div id="main-content" tabindex="-1">
-
-<!-- Install offer: shown on phones until installed or closed -->
-<div class="install-bar d-md-none" id="installBar" hidden>
-  <img src="<?= htmlspecialchars(assetUrl('assets/images/icons/icon-192.png', true)) ?>" alt="" width="32" height="32">
-  <div class="install-bar-text" aria-live="polite">
-    <strong>Get the FreshSupply app</strong>
-    <span id="installBarHint">Open it from your home screen</span>
-  </div>
-  <button type="button" class="install-bar-btn" id="installBarBtn">Install</button>
-  <button type="button" class="install-bar-close" id="installBarClose" aria-label="Close install offer">&times;</button>
-</div>
 
 <?php if ($offers): $sig = md5(json_encode($offers)); ?>
 <!-- Offers: a slim strip that slides by itself when there is more than one; the cross closes it until the offers change -->
@@ -109,7 +86,6 @@ ob_start();
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <div>
         <h2>Vegetables</h2>
-        <p>Today's prices</p>
       </div>
       <div class="fs-title-actions">
       <?= fsViewMenu('M') ?>
@@ -128,6 +104,7 @@ ob_start();
       </div>
 
     </div>
+    <p class="js-shop-terms">Min. order &#8377;<?= (int)$minOrder ?> &middot; Delivery &#8377;<?= (int)$transport ?>, free above &#8377;<?= (int)getStoreSetting('free_delivery_threshold', '500') ?></p>
   </div>
   <div class="veggie-list" id="veggieListMobile">
     <?= fsSkeletonCards(9) ?>
@@ -137,19 +114,10 @@ ob_start();
 <!-- Sticky cart bar (mobile) -->
 <div class="sticky-cart-bar d-md-none" id="stickyCartBar">
   <a href="cart.php" class="sticky-cart-btn">
-    <div class="cart-bar-left">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-           stroke="currentColor" stroke-width="2.2"
-           stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-      </svg>
-      <span class="cart-bar-text">
-        <span class="cart-bar-count">0 Items</span>
-        <span class="cart-bar-note"></span>
-      </span>
-    </div>
-    <span class="cart-bar-total">&#8377;0</span>
+    <span class="cart-bar-text">
+      <span class="cart-bar-total">&#8377;0</span>
+      <span class="cart-bar-sub"><span class="cart-bar-count">0 Items</span><span class="cart-bar-note"></span></span>
+    </span>
   </a>
 </div>
 
@@ -162,7 +130,7 @@ ob_start();
       <div class="split-products-header">
         <div>
           <h2 class="split-title">Vegetables</h2>
-          <span class="split-sub">Today's prices</span>
+          <span class="split-sub js-shop-terms">Min. order &#8377;<?= (int)$minOrder ?> &middot; Delivery &#8377;<?= (int)$transport ?>, free above &#8377;<?= (int)getStoreSetting('free_delivery_threshold', '500') ?></span>
         </div>
         <div class="fs-title-actions">
         <?= fsViewMenu('D') ?>

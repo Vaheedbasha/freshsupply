@@ -181,26 +181,17 @@ function flyToCart(card) {
   ], { duration: 560, easing: 'cubic-bezier(.5,-0.1,.3,1)' }).finished.finally(() => ghost.remove());
 }
 
-/** Free-delivery progress in the hero. */
-function updateDeliveryMeter(subtotal) {
-  const fill = document.getElementById('fsDeliveryFill');
-  const text = document.getElementById('fsDeliveryText');
-  if (!fill || !text) return;
-  const min = window.FREE_DELIVERY_MIN || 500;
-  const rs = n => fsMoney(n);
-  fill.style.transform = `scaleX(${Math.min(1, subtotal / min)})`;
-  text.textContent = subtotal >= min
-    ? 'Free delivery unlocked'
-    : subtotal === 0
-      ? `Min. order ${rs(window.MIN_ORDER || 100)} \u00B7 Delivery ${rs(TRANSPORT)}, free above ${rs(min)}`
-      : `${rs(TRANSPORT)} delivery \u00B7 add ${rs(min - subtotal)} more for free`;
+/** The one line that explains minimum order and delivery, under "Vegetables". */
+function updateShopTerms() {
+  const line = `Min. order ${fsMoney(window.MIN_ORDER || 100)} \u00B7 Delivery ${fsMoney(TRANSPORT)}, free above ${fsMoney(window.FREE_DELIVERY_MIN || 500)}`;
+  document.querySelectorAll('.js-shop-terms').forEach(el => { if (el.textContent !== line) el.textContent = line; });
 }
 
 /** The line under the item count in the floating cart bar. */
 function cartBarNote(subtotal) {
-  const minOrder = window.MIN_ORDER || 100;
-  if (subtotal < minOrder) return `Add ${fsMoney((minOrder - subtotal))} to order`;
-  if (subtotal < (window.FREE_DELIVERY_MIN || 500)) return `+ \u20B9${TRANSPORT} delivery`;
+  const minOrder = window.MIN_ORDER || 100, free = window.FREE_DELIVERY_MIN || 500;
+  if (subtotal < minOrder) return `Add ${fsMoney(minOrder - subtotal)} more`;
+  if (subtotal < free) return `Add ${fsMoney(free - subtotal)} more for free delivery`;
   return 'Free delivery';
 }
 
@@ -797,7 +788,7 @@ function updateCartUI() {
     badge.classList.toggle('hidden', uniqueCount === 0);
   }
 
-  updateDeliveryMeter(subtotal);
+  updateShopTerms();
 
   // Mobile sticky cart bar
   const bar = document.getElementById('stickyCartBar');

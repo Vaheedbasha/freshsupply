@@ -49,6 +49,8 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <script>
     /* the saved language is on the page before it is drawn, so Hindi and Telugu get their own fonts at once */
     try { var fsl = localStorage.getItem('fs_lang'); if (fsl === 'hi' || fsl === 'te') document.documentElement.lang = fsl; } catch (e) {}
+    /* light or dark is on the page before it is drawn, so there is no white flash (theme.js keeps it right afterwards) */
+    try { var fst = localStorage.getItem('fs_theme'), fsd = fst === 'dark' || (fst !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.setAttribute('data-theme', fsd ? 'dark' : 'light'); var fsm = document.getElementById('metaThemeColor'); if (fsm) fsm.setAttribute('content', fsd ? '#17261D' : '#1F3A2A'); } catch (e) {}
     window.APP_BASE = <?= json_encode(appBaseUrl()) ?>;
     window.fsUrl = function(path) {
       const base = (window.APP_BASE || '').replace(/\/$/, '');
@@ -124,6 +126,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
     if (navigator.onLine === false) off();
   })();
   </script>
+  <script src="<?= htmlspecialchars(assetUrl('assets/js/theme.js', true)) ?>"></script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/i18n.js', true)) ?>"></script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/header-menus.js', true)) ?>"></script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/cart.js', true)) ?>"></script>

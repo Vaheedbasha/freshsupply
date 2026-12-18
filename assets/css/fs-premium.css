@@ -1328,3 +1328,78 @@ button.veg-size:disabled { opacity: .55; cursor: not-allowed; }
 .submit-btn:hover, .place-order-btn:hover, .proceed-btn:hover, .btn-proceed:hover, #proceedBtn:hover, .summary-cta:hover, a.proceed-order:hover, .order-btn:hover, .go-order-btn:hover, .new-order-btn:hover, .summary-proceed-btn:hover { background: #33312C !important; }
 .submit-btn:disabled, .place-order-btn:disabled, #proceedBtn:disabled, .summary-proceed-btn:disabled { background: #8F8878 !important; box-shadow: none !important; }
 .submit-btn:focus-visible, .place-order-btn:focus-visible, #proceedBtn:focus-visible, .summary-proceed-btn:focus-visible { outline: 3px solid var(--fs-leaf); outline-offset: 2px; }
+
+
+/* ======== Simpler header, one terms line, slim cart bar ======== */
+:root { --fs-bar-bg: #1F3A2A; }
+/* header: logo row, search, nothing else. More air between the rows, soft bottom edge */
+.app-header.has-search .header-inner { row-gap: 10px; }
+.app-header.has-search { padding-top: 8px; padding-bottom: 12px; border-radius: 0 0 20px 20px; }
+@media (min-width: 768px) { .app-header.has-search { padding-top: 0; padding-bottom: 0; border-radius: 0; } }
+/* language: just the letters */
+.hdr-lang-btn { padding: 0 12px; min-width: 36px; }
+/* minimum order and delivery, said once, quietly */
+.page-section-title p.js-shop-terms, .split-sub.js-shop-terms { font-size: 12px; line-height: 1.35; color: var(--fs-ink-3); margin: 2px 0 0; }
+.page-section-title { margin-top: 2px; }
+main.page-wrapper.d-md-none { padding-top: 16px; }
+/* floating cart bar: the header's green, one total, one message */
+.sticky-cart-btn { background: var(--fs-bar-bg) !important; min-height: 52px; padding: 6px 6px 6px 18px !important; box-shadow: 0 10px 24px rgba(31,58,42,.28) !important; }
+.sticky-cart-btn::after { background: #FFFFFF; color: var(--fs-bar-bg); min-height: 40px; padding: 0 18px; }
+.cart-bar-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.2; }
+.cart-bar-total { font-size: 17px; font-weight: 800; }
+.cart-bar-sub { display: flex; flex-wrap: wrap; gap: 0 6px; font-size: 12px; font-weight: 600; opacity: .88; }
+.cart-bar-count, .cart-bar-note { font-size: 12px; font-weight: 600; opacity: 1; }
+.cart-bar-note:not(:empty)::before { content: "\00B7"; margin-right: 6px; }
+main.page-wrapper .page-section-title p.js-shop-terms { display: block; margin-top: 6px; }
+
+
+/* ======== Appearance setting (Account) ======== */
+.acc-theme { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border: 1px solid var(--fs-line); border-radius: var(--fs-r-pill); background: var(--fs-surface); }
+.acc-theme-opt { min-height: 40px; padding: 0 8px; border: 0; border-radius: var(--fs-r-pill); background: transparent; color: var(--fs-ink-2); font: 700 13px/1.15 var(--fs-font-body); cursor: pointer; transition: background .2s, color .2s; }
+.acc-theme-opt[aria-checked="true"] { background: var(--fs-leaf); color: #FFFFFF; }
+.acc-theme-opt:focus-visible { outline: 3px solid var(--fs-ink); outline-offset: 2px; }
+
+/* ======== Dark theme ========
+   <html data-theme="dark"> is set from the saved choice, or from the phone's own setting when none is saved.
+   Same structure as the light theme: near-black warm page, slightly lighter cards, cream text, a lighter moss green. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --fs-green: #4C8461; --fs-leaf: #4C8461; --fs-leaf-dark: #3E7050; --fs-leaf-tint: #22342A;
+  --fs-deep-green: #17261D; --green-mid: #3E7050; --green-soft: #6E9478;
+  --fs-sprout: #7FA88A; --fs-mint: #7FA88A;
+  --fs-yellow: #D7A93A; --fs-soft-yellow: #E8D9A0;
+  --fs-cream: #151512;
+  --fs-saffron: #4C8461; --fs-saffron-dark: #3E7050; --fs-on-saffron: #FFFFFF;
+  --fs-page: #151512; --fs-surface: #1F1F1A; --fs-surface-2: #2A2A23;
+  --fs-ink: #EEEADD; --fs-ink-2: #C8C4B6; --fs-ink-3: #A39F91;
+  --fs-line: #34342C; --fs-line-strong: #7C7869;
+  --fs-danger: #E58A7B; --fs-danger-bg: #3A201C; --fs-notice-bg: #35301E;
+  --fs-header: #17261D; --fs-header-bg: #17261D; --fs-hero: #17261D; --fs-bar-bg: #2C5340;
+  --skeleton: #2A2A23;
+  --st-pending-fg: #F0C987;    --st-pending-bg: #3A2F1C;
+  --st-confirmed-fg: #9BD0AB;  --st-confirmed-bg: #1F3A2A;
+  --st-processing-fg: #A9C0F5; --st-processing-bg: #1F2A44;
+  --st-out-fg: #F2B48C;        --st-out-bg: #3B2A1E;
+  --st-delivered-fg: #C8C4B6;  --st-delivered-bg: #2A2A23;
+  --fs-shadow-1: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
+  --fs-shadow-2: 0 2px 4px rgba(0,0,0,.4), 0 14px 34px rgba(0,0,0,.45);
+  --fs-shadow-up: 0 -6px 24px rgba(0,0,0,.4);
+  --bs-body-bg: #151512; --bs-body-color: #EEEADD; --bs-border-color: #34342C;
+}
+html[data-theme="dark"] .fs-sk-img, html[data-theme="dark"] .fs-sk-line { background: #2A2A23; }
+html[data-theme="dark"] .veg-photo { background: var(--fs-surface-2); }
+/* the main order buttons are light on dark instead of black on beige */
+html[data-theme="dark"] .submit-btn, html[data-theme="dark"] .place-order-btn, html[data-theme="dark"] .proceed-btn, html[data-theme="dark"] .btn-proceed,
+html[data-theme="dark"] #proceedBtn, html[data-theme="dark"] .summary-cta, html[data-theme="dark"] a.proceed-order, html[data-theme="dark"] .order-btn,
+html[data-theme="dark"] .go-order-btn, html[data-theme="dark"] .new-order-btn, html[data-theme="dark"] .summary-proceed-btn {
+  background: #EEEADD !important; color: #151512 !important; box-shadow: 0 6px 16px rgba(0,0,0,.4) !important;
+}
+html[data-theme="dark"] .submit-btn:hover, html[data-theme="dark"] .place-order-btn:hover, html[data-theme="dark"] #proceedBtn:hover, html[data-theme="dark"] .summary-proceed-btn:hover { background: #FFFFFF !important; }
+html[data-theme="dark"] .submit-btn:disabled, html[data-theme="dark"] .place-order-btn:disabled, html[data-theme="dark"] #proceedBtn:disabled, html[data-theme="dark"] .summary-proceed-btn:disabled { background: #55524A !important; color: #A39F91 !important; }
+html[data-theme="dark"] .sticky-cart-btn { box-shadow: 0 10px 24px rgba(0,0,0,.5) !important; }
+html[data-theme="dark"] img.brand-on-light { filter: none; }
+
+/* pack pill and note on the photo: dark glass with cream text; skeleton chips and spinners follow the theme */
+html[data-theme="dark"] .veg-size, html[data-theme="dark"] .veg-size.veg-note { background: rgba(21,21,18,.88); color: #EEEADD; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+html[data-theme="dark"] button.veg-size::after { border-color: #C8C4B6; }
+html[data-theme="dark"] .fs-sk-chips i { background: #2A2A23; }
