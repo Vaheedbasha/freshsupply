@@ -1031,7 +1031,6 @@ html[lang="te"] body, html[lang="te"] button, html[lang="te"] input, html[lang="
 html[lang="hi"] h1, html[lang="hi"] h2, html[lang="hi"] h3, html[lang="te"] h1, html[lang="te"] h2, html[lang="te"] h3 { letter-spacing: 0; line-height: 1.4; }
 html[lang="hi"] .veggie-card:not(.in-cart) .qty-btn.plus::after, html[lang="hi"] .d-veg-row:not(.in-cart) .qty-btn.plus::after { content: "जोड़ें"; letter-spacing: 0; }
 html[lang="te"] .veggie-card:not(.in-cart) .qty-btn.plus::after, html[lang="te"] .d-veg-row:not(.in-cart) .qty-btn.plus::after { content: "చేర్చు"; letter-spacing: 0; }
-html[lang="hi"] .veggie-card:not(.in-cart) .qty-btn.plus, html[lang="te"] .veggie-card:not(.in-cart) .qty-btn.plus { min-width: 52px; width: auto !important; padding: 0 8px; }
 
 
 /* ======== Catalogue polish: calmer colour, easier reading ======== */
@@ -1153,13 +1152,24 @@ html[lang="hi"] .veggie-card:not(.in-cart) .qty-btn.plus, html[lang="te"] .veggi
 .fs-offline[hidden] { display: none; }
 .fs-offline.is-back { background: var(--fs-leaf); }
 
-/* ADD is a plain "+" in every language: a small pill that says the same thing everywhere */
+/* The add button is a plain "+" in every language. It is drawn with two lines (like the stepper's signs),
+   not typed as text, because the font sets "+" low in its line and it looked off-centre. */
 .veggie-card:not(.in-cart) .qty-btn.plus::after, .d-veg-row:not(.in-cart) .qty-btn.plus::after,
 html[lang="hi"] .veggie-card:not(.in-cart) .qty-btn.plus::after, html[lang="hi"] .d-veg-row:not(.in-cart) .qty-btn.plus::after,
-html[lang="te"] .veggie-card:not(.in-cart) .qty-btn.plus::after, html[lang="te"] .d-veg-row:not(.in-cart) .qty-btn.plus::after {
-  content: "+"; font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: 0;
+html[lang="te"] .veggie-card:not(.in-cart) .qty-btn.plus::after, html[lang="te"] .d-veg-row:not(.in-cart) .qty-btn.plus::after { content: none; display: none; }
+.veggie-card:not(.in-cart) .qty-btn.plus::before, .d-veg-row:not(.in-cart) .qty-btn.plus::before {
+  display: block; width: 14px; height: 14px;
+  background: linear-gradient(currentColor, currentColor) center / 14px 2.5px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 2.5px 14px no-repeat;
+}
+/* A square button. Its height was stretched to 44px by the global tap-target rule inside a 28px control,
+   which pushed the "+" below the middle; a square of equal width and height keeps it centred. */
+.veggie-card:not(.in-cart) .qty-control, .d-veg-row:not(.in-cart) .qty-control { width: 32px !important; height: 32px !important; aspect-ratio: 1; }
+.veggie-card:not(.in-cart) .qty-btn.plus, .d-veg-row:not(.in-cart) .qty-btn.plus {
+  display: flex !important; align-items: center; justify-content: center;
+  width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important;
 }
 @media (max-width: 767.98px) {
-  .veggie-card:not(.in-cart) .qty-btn.plus { width: 38px !important; }
-  .veggie-card:not(.in-cart) .qty-btn.plus::after { font-size: 21px; }
+  .veggie-card:not(.in-cart) .qty-control { width: 30px !important; height: 30px !important; }
+  .veggie-card .veg-media > .qty-control, .veggie-card.in-cart .veg-media > .qty-control { }
 }
