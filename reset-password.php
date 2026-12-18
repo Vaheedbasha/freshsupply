@@ -189,7 +189,7 @@ if ($token && $email) {
 
   <!-- Logo -->
   <div class="reset-logo">
-    <img class="brand-wordmark brand-on-light" src="<?= htmlspecialchars(assetUrl('assets/images/brand/wordmark.svg', true)) ?>" alt="FreshSupply" width="159" height="30">
+    <img class="brand-wordmark brand-on-light" src="<?= htmlspecialchars(assetUrl('assets/images/brand/logo-header-on-light.png', true)) ?>" alt="FreshSupply" width="226" height="36">
   </div>
 
   <?php if ($valid): ?>
