@@ -1162,14 +1162,22 @@ html[lang="te"] .veggie-card:not(.in-cart) .qty-btn.plus::after, html[lang="te"]
   background: linear-gradient(currentColor, currentColor) center / 14px 2.5px no-repeat,
               linear-gradient(currentColor, currentColor) center / 2.5px 14px no-repeat;
 }
-/* A square button. Its height was stretched to 44px by the global tap-target rule inside a 28px control,
-   which pushed the "+" below the middle; a square of equal width and height keeps it centred. */
-.veggie-card:not(.in-cart) .qty-control, .d-veg-row:not(.in-cart) .qty-control { width: 32px !important; height: 32px !important; aspect-ratio: 1; }
+/* The + is a round badge the same size as the heart (28px circle), so the two line up on the photo's right edge.
+   The global 44px tap-target height used to stretch the button inside its control and push the + low;
+   equal width and height keeps it centred. */
+.veggie-card:not(.in-cart) .qty-control, .d-veg-row:not(.in-cart) .qty-control {
+  width: 28px !important; height: 28px !important; aspect-ratio: 1; border-radius: 50% !important;
+}
 .veggie-card:not(.in-cart) .qty-btn.plus, .d-veg-row:not(.in-cart) .qty-btn.plus {
-  display: flex !important; align-items: center; justify-content: center;
+  display: flex !important; align-items: center; justify-content: center; border-radius: 50% !important;
   width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important;
 }
+.veggie-card:not(.in-cart) .qty-btn.plus::before, .d-veg-row:not(.in-cart) .qty-btn.plus::before {
+  width: 12px; height: 12px;
+  background: linear-gradient(currentColor, currentColor) center / 12px 2.5px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 2.5px 12px no-repeat;
+}
 @media (max-width: 767.98px) {
-  .veggie-card:not(.in-cart) .qty-control { width: 30px !important; height: 30px !important; }
-  .veggie-card .veg-media > .qty-control, .veggie-card.in-cart .veg-media > .qty-control { }
+  .veggie-card:not(.in-cart) .qty-control { width: 28px !important; height: 28px !important; }
+  .veggie-card:not(.in-cart) .qty-btn.plus { width: 100% !important; height: 100% !important; }
 }
