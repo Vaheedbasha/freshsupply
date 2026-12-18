@@ -3,7 +3,6 @@
    Mobile-First Vegetable Ordering System
    ============================================ */
 
-
 /* CSS Variables — Light Mode (default) */
 :root {
   --green-primary: #0E7A3A;
@@ -299,8 +298,6 @@ img {
 }
 .header-whatsapp-btn:hover svg { fill: #fff; }
 .header-whatsapp-btn:active { transform: scale(0.97); }
-
-
 
 /* ============================================
    BOTTOM NAVIGATION (Mobile App-Like)
@@ -1348,7 +1345,6 @@ textarea.form-control {
   gap: 8px;
 }
 
-
 /* ============================================================
    DESKTOP SPLIT-FRAME LAYOUT
    ============================================================ */
@@ -1793,76 +1789,8 @@ div#veggieListDesktop {
 /* ============================================================
    DARK MODE
    ============================================================ */
-body.dark-mode {
-  --green-primary: #4F7F5A;
-  --green-soft: #4F7F5A;
-  --green-light: #1B3D1B;
-  --green-mid: #3D6B47;
-  --bg: #0F1A0F;
-  --card-bg: #1A2E1A;
-  --text-primary: #DDD6C6;
-  --text-secondary: #6E6E62;
-  --text-muted: #55554A;
-  --border: #2D4A2D;
-  --border-input: #3D5E3D;
-  --shadow-card: 0 2px 8px rgba(0,0,0,0.3);
-  --shadow-hover: 0 4px 16px rgba(92,201,63,0.15);
-  --shadow-sticky: 0 2px 12px rgba(0,0,0,0.3);
-  --toast-bg: #3A3A32;
-  --toast-text: #DDD6C6;
-  --skeleton: #2D4A2D;
-}
-body.dark-mode .app-header { border-bottom-color: var(--border); }
-body.dark-mode .bottom-nav { border-top-color: var(--border); }
-body.dark-mode .nav-bar { background: var(--card-bg); border-bottom-color: var(--border); }
-body.dark-mode .nav-bar a { color: var(--text-secondary); }
-body.dark-mode .nav-bar a:hover { color: var(--green-primary); }
-body.dark-mode .nav-bar a.active { color: var(--green-primary); border-bottom-color: var(--green-primary); }
-body.dark-mode .dash-tabs { background: var(--card-bg); border-color: var(--border); }
-body.dark-mode .dash-tab.active { background: var(--green-light); }
-body.dark-mode .veggie-card.in-cart { background: #1B3D1B; }
-body.dark-mode .d-veg-row:hover { background: #1A2E1A; }
-body.dark-mode .d-veg-row.in-cart { background: #1B3D1B; }
-body.dark-mode .form-control { background: #1A2E1A; color: var(--text-primary); }
-body.dark-mode .pf-input { background: #1A2E1A; color: var(--text-primary); }
-body.dark-mode .edit-input,
-body.dark-mode .edit-select { background: #1A2E1A; color: var(--text-primary); }
-body.dark-mode .qty-input { background: #1A2E1A; color: var(--text-primary); }
-body.dark-mode .qty-btn { background: #2D4A2D; color: var(--text-primary); }
-body.dark-mode .qty-btn:hover { background: var(--green-light); }
-body.dark-mode .header-action-btn,
-body.dark-mode .header-call-btn,
-body.dark-mode .header-wa-btn { background: var(--green-light); }
-body.dark-mode .header-whatsapp-btn { background: var(--green-light); }
-body.dark-mode .addr-accordion { background: var(--card-bg); }
-body.dark-mode .addr-accordion-body { background: var(--card-bg); }
-body.dark-mode .dash-order-card { background: var(--card-bg); }
-body.dark-mode .dash-cutoff-notice { background: var(--card-bg); }
-body.dark-mode .profile-card { background: var(--card-bg); }
-body.dark-mode .addr-card { background: var(--card-bg); }
-body.dark-mode .inline-addr-form { background: var(--card-bg); }
-body.dark-mode .success-details { background: var(--card-bg); }
-body.dark-mode .summary-item-row { background: var(--card-bg); }
-body.dark-mode .summary-bill { background: var(--card-bg); }
-body.dark-mode .summary-empty { background: var(--card-bg); }
 
 /* Dark Mode Toggle Button */
-.dark-toggle-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  border: none;
-  background: var(--green-light);
-  color: var(--green-primary);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: var(--transition);
-  font-size: 18px;
-}
-.dark-toggle-btn:hover { background: var(--green-primary); color: #fff; }
-.dark-toggle-btn:active { transform: scale(0.93); }
 
 /* ============================================================
    BACK TO TOP BUTTON
@@ -2578,7 +2506,6 @@ body.dark-mode .summary-empty { background: var(--card-bg); }
   opacity: 1;
   pointer-events: auto;
 }
-
 
 /* ══════════════════════════════════════════════════════════════
    CART ROW — DESKTOP LAYOUT

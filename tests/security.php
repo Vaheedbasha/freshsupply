@@ -662,10 +662,14 @@ t('dark theme is defined in the design tokens (page, surface, ink, line)', funct
     $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
     ok(preg_match('/body\.dark-mode\s*\{[^}]*--fs-page\s*:[^}]*--fs-surface\s*:[^}]*--fs-ink\s*:[^}]*--fs-line\s*:/s', $css) === 1, 'no dark token block in fs-design.css');
 });
-t('standalone auth pages follow the saved dark setting', function () {
-    foreach (['login.php', 'reset-password.php'] as $f) {
+t('customer pages have no dark mode: no switch, no saved setting, no dark styles', function () {
+    foreach (['login.php', 'reset-password.php', 'components/layout.php', 'components/header.php'] as $f) {
         $src = file_get_contents(BASEPATH_T . '/' . $f);
-        ok(strpos($src, 'fs_dark_mode') !== false, "$f ignores the dark setting");
+        ok(strpos($src, 'fs_dark_mode') === false, "$f still reads or writes the dark setting");
+        ok(strpos($src, 'dark-toggle-btn') === false && strpos($src, 'themeToggle') === false, "$f still has a theme switch");
+    }
+    foreach (['assets/css/style.css', 'assets/css/fs-premium.css'] as $f) {
+        ok(strpos(file_get_contents(BASEPATH_T . '/' . $f), 'body.dark-mode') === false, "$f still has dark styles");
     }
 });
 t('dark contrast: every text/background pair in the dark tokens passes 4.5:1', function () {
@@ -733,15 +737,18 @@ t('JavaScript on the restyled pages still parses (node --check on files and inli
 });
 
 echo "\nInfo pages, theme icon and compact mobile (Phase 3d)\n";
-t('theme toggle is an icon button (sun and moon), not a text label', function () {
+t('header: Contact menu offers Call and WhatsApp, Language menu offers English, Hindi and Telugu', function () {
     $h = file_get_contents(BASEPATH_T . '/components/header.php');
-    ok(strpos($h, 'theme-icon-sun') !== false && strpos($h, 'theme-icon-moon') !== false, 'header has no sun and moon icons');
-    ok(strpos($h, 'darkModeIcon') === false, 'header still has the text label span');
-    ok(preg_match('/<button[^>]*dark-toggle-btn[^>]*aria-pressed=/', $h) === 1, 'toggle button has no aria-pressed state');
+    ok(preg_match('/<button[^>]*hdr-contact-btn[^>]*aria-haspopup="menu"[^>]*aria-expanded=/', $h) === 1, 'contact button is not a menu button');
+    ok(strpos($h, 'href="tel:+') !== false && strpos($h, 'https://wa.me/') !== false, 'contact menu needs both a tel: and a wa.me link');
+    foreach (['en', 'hi', 'te'] as $code) {
+        ok(strpos($h, 'data-lang-option="' . $code . '"') !== false, "language menu has no $code option");
+    }
     $l = file_get_contents(BASEPATH_T . '/components/layout.php');
-    ok(strpos($l, "'Light'") === false && strpos($l, "'Dark'") === false, 'layout script still writes Light/Dark text');
-    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-design.css');
-    ok(strpos($css, '.theme-icon-sun') !== false, 'no CSS to swap the icons');
+    ok(strpos($l, 'assets/js/i18n.js') !== false && strpos($l, 'assets/js/header-menus.js') !== false, 'layout does not load the language and menu scripts');
+    $js = file_get_contents(BASEPATH_T . '/assets/js/i18n.js');
+    ok(strpos($js, "'Hindi'") === false || strpos($js, 'fs_lang') !== false, 'language choice is not saved');
+    ok(strpos($js, 'Fresh vegetables, delivered tomorrow') !== false && strpos($js, 'తాజా కూరగాయలు') !== false && strpos($js, 'ताज़ी सब्ज़ियाँ') !== false, 'hero line is not translated');
 });
 t('About, FAQ and Support: no emoji, no long dashes, no shadows, old colours or Poppins', function () {
     $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B50}\x{FE0F}]/u';
@@ -1108,7 +1115,7 @@ t('brand: favicon, app icons and logo files are served and every page links them
     $man = json_decode(file_get_contents(__DIR__ . '/../manifest.json'), true);
     ok(($man['theme_color'] ?? '') === '#0E7A3A', 'manifest theme colour is not the logo green');
     foreach ($man['icons'] as $ic) {
-        $f = realpath(__DIR__ . '/../' . ltrim($ic['src'], './'));
+        $f = realpath(__DIR__ . '/../' . ltrim(parse_url($ic['src'], PHP_URL_PATH), './'));
         ok($f && is_file($f), 'manifest icon missing: ' . $ic['src']);
         $sz = @getimagesize($f);
         ok($sz && $sz[0] === (int)explode('x', $ic['sizes'])[0], 'manifest icon has the wrong size: ' . $ic['src']);

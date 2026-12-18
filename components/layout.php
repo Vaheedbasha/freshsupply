@@ -27,10 +27,12 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/public-md3.css', true)) ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@500;600;700&family=Noto+Sans+Telugu:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-design.css', true)) ?>">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-premium.css', true)) ?>">
   <script>
+    /* the saved language is on the page before it is drawn, so Hindi and Telugu get their own fonts at once */
+    try { var fsl = localStorage.getItem('fs_lang'); if (fsl === 'hi' || fsl === 'te') document.documentElement.lang = fsl; } catch (e) {}
     window.APP_BASE = <?= json_encode(appBaseUrl()) ?>;
     window.fsUrl = function(path) {
       const base = (window.APP_BASE || '').replace(/\/$/, '');
@@ -40,7 +42,6 @@ $styleCss = assetUrl('assets/css/style.css', true);
   </script>
 </head>
 <body>
-<script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>
   <!-- Skip to main content link for keyboard users -->
   <a href="#main-content" class="skip-to-content" id="skipLink">
     Skip to main content
@@ -65,6 +66,8 @@ $styleCss = assetUrl('assets/css/style.css', true);
   </footer>
   <?php include __DIR__ . '/footer.php'; ?>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+  <script src="<?= htmlspecialchars(assetUrl('assets/js/i18n.js', true)) ?>"></script>
+  <script src="<?= htmlspecialchars(assetUrl('assets/js/header-menus.js', true)) ?>"></script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/cart.js', true)) ?>"></script>
   <?php foreach (($pageScripts ?? []) as $src): ?>
     <script src="<?= htmlspecialchars(assetUrl($src, true)) ?>"></script>
@@ -142,26 +145,6 @@ $styleCss = assetUrl('assets/css/style.css', true);
     }
   })();
   
-  // ── Theme toggle (icon button; the icon swap is CSS, this only keeps state) ──
-  function syncThemeButton() {
-    const isDark = document.body.classList.contains('dark-mode');
-    const btn = document.getElementById('themeToggle');
-    if (btn) {
-      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-      btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-    }
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', isDark ? '#0B3D22' : '#0E7A3A');
-  }
-  function toggleDarkMode() {
-    document.body.classList.toggle('dark-mode');
-    try { localStorage.setItem('fs_dark_mode', document.body.classList.contains('dark-mode') ? '1' : '0'); } catch (e) {}
-    syncThemeButton();
-  }
-  (function() {
-    try { if (localStorage.getItem('fs_dark_mode') === '1') document.body.classList.add('dark-mode'); } catch (e) {}
-    syncThemeButton();
-  })();
   </script>
 </body>
 </html>

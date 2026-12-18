@@ -28,28 +28,38 @@ $supplierWhatsapp = SUPPLIER_WHATSAPP;
     </div>
     <?php endif; ?>
     <div class="header-actions">
-      <!-- Mobile Actions Section -->
-      <div class="header-mobile-actions d-flex d-md-none" style="gap: 8px; align-items: center;">
-        <?php if (!in_array($currentPage, ['about', 'customer-support'], true)): /* those pages already have a Call button */ ?>
-        <!-- Mobile: Call -->
-        <a href="tel:+<?= fs_phone_e164($supplierPhone) ?>" class="header-action-btn header-call-btn" aria-label="Call supplier at <?= htmlspecialchars($supplierPhone) ?>">
+      <!-- Contact: one button, two ways to reach the supplier -->
+      <?php $hideContactOnPhone = in_array($currentPage, ['about', 'customer-support'], true); /* those pages already have a Call button */ ?>
+      <div class="hdr-menu<?= $hideContactOnPhone ? ' d-none d-md-block' : '' ?>" data-menu>
+        <button type="button" class="hdr-btn hdr-contact-btn" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-controls="contactMenu" aria-label="Contact us">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4A2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.8a16 16 0 0 0 6.29 6.29l.95-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7a2 2 0 0 1 1.72 2.03z"/></svg>
-        </a>
-        <?php endif; ?>
-
+          <span class="hdr-btn-text d-none d-md-inline" data-no-i18n><?= htmlspecialchars($supplierPhone) ?></span>
+          <svg class="hdr-caret d-none d-md-inline" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="hdr-popover" id="contactMenu" role="menu" aria-label="Contact us" hidden>
+          <a class="hdr-opt" role="menuitem" href="tel:+<?= fs_phone_e164($supplierPhone) ?>">
+            <span class="hdr-opt-icon hdr-opt-call" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4A2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.8a16 16 0 0 0 6.29 6.29l.95-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7a2 2 0 0 1 1.72 2.03z"/></svg></span>
+            <span class="hdr-opt-text"><strong>Call</strong><small data-no-i18n><?= htmlspecialchars($supplierPhone) ?></small></span>
+          </a>
+          <a class="hdr-opt" role="menuitem" href="https://wa.me/<?= fs_phone_e164($supplierWhatsapp) ?>" target="_blank" rel="noopener">
+            <span class="hdr-opt-icon hdr-opt-wa" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg></span>
+            <span class="hdr-opt-text"><strong>WhatsApp</strong><small>Chat with us</small></span>
+          </a>
+        </div>
       </div>
 
-      <!-- Dark Mode Toggle -->
-      <button class="dark-toggle-btn" id="themeToggle" type="button" onclick="toggleDarkMode()" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme">
-        <svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      </button>
-      
-      <!-- Desktop: WhatsApp pill -->
-      <a href="https://wa.me/<?= fs_phone_e164($supplierWhatsapp) ?>" target="_blank" rel="noopener" class="header-whatsapp-btn d-none d-md-flex" aria-label="Contact via WhatsApp at <?= htmlspecialchars($supplierPhone) ?>">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="#25D366" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
-        <span><?= $supplierPhone ?></span>
-      </a>
+      <!-- Language: English, Hindi, Telugu -->
+      <div class="hdr-menu" data-menu>
+        <button type="button" class="hdr-btn hdr-lang-btn" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="Choose language">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span class="hdr-btn-text" data-lang-current data-no-i18n>EN</span>
+        </button>
+        <div class="hdr-popover hdr-lang-pop" id="langMenu" role="menu" aria-label="Choose language" hidden data-no-i18n>
+          <button type="button" class="hdr-opt" role="menuitemradio" aria-checked="true" data-lang-option="en" lang="en"><span class="hdr-opt-text"><strong>English</strong></span></button>
+          <button type="button" class="hdr-opt" role="menuitemradio" aria-checked="false" data-lang-option="hi" lang="hi"><span class="hdr-opt-text"><strong>हिन्दी</strong><small>Hindi</small></span></button>
+          <button type="button" class="hdr-opt" role="menuitemradio" aria-checked="false" data-lang-option="te" lang="te"><span class="hdr-opt-text"><strong>తెలుగు</strong><small>Telugu</small></span></button>
+        </div>
+      </div>
 
       <!-- Desktop-Only User Menus -->
       <?php if ($publicUser): ?>
