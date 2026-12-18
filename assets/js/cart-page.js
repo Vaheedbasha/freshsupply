@@ -1168,10 +1168,11 @@ async function pinAt(c, auto) {
   const t = document.getElementById('locBtnText');
   if (t) t.textContent = 'Update location';
   saveDraftSoon();
+  const ctl = new AbortController(), cut = setTimeout(function () { ctl.abort(); }, 15000);   // a dropped connection must not hold the button
   try {
     const res = await fetch(fsUrl('api/reverse-geocode.php'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lat: fsGeo.lat, lng: fsGeo.lng }),
+      body: JSON.stringify({ lat: fsGeo.lat, lng: fsGeo.lng }), signal: ctl.signal,
     });
     const data = await res.json();
     const filled = data && data.success && (!auto || addressIsEmpty()) ? fillAddressFromLocation(data) : null;
@@ -1182,7 +1183,7 @@ async function pinAt(c, auto) {
     }
   } catch (e) {
     if (!auto) setLocStatus('Location pinned, but the address lookup is not available. Please check or type your address.', 'warn', true);
-  }
+  } finally { clearTimeout(cut); }
   saveDraftSoon();
 }
 
@@ -1200,22 +1201,21 @@ function useCurrentLocation(auto) {
   try { localStorage.setItem(window.FS_LOC_ASKED || 'fs_loc_asked', '1'); } catch (e) {}
   const done = function () { btn.disabled = false; label.textContent = fsGeo ? 'Update location' : 'Use my current location'; };
 
-  navigator.geolocation.getCurrentPosition(async function (pos) {
-    const c = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 0 };
-    if (window.fsRememberLocation) window.fsRememberLocation(c.lat, c.lng, c.acc);
-    await pinAt(c, auto);
-    done();
-  }, function (err) {
-    if (!auto) {
+  window.fsGetPosition(auto ? { precise: false, wait: 6000, maxAge: 60000 } : { precise: true })
+    .then(async function (c) {
+      if (window.fsRememberLocation) window.fsRememberLocation(c.lat, c.lng, c.acc);
+      await pinAt(c, auto);
+    })
+    .catch(function (err) {
+      if (auto) return;
       const msg = err && err.code === 1
         ? 'Location is turned off for this site. Allow it in your browser settings, or type your address.'
         : err && err.code === 3
           ? 'Could not get your location in time. Try again, or type your address.'
           : 'Your location is not available right now. Please type your address.';
       setLocStatus(msg, 'warn');
-    }
-    done();
-  }, { enableHighAccuracy: !auto, timeout: 12000, maximumAge: 60000 });
+    })
+    .then(done, done);   // whatever happened, the button comes back
 }
 
 /**

@@ -215,12 +215,20 @@ if (PHP_SAPI !== 'cli') {
             return $html;
         }
         $t = htmlspecialchars(fs_csrf_token(), ENT_QUOTES);
+        // The page keeps its token in `t`. A phone can leave the app open for hours; if the session has expired in the
+        // meantime the server refuses the POST ("Security check failed") before doing anything, so the page asks for a
+        // fresh token once and sends the same request again, instead of making the customer reload.
         $inject = '<meta name="csrf-token" content="' . $t . '">'
-            . '<script>(function(){var t=document.querySelector(\'meta[name="csrf-token"]\').content,f=window.fetch;'
-            . 'window.fetch=function(u,o){o=o||{};var m=String(o.method||(u&&u.method)||"GET").toUpperCase();'
-            . 'var s=typeof u==="string"?(u.indexOf("http")!==0||u.indexOf(location.origin)===0):true;'
-            . 'if(m!=="GET"&&m!=="HEAD"&&s){var h=new Headers(o.headers||(u&&u.headers)||{});h.set("X-CSRF-Token",t);o.headers=h;}'
-            . 'return f.call(this,u,o)};'
+            . '<script>(function(){var m=document.querySelector(\'meta[name="csrf-token"]\'),t=m.content,f=window.fetch;'
+            . 'window.fetch=function(u,o){o=o||{};var mt=String(o.method||(u&&u.method)||"GET").toUpperCase();'
+            . 'var s=typeof u==="string"?(u.indexOf("http")!==0||u.indexOf(location.origin)===0):true;var self=this;'
+            . 'var go=function(){var h=new Headers(o.headers||(u&&u.headers)||{});h.set("X-CSRF-Token",t);var o2=Object.assign({},o,{headers:h});return f.call(self,u,o2)};'
+            . 'if(mt==="GET"||mt==="HEAD"||!s)return f.call(this,u,o);'
+            . 'return go().then(function(r){if(r.status!==403||typeof u!=="string"||(o.body&&typeof o.body!=="string"))return r;'
+            . 'return r.clone().text().then(function(x){if(x.indexOf("Security check failed")<0)return r;'
+            . 'var cu=(window.fsUrl?window.fsUrl("api/csrf.php"):"/api/csrf.php");'
+            . 'return f.call(self,cu,{cache:"no-store",credentials:"same-origin"}).then(function(c){return c.json()}).then(function(j){'
+            . 'if(!j||!j.token)return r;t=j.token;m.setAttribute("content",t);return go()}).catch(function(){return r})})})};'
             . 'document.addEventListener("submit",function(e){var fm=e.target;'
             . 'if(fm&&fm.method&&fm.method.toLowerCase()==="post"&&!fm.querySelector(\'input[name="_csrf"]\')){'
             . 'var i=document.createElement("input");i.type="hidden";i.name="_csrf";i.value=t;fm.appendChild(i);}},true);})();</script>';

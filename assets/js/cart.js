@@ -259,6 +259,48 @@ window.FS_LOC_ASKED = 'fs_loc_asked';
 window.fsRememberLocation = function (lat, lng, acc) {
   try { localStorage.setItem(FS_LOC_KEY, JSON.stringify({ lat: lat, lng: lng, acc: acc || 0, t: Date.now() })); } catch (e) {}
 };
+/**
+ * One good location fix, or a clear failure. Phones often miss the first GPS request indoors, or answer with a rough
+ * network fix, so this watches for a few seconds and keeps the best fix (it stops at once on a fix within `good` metres),
+ * falls back to a coarse network fix when the precise request fails, and always ends: if the browser's own location
+ * question is never answered, it gives up after a hard limit instead of leaving the button waiting for ever.
+ * Resolves { lat, lng, acc }; rejects with an object that has a `code` (1 = turned off, 2 = unavailable, 3 = too slow).
+ *   precise: use the GPS (manual taps); false = quick network fix, first answer wins (automatic)
+ */
+window.fsGetPosition = function (o) {
+  o = o || {};
+  var precise = o.precise !== false;
+  var wait = o.wait || (precise ? 10000 : 6000);
+  var good = o.good || (precise ? 50 : 1e9);
+  var maxAge = o.maxAge !== undefined ? o.maxAge : (precise ? 15000 : 600000);
+  return new Promise(function (resolve, reject) {
+    if (!('geolocation' in navigator)) { reject({ code: 2 }); return; }
+    var best = null, settled = false, wid = null, timer = null, hard = null, lastErr = null;
+    var conv = function (p) { return { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }; };
+    var stopWatch = function () { if (wid !== null) { try { navigator.geolocation.clearWatch(wid); } catch (e) {} wid = null; } };
+    var end = function () { stopWatch(); clearTimeout(timer); clearTimeout(hard); };
+    var ok = function (c) { if (settled) return; settled = true; end(); resolve(c); };
+    var fail = function (e) { if (settled) return; settled = true; end(); reject(e && e.code ? e : { code: 2 }); };
+    var coarse = function () {
+      navigator.geolocation.getCurrentPosition(function (p) { ok(conv(p)); },
+        function (e) { fail(lastErr && lastErr.code === 1 ? lastErr : e); },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 10 * 60 * 1000 });
+    };
+    hard = setTimeout(function () { fail({ code: 3 }); }, wait + 12000);
+    timer = setTimeout(function () { stopWatch(); if (settled) return; if (best) ok(best); else coarse(); }, wait);
+    try {
+      wid = navigator.geolocation.watchPosition(function (p) {
+        var c = conv(p);
+        if (!best || c.acc < best.acc) best = c;
+        if (c.acc <= good) ok(best);
+      }, function (e) {
+        lastErr = e;
+        if (e && e.code === 1) { fail(e); return; }
+        if (!best) { stopWatch(); clearTimeout(timer); coarse(); }
+      }, { enableHighAccuracy: precise, maximumAge: maxAge, timeout: wait });
+    } catch (e) { fail({ code: 2 }); }
+  });
+};
 window.fsLastLocation = function (maxAgeMs) {
   try {
     const d = JSON.parse(localStorage.getItem(FS_LOC_KEY) || 'null');

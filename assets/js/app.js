@@ -897,10 +897,8 @@ function initAutoLocation() {
     if (state === 'prompt' && localStorage.getItem(FS_LOC_ASKED)) return;
     if (state === 'granted' && fsLastLocation(10 * 60 * 1000)) return;
     try { localStorage.setItem(FS_LOC_ASKED, '1'); } catch (e) {}
-    navigator.geolocation.getCurrentPosition(
-      p => fsRememberLocation(Math.round(p.coords.latitude * 1e6) / 1e6, Math.round(p.coords.longitude * 1e6) / 1e6, Math.round(p.coords.accuracy || 0)),
-      () => { /* no answer is fine: the cart page still has its own button */ },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }
-    );
+    window.fsGetPosition({ precise: false, wait: 8000, maxAge: 600000 })
+      .then(c => fsRememberLocation(Math.round(c.lat * 1e6) / 1e6, Math.round(c.lng * 1e6) / 1e6, c.acc))
+      .catch(() => { /* no answer is fine: the cart page still has its own button */ });
   }, 1800);
 }

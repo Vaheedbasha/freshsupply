@@ -1256,6 +1256,18 @@ t('appearance: dark mode is a setting in Account, set before first paint, and th
     ok(strpos($i18n, "'Appearance'") !== false && strpos($i18n, "'Match my phone'") !== false, 'Appearance is not translated');
 });
 
+t('location: one shared helper with a fallback and a hard stop; the button always comes back; a stale security token is renewed', function () {
+    $cart = file_get_contents(__DIR__ . '/../assets/js/cart.js');
+    $page = file_get_contents(__DIR__ . '/../assets/js/cart-page.js');
+    $app  = file_get_contents(__DIR__ . '/../assets/js/app.js');
+    $boot = file_get_contents(__DIR__ . '/../includes/bootstrap.php');
+    ok(strpos($cart, 'window.fsGetPosition = function') !== false && strpos($cart, 'watchPosition') !== false && strpos($cart, 'wait + 12000') !== false, 'the shared location helper (watch, fallback, hard stop) is missing');
+    ok(strpos($page, 'window.fsGetPosition(') !== false && strpos($page, '.then(done, done)') !== false, 'the cart button does not use the helper or may stay disabled');
+    ok(strpos($page, 'AbortController') !== false, 'the address lookup has no time limit');
+    ok(strpos($app, 'window.fsGetPosition(') !== false && strpos($app, 'getCurrentPosition(') === false, 'the shop still asks the browser directly');
+    ok(strpos($boot, 'api/csrf.php') !== false && strpos($boot, 'Security check failed') !== false, 'a stale security token is not renewed');
+});
+
 echo "\nQuantity picker and live price\n";
 t('quantity picker: the page rounds a line exactly like the server, and every card uses the product data', function () use ($BASE) {
     $cart = file_get_contents(__DIR__ . '/../assets/js/cart.js');
