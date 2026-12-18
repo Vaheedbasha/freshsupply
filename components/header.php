@@ -12,7 +12,7 @@ $anyUser          = $publicUser;
 $supplierPhone    = SUPPLIER_PHONE;
 $supplierWhatsapp = SUPPLIER_WHATSAPP;
 ?>
-<?php $hasSearch = !empty($headerSearch); $logoSrc = htmlspecialchars(assetUrl('assets/images/brand/wordmark-on-green.svg', true)); ?>
+<?php $hasSearch = !empty($headerSearch); $logoSrc = htmlspecialchars(assetUrl('assets/images/brand/wordmark-white.svg', true)); ?>
 <header class="app-header<?= $hasSearch ? ' has-search' : '' ?>">
   <div class="header-inner">
     <!-- On phones the bottom bar already has Order, so the logo is only a link on larger screens -->

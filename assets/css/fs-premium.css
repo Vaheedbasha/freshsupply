@@ -1233,3 +1233,14 @@ button.veg-size:disabled { opacity: .55; cursor: not-allowed; }
 .install-bar-text span { font-size: 11.5px; color: var(--fs-ink-3); }
 .install-bar-btn { min-height: 32px; padding: 0 14px; background: var(--fs-leaf); }
 .fs-offers { border: 0; background: var(--fs-surface-2); }
+
+/* ======== One accent: green buttons, white logo ========
+   The main action buttons (Proceed, Place Order, confirm, badges) use the brand green with white text.
+   Yellow stays only for small highlights (rating stars, the delivery meter, the intro). The header logo is white. */
+:root { --fs-saffron: #0E7A3A; --fs-saffron-dark: #0B6430; --fs-on-saffron: #FFFFFF; }
+.submit-btn, .place-order-btn, .proceed-btn, .btn-proceed, #proceedBtn, .summary-cta, a.proceed-order, .order-btn, .go-order-btn, .new-order-btn, .summary-proceed-btn {
+  box-shadow: 0 6px 16px rgba(14,122,58,.22) !important;
+}
+/* the floating cart bar is dark green, so its "View cart" pill is white with green text */
+.sticky-cart-btn::after { background: #FFFFFF; color: var(--fs-leaf); }
+.c3 .c3-step .cqty-btn:focus-visible { outline-color: var(--fs-ink); }

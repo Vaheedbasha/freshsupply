@@ -817,7 +817,7 @@ function closeRateDialog() {
 function hoverStar(star) {
   document.querySelectorAll('.rate-star').forEach(s => {
     const val = parseInt(s.dataset.star);
-    s.style.color = val <= star ? 'var(--fs-saffron)' : 'var(--fs-ink-3)';
+    s.style.color = val <= star ? 'var(--fs-yellow)' : 'var(--fs-ink-3)';
     s.style.transform = val <= star ? 'scale(1.1)' : 'scale(1)';
   });
 }
@@ -842,7 +842,7 @@ function setRating(star) {
   document.querySelectorAll('.rate-star').forEach(s => {
     const val = parseInt(s.dataset.star);
     if (val <= star) {
-      s.style.color = 'var(--fs-saffron)';
+      s.style.color = 'var(--fs-yellow)';
       s.style.transform = 'scale(1.15)';
     } else {
       s.style.color = 'var(--fs-ink-3)';
