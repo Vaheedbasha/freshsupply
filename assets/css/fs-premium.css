@@ -1244,3 +1244,15 @@ button.veg-size:disabled { opacity: .55; cursor: not-allowed; }
 /* the floating cart bar is dark green, so its "View cart" pill is white with green text */
 .sticky-cart-btn::after { background: #FFFFFF; color: var(--fs-leaf); }
 .c3 .c3-step .cqty-btn:focus-visible { outline-color: var(--fs-ink); }
+
+/* ======== One flat green header block ========
+   The header (logo, buttons, search) and the delivery line under it are one solid green block:
+   no gradient, no second box, the delivery line is plain text with a thin progress line. */
+.app-header, .fs-hero-wrap { background: var(--fs-leaf) !important; }
+.fs-hero-wrap { border-radius: 0 0 16px 16px; }
+.app-header { box-shadow: none !important; }
+.fs-delivery { background: none !important; border: 0 !important; padding-left: 4px; padding-right: 4px; }
+.fs-delivery svg { color: rgba(255,255,255,.92); }
+.fs-delivery-track { background: rgba(255,255,255,.28); }
+.fs-delivery-fill { background: #fff; }
+.header-action-btn, .header-whatsapp-btn, .header-login-btn, .header-user-pill, .header-logout-btn, .cart-btn { background: rgba(255,255,255,.16) !important; border-color: rgba(255,255,255,.2) !important; }
