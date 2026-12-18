@@ -1424,7 +1424,12 @@ t('sheet: every order is sent as one full row (address, status, payment, map pin
     ok($p['address'] === 'Flat 4, Rajendra Nagar' && $p['status'] === 'confirmed', 'the address or the status is missing from the sheet row');
     ok($p['payment_method'] === 'razorpay' && $p['payment_id'] === 'pay_ABC123' && $p['instructions'] === 'ring twice', 'the payment is not in its own columns, or the note still carries it');
     ok(strpos($p['map_link'], 'q=17.3216,78.4012') !== false, 'no map link for the pin');
-    ok($p['hotel_name'][0] === "'" && $p['total'] === 100.0 && $p['placed_at'] === '2030-01-01 10:00:00', 'a formula was not made literal, or the money is not a number');
+    ok($p['hotel_name'][0] === "'" && $p['total'] === 100.0 && preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/', $p['placed_at']) === 1, 'a formula was not made literal, or the money is not a number');
+    // the database clock is UTC on the live server: 10:30 there is 4:00 pm in India; a database already on India time changes nothing
+    ok(date_default_timezone_get() === 'Asia/Kolkata', 'the site is not on India time, so the check below would mean something else');
+    ok(fs_local_time('2026-12-18 10:30:54', 0) === '2026-12-18 16:00:54', 'a UTC database time is not shown as India time');
+    ok(fs_local_time('2026-12-18 10:30:54', 19800) === '2026-12-18 10:30:54', 'a time already in India time was shifted');
+    ok(fs_local_time('') === '', 'an empty time became a date');
     $cod = fs_sheet_payload(['order_id' => 'X', 'instructions' => 'plain', 'status' => 'pending'], 'new');
     ok($cod['payment_method'] === 'cod' && $cod['map_link'] === '', 'cash on delivery or a missing pin is reported wrongly');
     $ao = file_get_contents(BASEPATH_T . '/api/admin-orders.php');

@@ -51,13 +51,32 @@ function fs_map_link($lat, $lng): string {
     return ($lat !== null && $lat !== '' && $lng !== null && $lng !== '') ? 'https://www.google.com/maps?q=' . $lat . ',' . $lng : '';
 }
 
+/**
+ * A time stored by the database (NOW()), shown in the site's own time (India).
+ * The database clock can differ from the site's: on the live server MySQL runs in UTC, so an order placed
+ * at 4:00 pm showed as 10:30 am. The gap is read from the database itself, so it is right wherever the
+ * site runs. $dbOffset (seconds the database clock is ahead of UTC) is only passed by tests.
+ */
+function fs_local_time(string $dbTime, ?int $dbOffset = null): string {
+    if ($dbTime === '') return '';
+    try {
+        if ($dbOffset === null) {
+            $dbOffset = (int)db()->query('SELECT TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), NOW())')->fetchColumn();
+        }
+        $utc = (new DateTimeImmutable($dbTime, new DateTimeZone('UTC')))->getTimestamp() - $dbOffset;
+        return date('Y-m-d H:i:s', $utc);
+    } catch (Throwable $e) {
+        return $dbTime;
+    }
+}
+
 /** One order, as the sheet script receives it. The first keys are the old ones, so an older script keeps working. */
 function fs_sheet_payload(array $o, string $action): array {
     [$method, $ref] = fs_order_payment((string)($o['instructions'] ?? ''));
     return [
         'action'         => $action,                       // new | update | cancel | status
         'timestamp'      => date('Y-m-d H:i:s'),           // when this happened
-        'placed_at'      => (string)($o['created_at'] ?? ''),
+        'placed_at'      => fs_local_time((string)($o['created_at'] ?? '')),
         'order_id'       => (string)$o['order_id'],
         'hotel_id'       => (string)($o['hotel_id'] ?? ''),
         'hotel_name'     => fs_sheet_safe((string)($o['hotel_name'] ?? '')),
