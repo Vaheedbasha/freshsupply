@@ -1407,23 +1407,52 @@ t('saved cart: placing an order removes it, and the unfinished-carts page is for
     ok((int)$left->fetchColumn() === 0, 'a saved cart survived placing the order');
     $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$uid]);
 });
-t('favourites: kept on the account of a signed-in customer only, real vegetables only, replaced as a whole', function () use ($BASE, $pdo, $tomato) {
-    [, , $g] = (new Client($BASE))->req('GET', '/api/favourites.php');
-    ok(is_array($g) && empty($g['success']), 'a guest got favourites');
-    $uidA = publicUser($pdo, 'fav_a@example.test', 'Fav#Pass-1234');
-    $uidB = publicUser($pdo, 'fav_b@example.test', 'Fav#Pass-1234');
-    $a = pubLoginClient($BASE, 'fav_a@example.test', 'Fav#Pass-1234');
-    $b = pubLoginClient($BASE, 'fav_b@example.test', 'Fav#Pass-1234');
-    [, , $p] = $a->req('POST', '/api/favourites.php', ['ids' => [$tomato['veg_id'], 'no-such-veg', $tomato['veg_id'], 42]]);
-    ok(!empty($p['success']) && $p['ids'] === [$tomato['veg_id']], 'bad or repeated ids were kept: ' . json_encode($p));
-    [, , $l] = $a->req('GET', '/api/favourites.php');
-    ok($l['ids'] === [$tomato['veg_id']], 'the list did not come back');
-    [, , $o] = $b->req('GET', '/api/favourites.php');
-    ok(!empty($o['success']) && $o['ids'] === [], 'another customer saw these favourites');
-    $a->req('POST', '/api/favourites.php', ['ids' => []]);
-    [, , $e] = $a->req('GET', '/api/favourites.php');
-    ok($e['ids'] === [], 'an emptied list was kept');
-    $pdo->prepare('DELETE FROM public_users WHERE id IN (?,?)')->execute([$uidA, $uidB]);
+t('sheet: every order is sent as one full row (address, status, payment, map pin), safe against formulas, and a status change reaches it', function () {
+    require_once BASEPATH_T . '/includes/order_events.php';
+    $p = fs_sheet_payload([
+        'order_id' => 'ORD-TEST0001', 'hotel_id' => 'PUB9', 'hotel_name' => '=HYPERLINK("http://x")', 'contact' => '9550000000',
+        'delivery_date' => '2030-01-02', 'items_text' => 'Tomato - 2kg', 'subtotal' => '80.00', 'transport' => '20.00', 'total' => '100.00',
+        'instructions' => "[Payment: Razorpay | Ref: pay_ABC123 | Order: order_X]\n\nring twice", 'delivery_address' => 'Flat 4, Rajendra Nagar',
+        'status' => 'confirmed', 'created_at' => '2030-01-01 10:00:00', 'geo_lat' => '17.3216', 'geo_lng' => '78.4012',
+    ], 'status');
+    ok($p['address'] === 'Flat 4, Rajendra Nagar' && $p['status'] === 'confirmed', 'the address or the status is missing from the sheet row');
+    ok($p['payment_method'] === 'razorpay' && $p['payment_id'] === 'pay_ABC123' && $p['instructions'] === 'ring twice', 'the payment is not in its own columns, or the note still carries it');
+    ok(strpos($p['map_link'], 'q=17.3216,78.4012') !== false, 'no map link for the pin');
+    ok($p['hotel_name'][0] === "'" && $p['total'] === 100.0 && $p['placed_at'] === '2030-01-01 10:00:00', 'a formula was not made literal, or the money is not a number');
+    $cod = fs_sheet_payload(['order_id' => 'X', 'instructions' => 'plain', 'status' => 'pending'], 'new');
+    ok($cod['payment_method'] === 'cod' && $cod['map_link'] === '', 'cash on delivery or a missing pin is reported wrongly');
+    $ao = file_get_contents(BASEPATH_T . '/api/admin-orders.php');
+    ok(strpos($ao, "fs_push_order(\$orderId, 'status')") !== false && strpos($ao, "fs_push_order(\$orderId, 'update')") !== false, 'a status change or an edit does not reach the sheet');
+    foreach (['api/place-order.php', 'api/admin-orders.php', 'api/orders.php', 'customer-support.php'] as $f) {
+        ok(strpos(file_get_contents(BASEPATH_T . '/' . $f), 'function pushToSheets') === false && strpos(file_get_contents(BASEPATH_T . '/' . $f), 'function pushToFeedbackSheets') === false, $f . ' still has its own sheet code');
+    }
+    $cs = file_get_contents(BASEPATH_T . '/customer-support.php');
+    ok(strpos($cs, 'fs_push_message') !== false, 'the contact form does not go to its own Messages tab');
+    $gs = file_get_contents(BASEPATH_T . '/docs/apps-script.gs');
+    ok(strpos($gs, 'createTextFinder') !== false && strpos($gs, "'Messages'") !== false && strpos($gs, "'Orders'") !== false && strpos($gs, 'Number(d.total)') !== false, 'the sheet script does not update by order id, keep messages apart, or store numbers');
+});
+t('owner email: sent for a new order and a customer cancellation; recipients come from Admin > Settings and are cleaned', function () use ($pdo) {
+    require_once BASEPATH_T . '/includes/order_events.php';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS admin_settings (setting_key VARCHAR(100) PRIMARY KEY, setting_value TEXT NULL) ENGINE=InnoDB");
+    $pdo->prepare("INSERT INTO admin_settings (setting_key, setting_value) VALUES ('order_notify_email', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)")
+        ->execute(["a@example.test, not-an-email;A@example.test\nb@example.test"]);
+    $r = fs_order_notify_recipients();
+    $pdo->exec("DELETE FROM admin_settings WHERE setting_key = 'order_notify_email'");
+    ok($r === ['a@example.test', 'b@example.test'], 'recipients were not split, checked and de-duplicated: ' . json_encode($r));
+    $po = file_get_contents(BASEPATH_T . '/api/place-order.php');
+    ok(strpos($po, "fs_notify_owners(\$orderId, 'new')") !== false && strpos($po, 'fs_after_response') !== false, 'a new order does not email the owners after the reply');
+    $or = file_get_contents(BASEPATH_T . '/api/orders.php');
+    ok(strpos($or, "fs_notify_owners(\$orderId, 'cancelled')") !== false, 'a cancellation does not email the owners');
+    $st = file_get_contents(BASEPATH_T . '/admin/settings.php');
+    ok(strpos($st, 'setting[order_notify_email]') !== false, 'the owner email box is missing from Settings');
+});
+t('location: asked once when the site opens, used to fill an empty address on the cart page, and the cursor never jumps to the address box', function () {
+    $app = file_get_contents(BASEPATH_T . '/assets/js/app.js');
+    ok(strpos($app, 'function initAutoLocation') !== false && strpos($app, 'FS_LOC_ASKED') !== false && strpos($app, "state === 'denied'") !== false, 'the shop does not ask once, or asks a phone that said no');
+    $cp = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
+    ok(strpos($cp, 'async function autoLocate') !== false && strpos($cp, 'function addressIsEmpty') !== false && strpos($cp, 'autoLocate();') !== false, 'the cart page does not find the location by itself');
+    ok(strpos($cp, 'box.focus({ preventScroll: true })') === false && strpos($cp, 'setSelectionRange(0, 0)') === false, 'the cursor still jumps into the address box');
+    ok(strpos(file_get_contents(BASEPATH_T . '/privacy-policy.php'), 'We ask once when you first open the site') !== false, 'the privacy policy does not say the site asks for the location');
 });
 t('offers: an offer linked to a vegetable on sale shows a + button; an unknown vegetable is refused', function () use ($BASE, $pdo, $tomato) {
     $pdo->exec('DELETE FROM offers');
@@ -1441,13 +1470,15 @@ t('offers: an offer linked to a vegetable on sale shows a + button; an unknown v
     ok(strpos($home2, 'Tomato deal') !== false && strpos($home2, 'class="fs-offer-add"') === false, 'a + button was shown for a vegetable that is off sale');
     $pdo->exec('DELETE FROM offers');
 });
-t('shop page: sort & filter menu, retry button and piece note are in place', function () use ($BASE) {
+t('shop page: sort menu only (no filter, no favourites, no date line), retry button and piece note', function () use ($BASE) {
     [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
-    ok(substr_count($home, 'class="hdr-menu fs-view"') === 2 && strpos($home, 'data-sort="low"') !== false && strpos($home, 'data-show="fav"') !== false, 'sort & filter menu missing');
+    ok(substr_count($home, 'class="hdr-menu fs-view"') === 2 && strpos($home, 'data-sort="low"') !== false, 'sort menu missing');
+    ok(strpos($home, 'data-show=') === false && strpos($home, 'Favourites') === false && strpos($home, 'fs-hero-sub') === false && strpos($home, 'Order today, delivered next day') === false, 'a filter, favourites or the date line is back on the shop page');
     ok(strpos($home, 'id="fsUsuals"') === false && strpos($home, 'name="fs-logged-in"') !== false, 'the usuals row is back, or the login marker is missing');
     $js = file_get_contents(BASEPATH_T . '/assets/js/app.js');
     ok(strpos($js, 'function retryCatalogue') !== false && strpos($js, 'attempt < 3') !== false && strpos($js, 'class="fs-retry"') !== false, 'no retry for a failed list');
-    ok(strpos($js, 'veg-note') !== false && strpos($js, 'function toggleFav') !== false, 'piece note or favourites missing');
+    ok(strpos($js, 'veg-note') !== false && strpos($js, 'toggleFav') === false && strpos($js, 'favourites.php') === false, 'piece note missing or favourites code is back');
+    ok(!file_exists(BASEPATH_T . '/api/favourites.php'), 'the favourites API is still there');
 });
 t('offline banner is on every page and says when the phone is back online', function () use ($BASE) {
     foreach (['/index.php', '/cart.php', '/about.php'] as $p) {

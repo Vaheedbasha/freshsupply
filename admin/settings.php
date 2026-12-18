@@ -65,6 +65,7 @@ $settingMeta = [
     'razorpay_key_id'        => ['label' => 'Razorpay Key ID', 'type' => 'text', 'default' => '', 'hint' => 'Required if Razorpay is enabled'],
     'razorpay_key_secret'    => ['label' => 'Razorpay Key Secret', 'type' => 'password', 'default' => '', 'hint' => 'Required if Razorpay is enabled'],
     'supplier_phone'         => ['label' => 'Supplier Phone Number', 'type' => 'text', 'default' => '9999999999', 'hint' => 'Displayed to customers for calling'],
+    'order_notify_email'     => ['label' => 'Email new orders to', 'type' => 'text', 'default' => '', 'hint' => 'Owners who get an email for every new order and cancellation. Separate several addresses with commas. Blank: the shop mailbox (SMTP_USER).'],
     'supplier_whatsapp'      => ['label' => 'WhatsApp Number (with country code)', 'type' => 'text', 'default' => '9999999999', 'hint' => 'Include country code, e.g. 9999999999'],
 ];
 ?><!DOCTYPE html>
@@ -137,6 +138,15 @@ $settingMeta = [
             <?php endforeach; ?>
           </select>
         </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Order emails</h2>
+      <div class="form-group">
+        <label for="s_order_notify_email"><?= $settingMeta['order_notify_email']['label'] ?></label>
+        <input type="text" id="s_order_notify_email" name="setting[order_notify_email]" class="form-control" maxlength="300" placeholder="owner@example.com, partner@example.com" value="<?= htmlspecialchars($settings['order_notify_email'] ?? '') ?>">
+        <div class="hint"><?= $settingMeta['order_notify_email']['hint'] ?></div>
       </div>
     </div>
 

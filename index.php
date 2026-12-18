@@ -21,20 +21,17 @@ function fsSkeletonCards(int $n): string {
     $card = '<div class="fs-sk" aria-hidden="true"><div class="fs-sk-img"></div><div class="fs-sk-line"></div><div class="fs-sk-line fs-sk-short"></div><div class="fs-sk-chips"><i></i><i></i><i></i></div></div>';
     return '<span class="visually-hidden">Loading catalogue…</span>' . str_repeat($card, $n);
 }
-/** The Sort & filter drop-down beside "Refresh prices"; $n keeps ids unique (phone and desktop each have one). */
+/** The Sort drop-down beside "Refresh prices"; $n keeps ids unique (phone and desktop each have one). */
 function fsViewMenu(string $n): string {
-    $opt = fn(string $attr, string $val, string $label, bool $on = false) =>
-        '<button type="button" class="fs-view-opt' . ($on ? ' is-on' : '') . '" ' . $attr . '="' . $val . '" aria-pressed="' . ($on ? 'true' : 'false') . '">' . $label . '</button>';
+    $opt = fn(string $val, string $label, bool $on = false) =>
+        '<button type="button" class="fs-view-opt' . ($on ? ' is-on' : '') . '" data-sort="' . $val . '" aria-pressed="' . ($on ? 'true' : 'false') . '">' . $label . '</button>';
     return '<div class="hdr-menu fs-view" data-menu>'
         . '<button type="button" class="fs-view-btn" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="viewMenu' . $n . '">'
         . '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
-        . '<span>Sort &amp; filter</span><i class="fs-view-dot" aria-hidden="true"></i></button>'
-        . '<div class="hdr-popover fs-view-pop" id="viewMenu' . $n . '" hidden>'
-        . '<div class="fs-view-h">Sort by</div><div class="fs-view-grp">'
-        . $opt('data-sort', 'default', 'Recommended', true) . $opt('data-sort', 'low', 'Price: low to high') . $opt('data-sort', 'high', 'Price: high to low') . $opt('data-sort', 'az', 'A to Z')
-        . '</div><div class="fs-view-h">Show</div><div class="fs-view-grp">'
-        . $opt('data-show', 'all', 'All', true) . $opt('data-show', 'fav', 'Favourites') . $opt('data-show', 'kg', 'Sold by kg') . $opt('data-show', 'pc', 'Pieces &amp; bunches') . $opt('data-show', 'cart', 'In my cart')
-        . '</div><button type="button" class="fs-view-clear" data-view-clear hidden>Clear</button></div></div>';
+        . '<span>Sort</span><i class="fs-view-dot" aria-hidden="true"></i></button>'
+        . '<div class="hdr-popover fs-view-pop" id="viewMenu' . $n . '" hidden><div class="fs-view-grp">'
+        . $opt('default', 'Recommended', true) . $opt('low', 'Price: low to high') . $opt('high', 'Price: high to low') . $opt('az', 'A to Z')
+        . '</div></div></div>';
 }
 $headerSearch = true;   // the search box lives in the sticky header on this page
 
@@ -62,8 +59,7 @@ ob_start();
 <!-- Hero: greeting and free-delivery progress (the search box is in the header) -->
 <section class="fs-hero-wrap">
   <div class="fs-hero-inner">
-    <h1 class="fs-hero-title">Fresh vegetables, delivered tomorrow</h1>
-    <p class="fs-hero-sub"><?= date('l, d M') ?>. Order today, delivered next day.</p>
+    <h1 class="fs-hero-title visually-hidden">Skip the market rush</h1>
     <div class="fs-delivery">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
       <div class="fs-delivery-body">

@@ -16,6 +16,7 @@ require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/pricing.php';
 require_once BASEPATH . '/includes/razorpay_lib.php';
 require_once BASEPATH . '/includes/geo.php';
+require_once BASEPATH . '/includes/order_events.php';
 
 header('Content-Type: application/json');
 
@@ -176,22 +177,11 @@ try {
         fs_forget_saved_cart((int)currentPublicUser()['id']);
     }
 
-    pushToSheets([
-        'timestamp'      => date('Y-m-d H:i:s'),
-        'order_id'       => $orderId,
-        'hotel_id'       => $hotelId,
-        'hotel_name'     => fs_sheet_safe($customerName),
-        'contact'        => fs_sheet_safe($customerPhone),
-        'delivery_date'  => $deliveryDate,
-        'items'          => $itemsText,
-        'subtotal'       => $subtotal,
-        'transport'      => $transport,
-        'total'          => $total,
-        'instructions'   => fs_sheet_safe($instructions),
-        'payment_method' => $paymentMethod,
-        'payment_id'     => $paymentId,
-        'action'         => 'new',
-    ]);
+    // After the customer has their answer: the sheet row and the owners' email
+    fs_after_response(function () use ($orderId) {
+        fs_push_order($orderId, 'new');
+        fs_notify_owners($orderId, 'new');
+    });
 
     echo json_encode([
         'success'        => true,
@@ -205,30 +195,4 @@ try {
 } catch (Throwable $e) {
     error_log('[FreshSupply] place-order failed: ' . $e->getMessage());
     fs_fail('We could not save your order. Please try again.', 500);
-}
-
-/** Stop spreadsheet formula injection: text that starts with = + - @ is made literal. */
-function fs_sheet_safe(string $v): string {
-    return preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v;
-}
-
-// ── Google Sheets push via cURL ───────────────────────────────
-function pushToSheets(array $payload): void {
-    $url = defined('GOOGLE_SCRIPT_URL') ? (string)GOOGLE_SCRIPT_URL : '';
-    if ($url === '' || strpos($url, 'YOUR_SCRIPT_ID') !== false || strpos($url, 'PASTE_YOUR') !== false) return;
-    if (!function_exists('curl_init')) return;
-
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => json_encode($payload),
-        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS      => 5,
-        CURLOPT_TIMEOUT        => 15,
-        CURLOPT_SSL_VERIFYPEER => true,
-    ]);
-    curl_exec($ch);
-    curl_close($ch);
 }

@@ -7,6 +7,7 @@ header('Content-Type: application/json');
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
+require_once BASEPATH . '/includes/order_events.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? '';
@@ -123,21 +124,11 @@ if ($method === 'POST' && $action === 'cancel') {
         );
         $stmt->execute([$orderId, $ownerKey]);
 
-        // Notify Google Sheets
-        pushToSheets([
-            'timestamp'     => date('Y-m-d H:i:s'),
-            'order_id'      => $orderId,
-            'hotel_id'      => $owner['hotel_id'],
-            'hotel_name'    => $owner['hotel_name'],
-            'contact'       => $owner['contact'],
-            'delivery_date' => $order['delivery_date'],
-            'items'         => $order['items_text'],
-            'subtotal'      => $order['subtotal'],
-            'transport'     => $order['transport'],
-            'total'         => $order['total'],
-            'instructions'  => $order['instructions'],
-            'action'        => 'cancel',
-        ]);
+        // The sheet row and the owners hear about it after the customer has their answer
+        fs_after_response(function () use ($orderId) {
+            fs_push_order($orderId, 'cancel');
+            fs_notify_owners($orderId, 'cancelled');
+        });
 
         echo json_encode(['success' => true, 'order_id' => $orderId]);
 
@@ -148,23 +139,3 @@ if ($method === 'POST' && $action === 'cancel') {
 }
 
 echo json_encode(['success' => false, 'message' => 'Invalid request.']);
-
-// ── Google Sheets push via cURL ───────────────────────────────
-function pushToSheets(array $payload): void {
-    if (strpos(GOOGLE_SCRIPT_URL, 'YOUR_SCRIPT_ID') !== false) return; // not configured
-    if (!function_exists('curl_init')) return; // cURL not available
-
-    $ch = curl_init(GOOGLE_SCRIPT_URL);
-    curl_setopt_array($ch, [
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => json_encode($payload),
-        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_FOLLOWLOCATION => true,   // Google Scripts redirect
-        CURLOPT_MAXREDIRS      => 5,
-        CURLOPT_TIMEOUT        => 15,
-        CURLOPT_SSL_VERIFYPEER => true,
-    ]);
-    curl_exec($ch);
-    curl_close($ch);
-}

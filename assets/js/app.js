@@ -84,8 +84,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateSummaryPanel();
   updateCartUI();
   updateBottomNavBadge();
-  syncFavourites();
   window.dispatchEvent(new Event('fs:ready'));   // the first catalogue is on screen: the app intro can go
+  initAutoLocation();
 });
 
 // ── Show skeleton placeholders ────────────────────────────────
@@ -214,7 +214,7 @@ function catalogueEmptyHtml() {
   </div>`;
 }
 
-/** The list is there but the search or the filter hides all of it. */
+/** The list is there but the search hides all of it. */
 function noMatchHtml() {
   if (searchQuery) {
     return `<div class="veggie-loading fs-empty">
@@ -222,10 +222,7 @@ function noMatchHtml() {
       <span>Try a different search term</span>
     </div>`;
   }
-  return `<div class="veggie-loading fs-empty">
-    <p>No vegetables match this filter</p>
-    <button type="button" class="fs-retry" onclick="resetView()">Clear filter</button>
-  </div>`;
+  return `<div class="veggie-loading fs-empty"><p>No vegetables to show</p></div>`;
 }
 
 /** "Try again" under the empty message: show the grey cards, ask the server again, draw what comes back. */
@@ -414,7 +411,7 @@ function mobileCard(veg, i) {
   return `
     <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="m-card-${veg.veg_id}"${revealAttr(i)}>
-      <div class="veg-media">${photoHtml(veg, unavail)}${favHtml(veg)}${buyHtml(veg, 'm', qty, unavail, weight)}</div>
+      <div class="veg-media">${photoHtml(veg, unavail)}${buyHtml(veg, 'm', qty, unavail, weight)}</div>
       <div class="veggie-info">
         <div class="veggie-name" title="${escHtml(veg.name)}">${escHtml(veg.name)}</div>
         <div class="veggie-price">${priceHtml(veg)}</div>
@@ -448,7 +445,7 @@ function desktopRow(veg, i) {
   return `
     <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="d-card-${veg.veg_id}"${revealAttr(i)}>
-      <div class="veg-media">${photoHtml(veg, unavail)}${favHtml(veg)}</div>
+      <div class="veg-media">${photoHtml(veg, unavail)}</div>
       <div class="d-veg-info">
         <span class="d-veg-name">${escHtml(veg.name)}</span>
         <span class="d-veg-price">${priceHtml(veg)}</span>
@@ -853,120 +850,62 @@ function showToast(msg) {
 }
 
 // ══════════════════════════════════════════════════════════════
-// FAVOURITES, SORT & FILTER
-// Favourites live on this phone (the heart on a card); the Sort & filter menu can show only them.
+// SORT
+// One Sort menu beside "Refresh prices": recommended (the shop's own order), price either way, A to Z.
 // ══════════════════════════════════════════════════════════════
-const FAV_KEY  = 'fs_favs';
-const HEART_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 2.7 4.5 6.4 4.5c2.1 0 3.8 1.2 5.6 3.4 1.8-2.2 3.5-3.4 5.6-3.4 3.7 0 5.5 3.8 4 7.2C19.5 16.4 12 21 12 21z"/></svg>';
-
-function readIds(key) {
-  try { const a = JSON.parse(localStorage.getItem(key)); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch (e) { return []; }
-}
-function writeIds(key, list) { try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* private mode: hearts last until the page closes */ } }
-function isFav(id) { return readIds(FAV_KEY).indexOf(id) !== -1; }
-
-/** The signed-in customer's id from the page, or '' for a guest. */
-function loggedInUserId() {
-  const m = document.querySelector('meta[name="fs-logged-in"]');
-  const v = m && m.getAttribute('content');
-  return v && v !== '0' ? v : '';
-}
-
-/**
- * Signed-in customers keep favourites on their account, so they follow them to any phone.
- * The first time a phone meets an account, its own hearts are added to the account's; after that the account is the master.
- */
-async function syncFavourites() {
-  const uid = loggedInUserId();
-  if (!uid) return;
-  try {
-    const res = await fetch(fsUrl('api/favourites.php'));
-    const data = await res.json();
-    if (!data.success || !Array.isArray(data.ids)) return;
-    const mine = localStorage.getItem('fs_favs_for') === uid;
-    const merged = mine ? data.ids : data.ids.concat(readIds(FAV_KEY).filter(x => data.ids.indexOf(x) === -1));
-    writeIds(FAV_KEY, merged.slice(0, 40));
-    try { localStorage.setItem('fs_favs_for', uid); } catch (e) {}
-    if (merged.length !== data.ids.length) pushFavourites();
-    rerenderLists();   // hearts on the cards follow the account
-  } catch (e) { /* offline: the hearts on this phone still work */ }
-}
-
-let favPushTimer = null;
-function pushFavourites() {
-  if (!loggedInUserId()) return;
-  clearTimeout(favPushTimer);
-  favPushTimer = setTimeout(() => {
-    fetch(fsUrl('api/favourites.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ids: readIds(FAV_KEY) }), keepalive: true }).catch(() => {});
-  }, 800);
-}
-
-function favHtml(veg) {
-  const on = isFav(veg.veg_id);
-  return '<button type="button" class="fs-fav' + (on ? ' on' : '') + '" data-fav="' + escHtml(veg.veg_id) + '" aria-pressed="' + on + '"'
-    + ' aria-label="' + (on ? 'Remove ' : 'Save ') + escHtml(veg.name) + (on ? ' from favourites' : ' to favourites') + '"'
-    + ' onclick="toggleFav(\'' + escHtml(veg.veg_id) + '\', event)">' + HEART_SVG + '</button>';
-}
-
-function toggleFav(id, ev) {
-  if (ev) ev.stopPropagation();
-  const favs = readIds(FAV_KEY), i = favs.indexOf(id);
-  if (i === -1) favs.unshift(id); else favs.splice(i, 1);
-  writeIds(FAV_KEY, favs.slice(0, 40));
-  pushFavourites();
-  const on = i === -1, veg = VEGETABLES.find(v => v.veg_id === id);
-  document.querySelectorAll('.fs-fav').forEach(b => {
-    if (b.dataset.fav !== id) return;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.setAttribute('aria-label', (on ? 'Remove ' : 'Save ') + (veg ? veg.name : '') + (on ? ' from favourites' : ' to favourites'));
-  });
-  if (view.show === 'fav') rerenderLists();   // an unhearted item leaves the Favourites view
-}
-
-// ── Sort & filter ─────────────────────────────────────────────
-const view = { sort: 'default', show: 'all' };
+const view = { sort: 'default' };
 
 function viewApply(list) {
-  let out = list;
-  if (view.show === 'fav')       { const f = readIds(FAV_KEY); out = out.filter(v => f.indexOf(v.veg_id) !== -1); }
-  else if (view.show === 'kg')   out = out.filter(v => isWeightBased(v.unit));
-  else if (view.show === 'pc')   out = out.filter(v => !isWeightBased(v.unit));
-  else if (view.show === 'cart') out = out.filter(v => Cart.has(v.veg_id));
-  if (view.sort !== 'default') {
-    const p = v => parseFloat(v.price) || 0;
-    out = out.slice();
-    if (view.sort === 'low')       out.sort((a, b) => p(a) - p(b));
-    else if (view.sort === 'high') out.sort((a, b) => p(b) - p(a));
-    else                           out.sort((a, b) => String(a.name).localeCompare(String(b.name)));
-  }
+  if (view.sort === 'default') return list;
+  const p = v => parseFloat(v.price) || 0;
+  const out = list.slice();
+  if (view.sort === 'low')       out.sort((a, b) => p(a) - p(b));
+  else if (view.sort === 'high') out.sort((a, b) => p(b) - p(a));
+  else                           out.sort((a, b) => String(a.name).localeCompare(String(b.name)));
   return out;
 }
 
 function rerenderLists() { renderMobileList(); renderDesktopList(); }
 
 function paintView() {
-  const active = view.sort !== 'default' || view.show !== 'all';
   document.querySelectorAll('.fs-view [data-sort]').forEach(b => { const on = b.dataset.sort === view.sort; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  document.querySelectorAll('.fs-view [data-show]').forEach(b => { const on = b.dataset.show === view.show; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  document.querySelectorAll('.fs-view-btn').forEach(b => b.classList.toggle('is-active', active));
-  document.querySelectorAll('[data-view-clear]').forEach(b => { b.hidden = !active; });
+  document.querySelectorAll('.fs-view-btn').forEach(b => b.classList.toggle('is-active', view.sort !== 'default'));
 }
-
-function resetView() { view.sort = 'default'; view.show = 'all'; paintView(); rerenderLists(); }
 
 function initViewMenus() {
   document.querySelectorAll('.fs-view').forEach(box => {
     box.addEventListener('click', e => {
-      if (e.target.closest('[data-view-clear]')) { resetView(); return; }
-      const b = e.target.closest('[data-sort],[data-show]');
+      const b = e.target.closest('[data-sort]');
       if (!b) return;
-      if (b.dataset.sort) view.sort = b.dataset.sort;
-      if (b.dataset.show) view.show = b.dataset.show;
+      view.sort = b.dataset.sort;
       paintView();
       rerenderLists();
+      const btn = box.querySelector('[data-menu-btn]');   // one choice, so the menu closes
+      if (btn && btn.getAttribute('aria-expanded') === 'true') btn.click();
     });
   });
   paintView();
+}
+
+// ══════════════════════════════════════════════════════════════
+// LOCATION ON OPENING
+// The customer's location is asked for once, when the site is opened (the browser shows its own allow / don't allow
+// question). It is only used to fill an empty address at checkout and stays on this phone until an order is placed.
+// A phone that already said no, or was already asked, is not asked again; one that said yes refreshes it quietly.
+// ══════════════════════════════════════════════════════════════
+function initAutoLocation() {
+  if (!('geolocation' in navigator) || !window.isSecureContext || !window.fsRememberLocation) return;
+  setTimeout(async () => {
+    let state = 'prompt';
+    try { state = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch (e) { /* older browsers: no way to ask first */ }
+    if (state === 'denied') return;
+    if (state === 'prompt' && localStorage.getItem(FS_LOC_ASKED)) return;
+    if (state === 'granted' && fsLastLocation(10 * 60 * 1000)) return;
+    try { localStorage.setItem(FS_LOC_ASKED, '1'); } catch (e) {}
+    navigator.geolocation.getCurrentPosition(
+      p => fsRememberLocation(Math.round(p.coords.latitude * 1e6) / 1e6, Math.round(p.coords.longitude * 1e6) / 1e6, Math.round(p.coords.accuracy || 0)),
+      () => { /* no answer is fine: the cart page still has its own button */ },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }
+    );
+  }, 1800);
 }

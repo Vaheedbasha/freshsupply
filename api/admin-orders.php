@@ -11,6 +11,7 @@ ob_start();
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
+require_once BASEPATH . '/includes/order_events.php';
 
 // Admin session check
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -168,21 +169,7 @@ if ($method === 'POST' && $action === 'update') {
         $stmt   = db()->prepare('UPDATE orders SET ' . implode(', ', $sets) . ' WHERE order_id = ?');
         $stmt->execute($vals);
 
-        // Push to Google Sheets
-        pushToSheets([
-            'timestamp'     => date('Y-m-d H:i:s'),
-            'order_id'      => $orderId,
-            'hotel_id'      => $order['hotel_id'],
-            'hotel_name'    => $order['hotel_name'],
-            'contact'       => $order['contact'],
-            'delivery_date' => $deliveryDate,
-            'items'         => $itemsText,
-            'subtotal'      => $subtotal,
-            'transport'     => $transport,
-            'total'         => $total,
-            'instructions'  => $instructions,
-            'action'        => 'update',
-        ]);
+        fs_after_response(function () use ($orderId) { fs_push_order($orderId, 'update'); });   // the sheet row follows the edit
 
         jsonOut(['success' => true]);
     } catch (Exception $e) {
@@ -213,6 +200,7 @@ if ($method === 'POST' && $action === 'status') {
     try {
         $stmt = db()->prepare("UPDATE orders SET status = ?, failure_reason = ? WHERE order_id = ?");
         $stmt->execute([$status, $failureReason ?: null, $orderId]);
+        fs_after_response(function () use ($orderId) { fs_push_order($orderId, 'status'); });   // the Status column follows
         jsonOut(['success' => true]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);
@@ -221,22 +209,3 @@ if ($method === 'POST' && $action === 'status') {
 }
 
 echo json_encode(['success' => false, 'message' => 'Invalid request.']);
-
-// ── Google Sheets cURL ────────────────────────────────────────
-function pushToSheets(array $payload): void {
-    if (strpos(GOOGLE_SCRIPT_URL, 'YOUR_SCRIPT_ID') !== false) return;
-    if (!function_exists('curl_init')) return;
-    $ch = curl_init(GOOGLE_SCRIPT_URL);
-    curl_setopt_array($ch, [
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => json_encode($payload),
-        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS      => 5,
-        CURLOPT_TIMEOUT        => 15,
-        CURLOPT_SSL_VERIFYPEER => true,
-    ]);
-    curl_exec($ch);
-    curl_close($ch);
-}

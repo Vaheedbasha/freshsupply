@@ -7,6 +7,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/store.php';
+require_once BASEPATH . '/includes/order_events.php';
 
 $pageTitle = "Customer Support";
 $msg = '';
@@ -44,7 +45,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_feedback'])) {
                 $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
                 $mail->Port = SMTP_PORT;
                 $mail->setFrom(SMTP_FROM ?: SMTP_USER, APP_NAME);
-                $mail->addAddress(SMTP_USER);
+                $mail->Timeout = 10;
+                foreach (fs_order_notify_recipients() ?: [SMTP_USER] as $owner) $mail->addAddress($owner);
+                if (filter_var($email, FILTER_VALIDATE_EMAIL)) $mail->addReplyTo($email, $name);   // Reply goes to the customer
                 $mail->Subject = "Feedback: " . ($subject ?: "General Inquiry");
                 $mail->Body = "Name: $name\nEmail: $email\nPhone: $phone\nSubject: $subject\n\nMessage:\n$message";
                 $mail->send();
@@ -52,16 +55,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_feedback'])) {
                 // Email failed silently - feedback is still saved
             }
             
-            // Push to Google Sheets
-            pushToFeedbackSheets([
-                'timestamp' => date('Y-m-d H:i:s'),
-                'name' => $name,
-                'email' => $email,
-                'phone' => $phone,
-                'subject' => $subject,
-                'message' => $message,
-                'source' => 'customer_support',
-            ]);
+            // The sheet gets it on its own "Messages" tab, after the customer has their answer
+            fs_after_response(function () use ($name, $email, $phone, $subject, $message) {
+                fs_push_message(['name' => $name, 'email' => $email, 'phone' => $phone, 'subject' => $subject, 'message' => $message, 'source' => 'customer_support']);
+            });
             
             $msg = 'Thank you. Your message has been received.';
             $msgType = 'success';
@@ -70,24 +67,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_feedback'])) {
             $msgType = 'error';
         }
     }
-}
-
-function pushToFeedbackSheets(array $payload): void {
-    if (strpos(GOOGLE_SCRIPT_URL, 'YOUR_SCRIPT_ID') !== false) return;
-    if (!function_exists('curl_init')) return;
-    $ch = curl_init(GOOGLE_SCRIPT_URL);
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode($payload),
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS => 5,
-        CURLOPT_TIMEOUT => 15,
-        CURLOPT_SSL_VERIFYPEER => true,
-    ]);
-    curl_exec($ch);
-    curl_close($ch);
 }
 
 ob_start();

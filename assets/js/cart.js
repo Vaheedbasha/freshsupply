@@ -248,3 +248,21 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 // A signed-in customer who opens the app with a cart already filled: let the shop know about it once
 document.addEventListener("DOMContentLoaded", function () { Cart._sync(); });
+
+/**
+ * The customer's last known location, kept only on this phone (never sent anywhere by itself).
+ * The shop asks once when the site is opened; the cart page then uses it to fill an empty address.
+ * It goes to the server only inside an order, as the delivery pin.
+ */
+window.FS_LOC_KEY = 'fs_loc_last';
+window.FS_LOC_ASKED = 'fs_loc_asked';
+window.fsRememberLocation = function (lat, lng, acc) {
+  try { localStorage.setItem(FS_LOC_KEY, JSON.stringify({ lat: lat, lng: lng, acc: acc || 0, t: Date.now() })); } catch (e) {}
+};
+window.fsLastLocation = function (maxAgeMs) {
+  try {
+    const d = JSON.parse(localStorage.getItem(FS_LOC_KEY) || 'null');
+    if (d && isFinite(d.lat) && isFinite(d.lng) && Date.now() - d.t < maxAgeMs && Math.abs(d.lat) <= 90 && Math.abs(d.lng) <= 180) return d;
+  } catch (e) {}
+  return null;
+};
