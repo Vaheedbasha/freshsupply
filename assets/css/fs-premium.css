@@ -1403,3 +1403,8 @@ html[data-theme="dark"] img.brand-on-light { filter: none; }
 html[data-theme="dark"] .veg-size, html[data-theme="dark"] .veg-size.veg-note { background: rgba(21,21,18,.88); color: #EEEADD; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 html[data-theme="dark"] button.veg-size::after { border-color: #C8C4B6; }
 html[data-theme="dark"] .fs-sk-chips i { background: #2A2A23; }
+
+/* ======== Support form: the result sits right under the Send button ======== */
+.support-result .info-notice { margin: 12px 0 0; }
+.support-result:focus { outline: none; }
+.support-form button[type="submit"][aria-busy="true"] { opacity: .75; cursor: progress; }

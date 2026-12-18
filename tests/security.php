@@ -1268,6 +1268,22 @@ t('location: one shared helper with a fallback and a hard stop; the button alway
     ok(strpos($boot, 'api/csrf.php') !== false && strpos($boot, 'Security check failed') !== false, 'a stale security token is not renewed');
 });
 
+t('support form: sends without reloading, clears on success, keeps what was typed on a failure, result sits under the button', function () use ($BASE) {
+    $cs = file_get_contents(__DIR__ . '/../customer-support.php');
+    $btn = strpos($cs, 'name="submit_feedback"'); $res = strpos($cs, 'id="supportResult"');
+    ok($btn !== false && $res !== false && $res > $btn, 'the result area is not after the Send button');
+    ok(strpos($cs, "fs_wants_json()") !== false && strpos($cs, 'form.reset()') !== false, 'the form is not sent in the background and cleared');
+    $c = new Client($BASE);
+    [, , , $page] = $c->req('GET', '/customer-support.php');
+    ok(substr_count($page, 'class="info-notice') === 0, 'a message shows before anything was sent');
+    $c->withCsrf();
+    $form = http_build_query(['submit_feedback' => '1', 'fb_name' => 'A Name', 'fb_email' => '', 'fb_message' => 'keep me']);
+    [$s, , $j] = $c->req('POST', '/customer-support.php', $form, ['Content-Type: application/x-www-form-urlencoded', 'Accept: application/json'], false);
+    ok($s === 200 && is_array($j) && $j['success'] === false && $j['message'] !== '', 'a missing field is not answered with a JSON error');
+    [, , , $html] = $c->req('POST', '/customer-support.php', $form, ['Content-Type: application/x-www-form-urlencoded'], false);
+    ok(strpos($html, 'value="A Name"') !== false && strpos($html, 'keep me</textarea>') !== false, 'what the customer typed is lost after an error');
+});
+
 echo "\nQuantity picker and live price\n";
 t('quantity picker: the page rounds a line exactly like the server, and every card uses the product data', function () use ($BASE) {
     $cart = file_get_contents(__DIR__ . '/../assets/js/cart.js');

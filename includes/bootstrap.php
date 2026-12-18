@@ -224,7 +224,7 @@ if (PHP_SAPI !== 'cli') {
             . 'var s=typeof u==="string"?(u.indexOf("http")!==0||u.indexOf(location.origin)===0):true;var self=this;'
             . 'var go=function(){var h=new Headers(o.headers||(u&&u.headers)||{});h.set("X-CSRF-Token",t);var o2=Object.assign({},o,{headers:h});return f.call(self,u,o2)};'
             . 'if(mt==="GET"||mt==="HEAD"||!s)return f.call(this,u,o);'
-            . 'return go().then(function(r){if(r.status!==403||typeof u!=="string"||(o.body&&typeof o.body!=="string"))return r;'
+            . 'return go().then(function(r){if(r.status!==403||typeof u!=="string"||(window.ReadableStream&&o.body instanceof ReadableStream))return r;'
             . 'return r.clone().text().then(function(x){if(x.indexOf("Security check failed")<0)return r;'
             . 'var cu=(window.fsUrl?window.fsUrl("api/csrf.php"):"/api/csrf.php");'
             . 'return f.call(self,cu,{cache:"no-store",credentials:"same-origin"}).then(function(c){return c.json()}).then(function(j){'
