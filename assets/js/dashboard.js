@@ -273,6 +273,16 @@ function orderCard(order) {
        </button>`
     : '';
 
+  // ── Invoice (PDF): any order that is still on ──
+  const invoiceBtn = (isCancelled || isFailed) ? ''
+    : `<a class="dash-reorder-btn dash-invoice-btn" href="${fsUrl('invoice.php?order=' + encodeURIComponent(order.order_id))}" download
+          aria-label="Download invoice for ${esc(order.order_id)} (PDF)">
+         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+         </svg>
+         Download invoice
+       </a>`;
+
   return `
     <div class="dash-order-card ${isCancelled ? 'dash-order-cancelled' : ''} ${isFailed ? 'dash-order-failed' : ''}"
          id="card-${esc(order.order_id)}" data-order-id="${esc(order.order_id)}" data-status="${esc(order.status)}">
@@ -314,8 +324,7 @@ function orderCard(order) {
         </div>
         ${cancelBtn}
       </div>
-      ${rateBtn}
-      ${reorderBtn}
+      <div class="dash-order-actions">${rateBtn}${reorderBtn}${invoiceBtn}</div>
     </div>`;
 }
 

@@ -151,6 +151,41 @@ $settingMeta = [
     </div>
 
     <div class="card">
+      <h2>Invoice details</h2>
+      <p class="hint" style="margin:-6px 0 16px;">Printed at the top of the PDF invoice customers download. Leave a box empty to leave that line off.</p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="s_invoice_business_name">Business name</label>
+          <input type="text" id="s_invoice_business_name" name="setting[invoice_business_name]" class="form-control" maxlength="100" placeholder="FreshSupply" value="<?= htmlspecialchars($settings['invoice_business_name'] ?? '') ?>">
+          <div class="hint">Blank: FreshSupply</div>
+        </div>
+        <div class="form-group">
+          <label for="s_invoice_email">Business email</label>
+          <input type="email" id="s_invoice_email" name="setting[invoice_email]" class="form-control" maxlength="120" placeholder="orders@example.com" value="<?= htmlspecialchars($settings['invoice_email'] ?? '') ?>">
+        </div>
+        <div class="form-group">
+          <label for="s_invoice_gstin">GSTIN</label>
+          <input type="text" id="s_invoice_gstin" name="setting[invoice_gstin]" class="form-control" maxlength="20" value="<?= htmlspecialchars($settings['invoice_gstin'] ?? '') ?>">
+          <div class="hint">Only if you have one</div>
+        </div>
+        <div class="form-group">
+          <label for="s_invoice_fssai">FSSAI licence number</label>
+          <input type="text" id="s_invoice_fssai" name="setting[invoice_fssai]" class="form-control" maxlength="20" value="<?= htmlspecialchars($settings['invoice_fssai'] ?? '') ?>">
+          <div class="hint">Only if you have one</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="s_invoice_business_address">Business address</label>
+        <textarea id="s_invoice_business_address" name="setting[invoice_business_address]" class="form-control" rows="3" maxlength="300" style="height:auto;padding:10px 14px;" placeholder="Shop no., street&#10;Area, City, PIN"><?= htmlspecialchars($settings['invoice_business_address'] ?? '') ?></textarea>
+        <div class="hint">One line per row. Use English letters and numbers: other scripts cannot be printed on the PDF yet.</div>
+      </div>
+      <div class="form-group">
+        <label for="s_invoice_note">Note at the bottom</label>
+        <textarea id="s_invoice_note" name="setting[invoice_note]" class="form-control" rows="2" maxlength="300" style="height:auto;padding:10px 14px;" placeholder="For example: return and refund details, or a thank-you line"><?= htmlspecialchars($settings['invoice_note'] ?? '') ?></textarea>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>Delivery Timing</h2>
       <div class="form-grid">
         <div class="form-group">

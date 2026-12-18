@@ -1284,6 +1284,81 @@ t('support form: sends without reloading, clears on success, keeps what was type
     ok(strpos($html, 'value="A Name"') !== false && strpos($html, 'keep me</textarea>') !== false, 'what the customer typed is lost after an error');
 });
 
+t('invoice: the owner and a guest with the right phone get a PDF; strangers, wrong phones and cancelled orders get none', function () use ($BASE, $pdo) {
+    $idA = publicUser($pdo, 'inv_a@example.test', 'Invoice#Pass1'); $idB = publicUser($pdo, 'inv_b@example.test', 'Invoice#Pass1');
+    $login = function (string $email) use ($BASE) {
+        $c = (new Client($BASE))->withCsrf();
+        $c->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => $email, 'password' => 'Invoice#Pass1']), ['Content-Type: application/x-www-form-urlencoded'], false);
+        return $c;
+    };
+    $a = $login('inv_a@example.test'); $b = $login('inv_b@example.test');
+    [, , $j] = $a->req('POST', '/api/place-order.php', order());
+    ok(!empty($j['success']), 'setup order failed: ' . json_encode($j));
+    $oid = $j['order_id'];
+    $phone = (string)$pdo->query("SELECT contact FROM orders WHERE order_id=" . $pdo->quote($oid))->fetchColumn();
+
+    [$s, $h, , $body] = $a->req('GET', '/invoice.php?order=' . $oid);
+    ok($s === 200 && stripos($h, 'Content-Type: application/pdf') !== false, "the owner did not get a PDF (HTTP $s)");
+    ok(substr($body, 0, 5) === '%PDF-' && strpos($body, '%%EOF') !== false && strlen($body) > 5000, 'the response is not a complete PDF');
+    ok(preg_match('/Content-Disposition: attachment; filename="FreshSupply-INV-[A-Za-z0-9]+\.pdf"/i', $h) === 1, 'the download has no safe file name');
+    ok(stripos($h, 'no-store') !== false, 'an invoice may be cached');
+
+    [$sb] = $b->req('GET', '/invoice.php?order=' . $oid);
+    ok($sb === 404, "another customer got HTTP $sb for someone else's invoice");
+    [$sn] = (new Client($BASE))->req('GET', '/invoice.php?order=' . $oid);
+    ok($sn === 302, "a visitor who is not signed in got HTTP $sn instead of the login page");
+
+    $g = (new Client($BASE))->withCsrf();
+    $post = fn(Client $c, array $f) => $c->req('POST', '/invoice.php', http_build_query($f), ['Content-Type: application/x-www-form-urlencoded'], false);
+    [$s1, , , $b1] = $post($g, ['order_id' => $oid, 'phone' => $phone]);
+    ok($s1 === 200 && substr($b1, 0, 5) === '%PDF-', "a guest with the right phone did not get the invoice (HTTP $s1)");
+    [$s2] = $post($g, ['order_id' => $oid, 'phone' => '9111111111']);
+    ok($s2 === 404, "a wrong phone got HTTP $s2");
+    [$s3] = (new Client($BASE))->req('POST', '/invoice.php', http_build_query(['order_id' => $oid, 'phone' => $phone]), ['Content-Type: application/x-www-form-urlencoded'], false);
+    ok($s3 === 403, "a guest post without the security token got HTTP $s3");
+
+    $pdo->prepare("UPDATE orders SET status='cancelled' WHERE order_id=?")->execute([$oid]);
+    [$sc] = $a->req('GET', '/invoice.php?order=' . $oid);
+    [$sg] = $post($g, ['order_id' => $oid, 'phone' => $phone]);
+    ok($sc === 404 && $sg === 404, "a cancelled order has an invoice (owner $sc, guest $sg)");
+    foreach (['inv_a@example.test', 'inv_b@example.test'] as $e) $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute([$e]);
+});
+t('invoice: amounts in words, quantities and numbers are right, and the PDF holds the pieces an invoice needs', function () use ($BASE) {
+    $inc = BASEPATH_T . '/includes/invoice.php';
+    $php = "<?php chdir(" . var_export(BASEPATH_T, true) . "); require 'includes/bootstrap.php'; require_once BASEPATH . '/includes/db.php'; require_once BASEPATH . '/includes/store.php'; require " . var_export($inc, true) . ";"
+         . "echo json_encode([fs_invoice_words(159), fs_invoice_words(312.75), fs_invoice_words(100000), fs_invoice_words(2273.5), fs_invoice_words(0.5), fs_invoice_words(12345678),"
+         . " fs_invoice_qty(0.25, 'Kg'), fs_invoice_qty(2, 'Kg'), fs_invoice_qty(1.5, 'Kg'), fs_invoice_qty(3, 'Piece'), fs_invoice_qty(2, 'Bunch'),"
+         . " fs_invoice_money(1234.5), fs_invoice_number('ORD-6D2AFECC'), fs_invoice_filename('ORD-6D2AFECC'),"
+         . " fs_invoice_allowed(['status'=>'cancelled']), fs_invoice_allowed(['status'=>'failed']), fs_invoice_allowed(['status'=>'delivered'])], JSON_UNESCAPED_UNICODE);"
+         . "\$d = fs_invoice_data(['order_id'=>'ORD-TEST0001','hotel_name'=>'A','contact'=>'9','delivery_date'=>'2026-12-19','delivery_address'=>'x','items'=>json_encode([['name'=>'Tomato','qty'=>3,'unit'=>'Kg','price'=>40],['name'=>'Cabbage','qty'=>2,'unit'=>'Piece','price'=>20]]),'subtotal'=>160,'transport'=>39,'total'=>199,'instructions'=>\"[Payment: Razorpay | Ref: pay_abc | Order: o1]\\n\\nring twice\",'status'=>'confirmed','created_at'=>'2026-12-18 10:30:54']);"
+         . "echo \"\\n\", json_encode([\$d['rows'][0]['amount'], \$d['rows'][1]['rate'], \$d['method'], \$d['pay_ref'], \$d['note'], \$d['invoice_no']]);"
+         . "\$pdf = fs_invoice_pdf(\$d); echo \"\\n\", substr(\$pdf, 0, 5), ' ', strlen(\$pdf) > 5000 ? 'big' : 'small', ' ', substr_count(\$pdf, '/Type /Page' . \"\\n\") + substr_count(\$pdf, '/Type /Page '), ' ', strpos(\$pdf, 'Invoice INV-TEST0001') !== false || strpos(\$pdf, 'FEFF') !== false ? 'titled' : 'untitled';";
+    $f = tempnam(sys_get_temp_dir(), 'fsinv') . '.php'; file_put_contents($f, $php);
+    $out = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($f) . ' 2>&1'); @unlink($f);
+    $lines = explode("\n", trim($out));
+    $a = json_decode($lines[0] ?? '', true);
+    ok(is_array($a), 'the invoice code did not run: ' . substr($out, 0, 300));
+    ok($a[0] === 'Rupees One Hundred Fifty-Nine Only' && $a[1] === 'Rupees Three Hundred Twelve and Seventy-Five Paise Only' && $a[2] === 'Rupees One Lakh Only', 'amount in words is wrong: ' . json_encode(array_slice($a, 0, 3)));
+    ok($a[3] === 'Rupees Two Thousand Two Hundred Seventy-Three and Fifty Paise Only' && $a[4] === 'Rupees Zero and Fifty Paise Only' && $a[5] === 'Rupees One Crore Twenty-Three Lakh Forty-Five Thousand Six Hundred Seventy-Eight Only', 'amount in words is wrong: ' . json_encode(array_slice($a, 3, 3)));
+    ok(array_slice($a, 6, 5) === ['250 g', '2 kg', '1.5 kg', '3 pc', '2 bunch'], 'quantity text is wrong: ' . json_encode(array_slice($a, 6, 5)));
+    ok($a[11] === "\u{20B9}1,234.50" && $a[12] === 'INV-6D2AFECC' && $a[13] === 'FreshSupply-INV-6D2AFECC.pdf', 'money, invoice number or file name is wrong');
+    ok($a[14] === false && $a[15] === false && $a[16] === true, 'cancelled/failed orders may get an invoice');
+    $d = json_decode($lines[1] ?? '', true);
+    ok($d === [120, "\u{20B9}20.00 / pc", 'razorpay', 'pay_abc', 'ring twice', 'INV-TEST0001'], 'invoice data is wrong: ' . ($lines[1] ?? ''));
+    ok(preg_match('/^%PDF- big [1-9]/', $lines[2] ?? '') === 1, 'the PDF is not built: ' . ($lines[2] ?? ''));
+    ok(is_file(BASEPATH_T . '/vendor/tecnickcom/tcpdf/LICENSE.TXT') && is_file(BASEPATH_T . '/vendor/tecnickcom/tcpdf/README-FRESHSUPPLY.md'), 'the bundled PDF library has no licence or origin note');
+});
+t('invoice: the buttons are there and the settings can hold the business details', function () use ($BASE) {
+    $js = file_get_contents(BASEPATH_T . '/assets/js/dashboard.js');
+    ok(strpos($js, 'invoice.php?order=') !== false && strpos($js, 'Download invoice') !== false && strpos($js, '(isCancelled || isFailed)') !== false, 'My Orders has no invoice button (or shows it on cancelled orders)');
+    $tr = file_get_contents(BASEPATH_T . '/track-order.php');
+    ok(strpos($tr, 'action="invoice.php"') !== false && strpos($tr, "['cancelled', 'failed']") !== false, 'Track Order has no guest invoice button');
+    $st = file_get_contents(BASEPATH_T . '/admin/settings.php');
+    foreach (['invoice_business_name', 'invoice_business_address', 'invoice_email', 'invoice_gstin', 'invoice_fssai', 'invoice_note'] as $k) ok(strpos($st, "setting[$k]") !== false, "Admin Settings has no $k box");
+    $i18n = file_get_contents(BASEPATH_T . '/assets/js/i18n.js');
+    ok(strpos($i18n, "'Download invoice'") !== false && strpos($i18n, "'Download invoice (PDF)'") !== false, 'the invoice buttons are not translated');
+});
+
 echo "\nQuantity picker and live price\n";
 t('quantity picker: the page rounds a line exactly like the server, and every card uses the product data', function () use ($BASE) {
     $cart = file_get_contents(__DIR__ . '/../assets/js/cart.js');
