@@ -18,7 +18,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <style>
     #fsSplash { display: none; }
     @media (display-mode: standalone) {
-      html:not(.no-splash) #fsSplash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0E7A3A; transition: opacity .32s ease, visibility .32s; }
+      html:not(.no-splash) #fsSplash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #1F3A2A; transition: opacity .32s ease, visibility .32s; }
       html:not(.no-splash) #fsSplash.done { opacity: 0; visibility: hidden; pointer-events: none; }
       .fs-sp-mark { position: relative; width: 112px; height: 112px; animation: fsSpIn .42s cubic-bezier(.34,1.45,.5,1) both; }
       .fs-sp-mark svg { position: relative; display: block; width: 100%; height: 100%; }
@@ -31,7 +31,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
     @keyframes fsSpWord { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   </style>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#043A1B" id="metaThemeColor">
+  <meta name="theme-color" content="#1F3A2A" id="metaThemeColor">
   <meta name="fs-logged-in" content="<?= isPublicLoggedIn() ? (int)currentPublicUser()['id'] : '0' ?>">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">

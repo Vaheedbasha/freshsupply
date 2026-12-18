@@ -1118,7 +1118,7 @@ t('brand: favicon, app icons and logo files are served and every page links them
     [, , , $home] = $c->req('GET', '/index.php');
     ok(strpos($home, 'brand-wordmark') !== false, 'the home page does not show the logo');
     $man = json_decode(file_get_contents(__DIR__ . '/../manifest.json'), true);
-    ok(($man['theme_color'] ?? '') === '#043A1B', 'manifest theme colour is not the header green');
+    ok(($man['theme_color'] ?? '') === '#1F3A2A', 'manifest theme colour is not the header green');
     foreach ($man['icons'] as $ic) {
         $f = realpath(__DIR__ . '/../' . ltrim(parse_url($ic['src'], PHP_URL_PATH), './'));
         ok($f && is_file($f), 'manifest icon missing: ' . $ic['src']);

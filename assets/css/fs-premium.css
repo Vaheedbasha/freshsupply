@@ -1291,3 +1291,40 @@ button.veg-size:disabled { opacity: .55; cursor: not-allowed; }
   .app-header .cart-btn svg { width: 17px; height: 17px; }
   .app-header .header-logout-btn { height: 34px; width: 34px; min-width: 34px; }
 }
+
+/* ======== Palette: muted moss green, warm beige, warm black ========
+   The last word on colour. Moss green for "add" and quantity, deep forest green for the header,
+   beige page with lighter cream cards, warm black for text and the main order buttons.
+   Red stays for errors only, amber for rating stars. */
+:root {
+  --fs-black: #1C1B18;
+  --fs-green: #3E6B4B; --fs-leaf: #3E6B4B; --fs-leaf-dark: #325A3E; --fs-leaf-tint: #E1E8D8;
+  --fs-deep-green: #1F3A2A; --green-mid: #325A3E; --green-soft: #6E9478;
+  --fs-sprout: #8FAE7E; --fs-mint: #8FAE7E;
+  --fs-yellow: #C99A2E; --fs-soft-yellow: #E8D9A0;
+  --fs-cream: #F4EFE6;
+  --fs-saffron: #3E6B4B; --fs-saffron-dark: #325A3E; --fs-on-saffron: #FFFFFF;
+  --fs-page: #F4EFE6; --fs-surface: #FCFAF5; --fs-surface-2: #ECE6D8;
+  --fs-ink: #1C1B18; --fs-ink-2: #4A4740; --fs-ink-3: #6B675D;
+  --fs-line: #E3DBC9; --fs-line-strong: #8F8878;
+  --fs-danger: #A63A2B; --fs-danger-bg: #F6E4DE; --fs-notice-bg: #F5EBD6;
+  --fs-header: #1F3A2A; --fs-header-bg: #1F3A2A; --fs-hero: #1F3A2A;
+  --skeleton: #E9E2D1;
+  --st-confirmed-fg: #2F5A3B; --st-confirmed-bg: #E1E8D8;
+  --st-delivered-fg: #4A4740; --st-delivered-bg: #EBE5D6;
+  --fs-shadow-1: 0 1px 2px rgba(40,32,18,.05), 0 4px 14px rgba(40,32,18,.06);
+  --fs-shadow-2: 0 2px 4px rgba(40,32,18,.06), 0 14px 34px rgba(40,32,18,.13);
+  --fs-shadow-up: 0 -6px 24px rgba(40,32,18,.09);
+}
+.fs-sk-img, .fs-sk-line { background: #E9E2D1; }
+.auth-tagline { color: #F4EFE6; }
+
+/* black where it matters: the floating cart bar and the buttons that move the order forward */
+.sticky-cart-btn { background: var(--fs-black) !important; box-shadow: 0 12px 28px rgba(28,27,24,.28) !important; }
+.sticky-cart-btn::after { color: var(--fs-black); }
+.submit-btn, .place-order-btn, .proceed-btn, .btn-proceed, #proceedBtn, .summary-cta, a.proceed-order, .order-btn, .go-order-btn, .new-order-btn, .summary-proceed-btn {
+  background: var(--fs-black) !important; color: #FFFFFF !important; box-shadow: 0 6px 16px rgba(28,27,24,.22) !important;
+}
+.submit-btn:hover, .place-order-btn:hover, .proceed-btn:hover, .btn-proceed:hover, #proceedBtn:hover, .summary-cta:hover, a.proceed-order:hover, .order-btn:hover, .go-order-btn:hover, .new-order-btn:hover, .summary-proceed-btn:hover { background: #33312C !important; }
+.submit-btn:disabled, .place-order-btn:disabled, #proceedBtn:disabled, .summary-proceed-btn:disabled { background: #8F8878 !important; box-shadow: none !important; }
+.submit-btn:focus-visible, .place-order-btn:focus-visible, #proceedBtn:focus-visible, .summary-proceed-btn:focus-visible { outline: 3px solid var(--fs-leaf); outline-offset: 2px; }
