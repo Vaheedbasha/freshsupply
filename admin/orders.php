@@ -12,6 +12,7 @@ try {
     require_once __DIR__ . '/../includes/bootstrap.php';
     require_once BASEPATH . '/includes/db.php';
     require_once BASEPATH . '/includes/geo.php';
+    require_once BASEPATH . '/includes/format.php';
     require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/chrome.php';
     requireAdminLogin('order_manager');
@@ -52,16 +53,30 @@ $perPage  = max(10, min(100, (int)($_GET['per_page'] ?? 20)));
 $offset   = ($page - 1) * $perPage;
 $searchQ  = trim($_GET['search'] ?? '');
 $statusF  = trim($_GET['status'] ?? '');
-$whereClauses = []; $whereParams = [];
+$whenF    = in_array($_GET['when'] ?? '', ['today', 'tomorrow', 'week'], true) ? $_GET['when'] : '';
+$payF     = in_array($_GET['pay'] ?? '', ['cod', 'razorpay'], true) ? $_GET['pay'] : '';
+$sortF    = in_array($_GET['sort'] ?? '', ['old', 'total', 'delivery'], true) ? $_GET['sort'] : 'new';
+$validStatuses = ['pending','confirmed','processing','out_for_delivery','delivered','cancelled','failed'];
+if (!in_array($statusF, $validStatuses, true)) $statusF = '';
 
-if ($statusF && in_array($statusF, ['pending','confirmed','processing','out_for_delivery','delivered','cancelled','failed'])) {
-    $whereClauses[] = 'status = ?'; $whereParams[] = $statusF;
-}
+// Everything except the status goes in $baseWhere, so the status chips can show how many orders each one holds
+$baseClauses = []; $baseParams = [];
 if ($searchQ !== '') {
-    $whereClauses[] = '(order_id LIKE ? OR hotel_name LIKE ? OR contact LIKE ?)';
-    $like = '%' . $searchQ . '%'; $whereParams = array_merge($whereParams, [$like, $like, $like]);
+    $baseClauses[] = '(order_id LIKE ? OR hotel_name LIKE ? OR contact LIKE ?)';
+    $like = '%' . $searchQ . '%'; $baseParams = array_merge($baseParams, [$like, $like, $like]);
 }
+$istNow = new DateTime('now', new DateTimeZone('Asia/Kolkata'));
+if ($whenF === 'today')    { $baseClauses[] = 'delivery_date = ?'; $baseParams[] = $istNow->format('Y-m-d'); }
+if ($whenF === 'tomorrow') { $baseClauses[] = 'delivery_date = ?'; $baseParams[] = (clone $istNow)->modify('+1 day')->format('Y-m-d'); }
+if ($whenF === 'week')     { $baseClauses[] = 'delivery_date BETWEEN ? AND ?'; $baseParams[] = $istNow->format('Y-m-d'); $baseParams[] = (clone $istNow)->modify('+6 day')->format('Y-m-d'); }
+if ($payF === 'razorpay')  { $baseClauses[] = "instructions LIKE '%[Payment: Razorpay%'"; }
+if ($payF === 'cod')       { $baseClauses[] = "(instructions IS NULL OR instructions NOT LIKE '%[Payment: Razorpay%')"; }
+$whereClauses = $baseClauses; $whereParams = $baseParams;
+if ($statusF) { $whereClauses[] = 'status = ?'; $whereParams[] = $statusF; }
+$baseSQL  = $baseClauses ? 'WHERE ' . implode(' AND ', $baseClauses) : '';
 $whereSQL = $whereClauses ? 'WHERE ' . implode(' AND ', $whereClauses) : '';
+$orderBy  = ['new' => 'created_at DESC', 'old' => 'created_at ASC', 'total' => 'total DESC, created_at DESC', 'delivery' => 'delivery_date ASC, created_at DESC'][$sortF];
+$filtersOn = ($searchQ !== '' || $statusF || $whenF || $payF || $sortF !== 'new');
 
 $totalOrders = 0; $unfilteredTotal = 0;
 try {
@@ -69,18 +84,42 @@ try {
     $countStmt->execute($whereParams); $totalOrders = (int)$countStmt->fetchColumn();
     $unfilteredTotal = (int)db()->query("SELECT COUNT(*) FROM orders")->fetchColumn();
 } catch (Exception $e) { $msg = 'Database error: ' . $e->getMessage(); }
+// Counts for the status chips, the value of what is listed, and the pick list (what to buy or pack for it)
+$statusCounts = []; $listValue = 0.0; $pickList = [];
+try {
+    $c = db()->prepare("SELECT status, COUNT(*) n FROM orders $baseSQL GROUP BY status");
+    $c->execute($baseParams);
+    foreach ($c->fetchAll() as $r) $statusCounts[$r['status']] = (int)$r['n'];
+    $v = db()->prepare("SELECT COALESCE(SUM(total), 0) FROM orders $whereSQL" . ($whereSQL ? ' AND' : ' WHERE') . " status NOT IN ('cancelled','failed')");
+    $v->execute($whereParams);
+    $listValue = (float)$v->fetchColumn();
+    if ($whenF !== '') {
+        $skip = $statusF === '' ? ($whereSQL ? ' AND' : ' WHERE') . " status NOT IN ('cancelled','failed')" : '';
+        $p = db()->prepare("SELECT items FROM orders $whereSQL$skip LIMIT 500");
+        $p->execute($whereParams);
+        foreach ($p->fetchAll() as $r) {
+            foreach (json_decode((string)$r['items'], true) ?: [] as $it) {
+                $k = strtolower(trim((string)($it['name'] ?? ''))) . '|' . strtolower((string)($it['unit'] ?? 'kg'));
+                if (!isset($pickList[$k])) $pickList[$k] = ['name' => (string)($it['name'] ?? ''), 'unit' => (string)($it['unit'] ?? 'Kg'), 'qty' => 0.0, 'orders' => 0];
+                $pickList[$k]['qty'] += (float)($it['qty'] ?? 0);
+                $pickList[$k]['orders']++;
+            }
+        }
+        uasort($pickList, fn($a, $b) => strcasecmp($a['name'], $b['name']));
+    }
+} catch (Exception $e) { /* the page still works without the extras */ }
 $totalPages = max(1, (int)ceil($totalOrders / $perPage));
 if ($page > $totalPages) $page = $totalPages;
 $offset = ($page - 1) * $perPage;
 
 $orders = [];
 try {
-    $sql = "SELECT * FROM orders $whereSQL ORDER BY created_at DESC LIMIT $perPage OFFSET $offset";
+    $sql = "SELECT * FROM orders $whereSQL ORDER BY $orderBy LIMIT $perPage OFFSET $offset";
     $stmt = db()->prepare($sql); $stmt->execute($whereParams); $orders = $stmt->fetchAll();
 } catch (Exception $e) { $msg = 'Database error: ' . $e->getMessage(); }
 
 function pageQuery(array $extra = []): string {
-    $params = array_merge(['search'=>$_GET['search']??'','status'=>$_GET['status']??'','per_page'=>$_GET['per_page']??''], $extra);
+    $params = array_merge(['search'=>$_GET['search']??'','status'=>$_GET['status']??'','when'=>$_GET['when']??'','pay'=>$_GET['pay']??'','sort'=>$_GET['sort']??'','per_page'=>$_GET['per_page']??''], $extra);
     $parts = [];
     foreach ($params as $k => $v) { if ($v !== '' && $v !== null) $parts[] = urlencode($k) . '=' . urlencode((string)$v); }
     return '?' . implode('&', $parts);
@@ -118,21 +157,62 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
 
   <div class="card">
     <div class="orders-toolbar">
-      <h2>All Orders <span class="order-count"><?= number_format($totalOrders) ?> total</span></h2>
-      <form class="toolbar-right" method="GET" id="filterForm" action="orders.php">
-        <input type="search" name="search" id="orderSearch" placeholder="Search ID / name / phone…" value="<?= htmlspecialchars($searchQ) ?>" autocomplete="off">
-        <select name="status" id="statusFilter">
-          <option value="">All Statuses</option>
-          <?php foreach (['pending','confirmed','processing','out_for_delivery','delivered','cancelled','failed'] as $s): ?>
-            <option value="<?= $s ?>" <?= $statusF === $s ? 'selected' : '' ?>><?= ucfirst(str_replace('_',' ',$s)) ?></option>
-          <?php endforeach; ?>
-        </select>
-        <button type="button" class="btn-export" onclick="exportCSV()"><?= adminIcon('download', 16) ?> CSV</button>
-        <input type="hidden" name="page" value="1">
-      </form>
+      <h2>Orders <span class="order-count"><?= number_format($totalOrders) ?> <?= $filtersOn ? 'shown' : 'total' ?></span></h2>
+      <a class="carts-link" href="carts.php">Unfinished carts</a>
     </div>
 
-    <?php if (empty($orders) && $totalOrders === 0 && !$searchQ && !$statusF): ?>
+    <form class="orders-filters" method="GET" id="filterForm" action="orders.php">
+      <input type="hidden" name="status" value="<?= htmlspecialchars($statusF) ?>">
+      <input type="hidden" name="when" value="<?= htmlspecialchars($whenF) ?>">
+      <input type="hidden" name="page" value="1">
+      <div class="of-row">
+        <input type="search" name="search" id="orderSearch" placeholder="Search ID / name / phone…" value="<?= htmlspecialchars($searchQ) ?>" autocomplete="off" aria-label="Search orders">
+        <select name="pay" id="payFilter" aria-label="Payment">
+          <option value="">Any payment</option>
+          <option value="cod" <?= $payF === 'cod' ? 'selected' : '' ?>>Cash on delivery</option>
+          <option value="razorpay" <?= $payF === 'razorpay' ? 'selected' : '' ?>>Paid online</option>
+        </select>
+        <select name="sort" id="sortFilter" aria-label="Sort orders">
+          <option value="new" <?= $sortF === 'new' ? 'selected' : '' ?>>Newest first</option>
+          <option value="old" <?= $sortF === 'old' ? 'selected' : '' ?>>Oldest first</option>
+          <option value="delivery" <?= $sortF === 'delivery' ? 'selected' : '' ?>>Delivery date</option>
+          <option value="total" <?= $sortF === 'total' ? 'selected' : '' ?>>Highest total</option>
+        </select>
+        <button type="button" class="btn-export" onclick="exportCSV()"><?= adminIcon('download', 16) ?> CSV</button>
+      </div>
+    </form>
+
+    <div class="chip-row" role="group" aria-label="Delivery date">
+      <?php foreach ([''=>'Any date','today'=>'Deliver today','tomorrow'=>'Deliver tomorrow','week'=>'Next 7 days'] as $k => $label): ?>
+        <a class="chip<?= $whenF === $k ? ' on' : '' ?>" href="<?= pageQuery(['when' => $k, 'page' => 1]) ?>"<?= $whenF === $k ? ' aria-current="true"' : '' ?>><?= $label ?></a>
+      <?php endforeach; ?>
+    </div>
+    <div class="chip-row" role="group" aria-label="Status">
+      <a class="chip<?= $statusF === '' ? ' on' : '' ?>" href="<?= pageQuery(['status' => '', 'page' => 1]) ?>">All <b><?= array_sum($statusCounts) ?></b></a>
+      <?php foreach ($validStatuses as $st): $n = $statusCounts[$st] ?? 0; if ($n === 0 && $statusF !== $st && !in_array($st, ['pending','confirmed','delivered'], true)) continue; ?>
+        <a class="chip chip-<?= $st ?><?= $statusF === $st ? ' on' : '' ?>" href="<?= pageQuery(['status' => $st, 'page' => 1]) ?>"><?= ucfirst(str_replace('_', ' ', $st)) ?> <b><?= $n ?></b></a>
+      <?php endforeach; ?>
+    </div>
+    <div class="list-summary">
+      <span><strong><?= number_format($totalOrders) ?></strong> <?= $totalOrders === 1 ? 'order' : 'orders' ?> &middot; <strong>&#8377;<?= fs_money($listValue) ?></strong> <small>(not counting cancelled or failed)</small></span>
+      <?php if ($filtersOn): ?><a href="orders.php" class="clear-filters">Clear filters</a><?php endif; ?>
+    </div>
+
+    <?php if ($pickList): ?>
+    <details class="pick-list">
+      <summary>Pick list for these orders <small>(<?= count($pickList) ?> items)</small></summary>
+      <table class="items-mini-table">
+        <thead><tr><th>Item</th><th>Total</th><th>In orders</th></tr></thead>
+        <tbody>
+        <?php foreach ($pickList as $it): ?>
+          <tr><td style="font-weight:600;"><?= htmlspecialchars($it['name']) ?></td><td><?= htmlspecialchars(fsQtyText($it['qty'], $it['unit'])) ?></td><td><?= (int)$it['orders'] ?></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </details>
+    <?php endif; ?>
+
+    <?php if (empty($orders) && $totalOrders === 0 && !$filtersOn): ?>
       <!-- Empty state: no orders at all -->
       <div class="empty-state">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
@@ -165,8 +245,14 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
         $itemCount = count($items);
         $paymentMethod = preg_match('/\[Payment:\s*(Razorpay|COD)/i', $o['instructions'] ?? '', $m) ? $m[1] : 'COD';
         $isEdited = !empty($o['edited']);
+        $itemsLine = implode(', ', array_map(fn($i) => ($i['name'] ?? '') . ' ' . fsQtyText($i['qty'] ?? 0, (string)($i['unit'] ?? 'Kg')), $items));
+        $waPhone = $phone !== '-' ? fs_phone_e164($phone) : '';
+        $dateNice = date('D, d M', strtotime($o['delivery_date']));
       ?>
-      <div class="order-card" data-order-id="<?= htmlspecialchars($o['order_id']) ?>">
+      <div class="order-card" data-order-id="<?= htmlspecialchars($o['order_id']) ?>"
+           data-wa-phone="<?= htmlspecialchars($waPhone) ?>" data-wa-name="<?= htmlspecialchars($customerName) ?>" data-wa-total="<?= htmlspecialchars(fs_money($o['total'])) ?>"
+           data-wa-date="<?= htmlspecialchars($dateNice) ?>" data-wa-items="<?= htmlspecialchars($itemsLine) ?>" data-wa-pay="<?= htmlspecialchars(strtolower($paymentMethod)) ?>"
+           data-wa-reason="<?= htmlspecialchars((string)($o['failure_reason'] ?? '')) ?>">
         <div class="order-card-header" onclick="toggleOrderDetail(this, '<?= htmlspecialchars($o['order_id']) ?>')">
           <div class="order-card-left">
             <button class="order-card-toggle" onclick="event.stopPropagation(); toggleOrderDetail(this.closest('.order-card-header'), '<?= htmlspecialchars($o['order_id']) ?>')" aria-label="Show order details"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button>
@@ -179,12 +265,20 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
                 <span style="font-size:12px;color:var(--md-on-surface-variant);"><?= htmlspecialchars($customerName) ?></span>
                 <span class="badge order-card-badge" style="background:<?= $bg ?>;color:<?= $col ?>;"><?= ucfirst(str_replace('_',' ', $o['status'])) ?></span>
               </div>
+              <div class="order-card-items"><?= htmlspecialchars($itemsLine) ?></div>
+              <div class="order-card-when">Deliver <?= htmlspecialchars($dateNice) ?> &middot; <?= htmlspecialchars($paymentMethod) ?></div>
             </div>
           </div>
           <div class="order-card-right">
             <span class="order-card-total">₹<?= fs_money($o['total']) ?></span>
             <span style="font-size:14px;color:var(--fs-ink-2);"><?= $itemCount ?> <?= $itemCount === 1 ? "item" : "items" ?></span>
           </div>
+          <?php if ($waPhone !== '' || $o['status'] === 'pending'): ?>
+          <div class="order-card-actions">
+            <?php if ($waPhone !== ''): ?><button type="button" class="order-wa" onclick="event.stopPropagation(); sendWhatsApp(this.closest('.order-card'))" aria-label="WhatsApp <?= htmlspecialchars($customerName) ?> about <?= htmlspecialchars($o['order_id']) ?>" title="WhatsApp the customer"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.8h-.01a9.9 9.9 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.23-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88z"/></svg><span>WhatsApp</span></button><?php endif; ?>
+            <?php if ($o['status'] === 'pending'): ?><button type="button" class="order-quick" onclick="event.stopPropagation(); quickConfirm(this.closest('.order-card'))">Confirm</button><?php endif; ?>
+          </div>
+          <?php endif; ?>
         </div>
 
         <div class="order-detail-body" id="detail-<?= htmlspecialchars($o['order_id']) ?>">
@@ -252,6 +346,7 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
                   <button class="btn-status-update" onclick="updateOrderStatus(this, '<?= htmlspecialchars($o['order_id']) ?>')">
                     <span class="spinner"></span><span class="btn-text">Update Status</span>
                   </button>
+                  <?php if ($waPhone !== ''): ?><button type="button" class="btn-wa-order" onclick="sendWhatsApp(this.closest('.order-card'))">WhatsApp customer</button><?php endif; ?>
                   <?php if ($o['status'] === 'pending'): ?>
                   <button class="btn-cancel-order" onclick="confirmAdminCancel('<?= htmlspecialchars($o['order_id']) ?>', this)">Cancel</button>
                   <?php endif; ?>
@@ -302,6 +397,41 @@ document.addEventListener('keydown', function(e) {
     document.getElementById('sidebarOverlay').classList.remove('show');
   }
 });
+
+// ── WhatsApp the customer: the message is written for the order's current status; you only press send ──
+function sendWhatsApp(card) {
+  const d = card.dataset;
+  if (!d.waPhone) { showToast('This order has no phone number'); return; }
+  const sel = card.querySelector('.status-select');
+  const status = sel ? sel.value : 'confirmed';
+  const first = (d.waName || '').trim().split(/\s+/)[0] || 'there';
+  const id = card.dataset.orderId;
+  const cod = d.waPay !== 'razorpay';
+  let m;
+  if (status === 'processing') {
+    m = 'Hi ' + first + ', we are packing your FreshSupply order ' + id + ' now.\nDelivery: ' + d.waDate + '.';
+  } else if (status === 'out_for_delivery') {
+    m = 'Hi ' + first + ', your FreshSupply order ' + id + ' is on the way.' + (cod ? '\nPlease keep Rs ' + d.waTotal + ' ready (cash on delivery).' : '\nIt is already paid, nothing to pay.');
+  } else if (status === 'delivered') {
+    m = 'Hi ' + first + ', your FreshSupply order ' + id + ' has been delivered. Thank you!\nIf anything is not right, reply here and we will fix it.';
+  } else if (status === 'failed' || status === 'cancelled') {
+    m = 'Hi ' + first + ', sorry, we could not complete your FreshSupply order ' + id + '.' + (d.waReason ? '\nReason: ' + d.waReason + '.' : '') + '\nReply here and we will help you order again.';
+  } else {
+    m = 'Hi ' + first + ', thank you for your FreshSupply order ' + id + '.\n' + d.waItems + '\nTotal: Rs ' + d.waTotal + (cod ? ' (cash on delivery)' : ' (paid online)') + '\nDelivery: ' + d.waDate + '.\nWe will message you before we arrive.';
+  }
+  window.open('https://wa.me/' + d.waPhone + '?text=' + encodeURIComponent(m), '_blank', 'noopener');
+}
+
+// ── One tap: confirm a pending order ──
+function quickConfirm(card) {
+  const sel = card.querySelector('.status-select');
+  const btn = card.querySelector('.btn-status-update');
+  if (!sel || !btn) return;
+  sel.value = 'confirmed';
+  updateOrderStatus(btn, card.dataset.orderId);
+  const q = card.querySelector('.order-quick');
+  if (q) q.remove();
+}
 
 // ── Toggle Order Detail ──
 function toggleOrderDetail(headerEl, orderId) {
@@ -358,6 +488,8 @@ async function updateOrderStatus(btn, orderId) {
       if (newStatus !== 'pending') {
         const cancelBtn = card.querySelector('.btn-cancel-order');
         if (cancelBtn) cancelBtn.style.display = 'none';
+        const quick = card.querySelector('.order-quick');
+        if (quick) quick.remove();
       }
       showToast('Status updated to ' + (labels[newStatus] || newStatus));
     } else {
@@ -499,7 +631,9 @@ function showToast(msg) {
 // ── Auto-submit filter on search/status change ──
 document.addEventListener('DOMContentLoaded', function() {
   const search = document.getElementById('orderSearch');
-  const status = document.getElementById('statusFilter');
+  const status = document.getElementById('payFilter');
+  const sort = document.getElementById('sortFilter');
+  if (sort) sort.addEventListener('change', function() { document.getElementById('filterForm').submit(); });
   if (search) {
     let timer;
     search.addEventListener('input', function() {

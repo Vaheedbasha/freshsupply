@@ -116,6 +116,27 @@ catch (Exception $e) {}
     <div class="app-alert app-alert-success" role="status"><?= htmlspecialchars($_GET['msg']) ?></div>
   <?php endif; ?>
 
+  <!-- What needs doing: each tile opens the Orders page already filtered -->
+  <?php
+  $todayN = $tomorrowN = $cartsN = $oldPending = 0;
+  try {
+      $d0 = $nowIst->format('Y-m-d'); $d1 = (clone $nowIst)->modify('+1 day')->format('Y-m-d');
+      $q = db()->prepare("SELECT COUNT(*) FROM orders WHERE delivery_date = ? AND status NOT IN ('cancelled','failed')");
+      $q->execute([$d0]); $todayN = (int)$q->fetchColumn();
+      $q->execute([$d1]); $tomorrowN = (int)$q->fetchColumn();
+      $oldPending = (int)db()->query("SELECT COUNT(*) FROM orders WHERE status='pending' AND created_at < NOW() - INTERVAL 2 HOUR")->fetchColumn();
+      require_once BASEPATH . '/includes/saved_carts.php';
+      fs_ensure_saved_carts_table();
+      $cartsN = (int)db()->query('SELECT COUNT(*) FROM saved_carts WHERE updated_at < NOW() - INTERVAL 30 MINUTE AND updated_at > NOW() - INTERVAL 7 DAY')->fetchColumn();
+  } catch (Throwable $e) {}
+  ?>
+  <div class="stat-grid todo-grid">
+    <a class="stat-card" href="orders.php?when=today" style="text-decoration:none"><div class="stat-value"><?= $todayN ?></div><div class="stat-label">To deliver today</div></a>
+    <a class="stat-card" href="orders.php?when=tomorrow" style="text-decoration:none"><div class="stat-value"><?= $tomorrowN ?></div><div class="stat-label">To deliver tomorrow (pick list)</div></a>
+    <a class="stat-card" href="orders.php?status=pending&amp;sort=old" style="text-decoration:none"><div class="stat-value"><?= $oldPending ?></div><div class="stat-label">Pending over 2 hours</div></a>
+    <a class="stat-card" href="carts.php" style="text-decoration:none"><div class="stat-value"><?= $cartsN ?></div><div class="stat-label">Unfinished carts</div></a>
+  </div>
+
   <!-- Stat Cards -->
   <div class="stat-grid" id="statGrid">
     <div class="stat-card">

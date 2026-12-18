@@ -171,6 +171,11 @@ try {
         $itemsJson, $itemsText, $subtotal, $transport, $total, $instructions, $orderStatus,
     ], $geo ?: []));
 
+    if (isPublicLoggedIn()) {   // the cart became an order: it is no longer an unfinished cart
+        require_once BASEPATH . '/includes/saved_carts.php';
+        fs_forget_saved_cart((int)currentPublicUser()['id']);
+    }
+
     pushToSheets([
         'timestamp'      => date('Y-m-d H:i:s'),
         'order_id'       => $orderId,

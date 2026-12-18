@@ -75,6 +75,7 @@ let searchQuery = '';
 // ── Init ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
   showSkeletons();
+  initViewMenus();
   await loadVegetables();
   hideSkeletons();
   renderMobileList();
@@ -83,27 +84,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateSummaryPanel();
   updateCartUI();
   updateBottomNavBadge();
+  window.dispatchEvent(new Event('fs:ready'));   // the first catalogue is on screen: the app intro can go
 });
 
 // ── Show skeleton placeholders ────────────────────────────────
 function showSkeletons() {
+  // The page already ships grey placeholder cards (index.php), so there is nothing to draw
+  // unless a list is empty for some other reason.
   ['veggieListMobile', 'veggieListDesktop'].forEach(id => {
     const el = document.getElementById(id);
-    if (!el) return;
-    el.innerHTML = Array(6).fill(`
-      <div class="veg-skeleton">
-        <div class="veg-skel-img skeleton-pulse"></div>
-        <div class="veg-skel-info">
-          <div class="veg-skel-line w-60 skeleton-pulse"></div>
-          <div class="veg-skel-line w-40 skeleton-pulse"></div>
-        </div>
-        <div class="veg-skel-ctrl">
-          <div class="veg-skel-btn skeleton-pulse"></div>
-          <div class="veg-skel-input skeleton-pulse"></div>
-          <div class="veg-skel-btn skeleton-pulse"></div>
-        </div>
-      </div>
-    `).join('');
+    if (!el || el.querySelector('.fs-sk')) return;
+    el.innerHTML = Array(id === 'veggieListMobile' ? 9 : 10).fill(
+      '<div class="fs-sk" aria-hidden="true"><div class="fs-sk-img"></div><div class="fs-sk-line"></div>'
+      + '<div class="fs-sk-line fs-sk-short"></div><div class="fs-sk-chips"><i></i><i></i><i></i></div></div>'
+    ).join('');
   });
 }
 
@@ -112,17 +106,29 @@ function hideSkeletons() {
 }
 
 // ── Load vegetables from DB via API ───────────────────────────
+let catalogueLoadFailed = false;
+
+/** Fetches the list; a weak connection gets two more quiet tries. Returns true when the list arrived. */
 async function loadVegetables() {
-  try {
-    const res  = await fetch(fsUrl('api/vegetables.php?action=list'));
-    const data = await res.json();
-    if (data.success && Array.isArray(data.vegetables)) {
-      VEGETABLES = data.vegetables;
-      catalogueDemo = !!data.demo;
+  catalogueLoadFailed = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res  = await fetch(fsUrl('api/vegetables.php?action=list'));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data.success && Array.isArray(data.vegetables)) {
+        VEGETABLES = data.vegetables;
+        catalogueDemo = !!data.demo;
+        return true;
+      }
+      throw new Error('Unexpected answer');
+    } catch (e) {
+      console.error('Failed to load vegetables:', e);
+      if (attempt < 2) await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
     }
-  } catch (e) {
-    console.error('Failed to load vegetables:', e);
   }
+  catalogueLoadFailed = true;
+  return false;
 }
 
 // ── Search/filter vegetables ──────────────────────────────────
@@ -141,8 +147,8 @@ function filterVegetables() {
 }
 
 function getFilteredVegetables() {
-  if (!searchQuery) return VEGETABLES;
-  return VEGETABLES.filter(v => v.name.toLowerCase().includes(searchQuery));
+  const list = searchQuery ? VEGETABLES.filter(v => v.name.toLowerCase().includes(searchQuery)) : VEGETABLES;
+  return viewApply(list);
 }
 
 let revealCards = true; // entrance animation on first paint only
@@ -197,12 +203,41 @@ function cartBarNote(subtotal) {
   return 'Free delivery';
 }
 
+/** Nothing to show: the list would not load, or the shop has nothing on sale. Either way there is a button to try again. */
 function catalogueEmptyHtml() {
-  return `<div class="veggie-loading" style="text-align:center;padding:32px 16px;">
-    <p style="font-weight:600;margin-bottom:6px;">No vegetables available</p>
-    <span style="font-size:13px;color:var(--text-muted);">Please try again in a moment.</span>
+  const failed = catalogueLoadFailed;
+  return `<div class="veggie-loading fs-empty">
+    <p>${failed ? "Couldn't load the vegetables" : 'No vegetables available'}</p>
+    <span>${failed ? 'Check your internet connection and try again.' : 'Please try again in a moment.'}</span>
+    <button type="button" class="fs-retry" onclick="retryCatalogue()">Try again</button>
   </div>`;
 }
+
+/** The list is there but the search or the filter hides all of it. */
+function noMatchHtml() {
+  if (searchQuery) {
+    return `<div class="veggie-loading fs-empty">
+      <p>No results for "${escHtml(searchQuery)}"</p>
+      <span>Try a different search term</span>
+    </div>`;
+  }
+  return `<div class="veggie-loading fs-empty">
+    <p>No vegetables match this filter</p>
+    <button type="button" class="fs-retry" onclick="resetView()">Clear filter</button>
+  </div>`;
+}
+
+/** "Try again" under the empty message: show the grey cards, ask the server again, draw what comes back. */
+async function retryCatalogue() {
+  ['veggieListMobile', 'veggieListDesktop'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+  showSkeletons();
+  await loadVegetables();
+  renderMobileList();
+  renderDesktopList();
+  updateSummaryPanel();
+}
+// Back online with an empty list: try again without being asked
+window.addEventListener('online', () => { if (!VEGETABLES.length && document.getElementById('veggieListMobile')) retryCatalogue(); });
 
 // ── Refresh prices (called by refresh button) ─────────────────
 async function refreshPrices() {
@@ -212,7 +247,7 @@ async function refreshPrices() {
     if (btn) btn.classList.add('spinning');
   });
 
-  await loadVegetables();
+  const ok = await loadVegetables();
   renderMobileList();
   renderDesktopList();
   updateSummaryPanel();
@@ -222,8 +257,7 @@ async function refreshPrices() {
     if (btn) btn.classList.remove('spinning');
   });
 
-  // Show toast
-  showToast('Prices updated!');
+  showToast(ok ? 'Prices updated!' : 'Could not update prices. Check your internet connection.');
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -236,12 +270,7 @@ function renderMobileList() {
   const filtered = getFilteredVegetables();
 
   if (!filtered.length) {
-    list.innerHTML = VEGETABLES.length
-      ? `<div class="veggie-loading" style="text-align:center;padding:32px 16px;">
-           <p style="font-weight:600;margin-bottom:6px;">No results for "${escHtml(searchQuery)}"</p>
-           <span style="font-size:13px;color:var(--text-muted);">Try a different search term</span>
-         </div>`
-      : catalogueEmptyHtml();
+    list.innerHTML = VEGETABLES.length ? noMatchHtml() : catalogueEmptyHtml();
     return;
   }
 
@@ -338,8 +367,9 @@ function pickHtml(veg, ctx) {
           + ' onclick="pickWeight(\'' + id + '\',' + w + ',\'' + ctx + '\')">' + weightLabel(w) + '</button>').join('')
       + '</div>';
   }
-  // Pieces, bunches and other units: no chooser. ADD adds 1, then the card shows the green stepper.
-  return '';
+  // Pieces, bunches and other units: no chooser (ADD adds 1, then the card shows the green stepper),
+  // so a quiet line fills the row where the kg chips would be, and the cards line up.
+  return '<div class="veg-pick veg-note">Sold per ' + escHtml(String(veg.unit || 'piece').toLowerCase()) + '</div>';
 }
 
 /** True when one more tap on "-" takes the item out of the cart (250g of a Kg item, 1 of anything else). */
@@ -383,7 +413,7 @@ function mobileCard(veg, i) {
   return `
     <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="m-card-${veg.veg_id}"${revealAttr(i)}>
-      <div class="veg-media">${photoHtml(veg, unavail)}${buyHtml(veg, 'm', qty, unavail, weight)}</div>
+      <div class="veg-media">${photoHtml(veg, unavail)}${favHtml(veg)}${buyHtml(veg, 'm', qty, unavail, weight)}</div>
       <div class="veggie-info">
         <div class="veggie-name" title="${escHtml(veg.name)}">${escHtml(veg.name)}</div>
         <div class="veggie-price">${priceHtml(veg)}</div>
@@ -402,12 +432,7 @@ function renderDesktopList() {
   const filtered = getFilteredVegetables();
 
   if (!filtered.length) {
-    list.innerHTML = VEGETABLES.length
-      ? `<div class="veggie-loading" style="text-align:center;padding:32px 16px;">
-           <p style="font-weight:600;margin-bottom:6px;">No results for "${escHtml(searchQuery)}"</p>
-           <span style="font-size:13px;color:var(--text-muted);">Try a different search term</span>
-         </div>`
-      : catalogueEmptyHtml();
+    list.innerHTML = VEGETABLES.length ? noMatchHtml() : catalogueEmptyHtml();
     return;
   }
 
@@ -422,7 +447,7 @@ function desktopRow(veg, i) {
   return `
     <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="d-card-${veg.veg_id}"${revealAttr(i)}>
-      <div class="veg-media">${photoHtml(veg, unavail)}</div>
+      <div class="veg-media">${photoHtml(veg, unavail)}${favHtml(veg)}</div>
       <div class="d-veg-info">
         <span class="d-veg-name">${escHtml(veg.name)}</span>
         <span class="d-veg-price">${priceHtml(veg)}</span>
@@ -597,6 +622,7 @@ function applyQtyChange(vegId, qty, ctx) {
   updateCartUI();
   updateBottomNavBadge();
   syncCard(vegId);
+  window.dispatchEvent(new Event('fs:cart'));   // the offer strip's + buttons follow the cart
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -823,4 +849,85 @@ function showToast(msg) {
     t.classList.remove('show');
     t.removeAttribute('role');
   }, 2500);
+}
+
+// ══════════════════════════════════════════════════════════════
+// FAVOURITES, SORT & FILTER
+// Favourites live on this phone (the heart on a card); the Sort & filter menu can show only them.
+// ══════════════════════════════════════════════════════════════
+const FAV_KEY  = 'fs_favs';
+const HEART_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 2.7 4.5 6.4 4.5c2.1 0 3.8 1.2 5.6 3.4 1.8-2.2 3.5-3.4 5.6-3.4 3.7 0 5.5 3.8 4 7.2C19.5 16.4 12 21 12 21z"/></svg>';
+
+function readIds(key) {
+  try { const a = JSON.parse(localStorage.getItem(key)); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch (e) { return []; }
+}
+function writeIds(key, list) { try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* private mode: hearts last until the page closes */ } }
+function isFav(id) { return readIds(FAV_KEY).indexOf(id) !== -1; }
+
+function favHtml(veg) {
+  const on = isFav(veg.veg_id);
+  return '<button type="button" class="fs-fav' + (on ? ' on' : '') + '" data-fav="' + escHtml(veg.veg_id) + '" aria-pressed="' + on + '"'
+    + ' aria-label="' + (on ? 'Remove ' : 'Save ') + escHtml(veg.name) + (on ? ' from favourites' : ' to favourites') + '"'
+    + ' onclick="toggleFav(\'' + escHtml(veg.veg_id) + '\', event)">' + HEART_SVG + '</button>';
+}
+
+function toggleFav(id, ev) {
+  if (ev) ev.stopPropagation();
+  const favs = readIds(FAV_KEY), i = favs.indexOf(id);
+  if (i === -1) favs.unshift(id); else favs.splice(i, 1);
+  writeIds(FAV_KEY, favs.slice(0, 40));
+  const on = i === -1, veg = VEGETABLES.find(v => v.veg_id === id);
+  document.querySelectorAll('.fs-fav').forEach(b => {
+    if (b.dataset.fav !== id) return;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', (on ? 'Remove ' : 'Save ') + (veg ? veg.name : '') + (on ? ' from favourites' : ' to favourites'));
+  });
+  if (view.show === 'fav') rerenderLists();   // an unhearted item leaves the Favourites view
+}
+
+// ── Sort & filter ─────────────────────────────────────────────
+const view = { sort: 'default', show: 'all' };
+
+function viewApply(list) {
+  let out = list;
+  if (view.show === 'fav')       { const f = readIds(FAV_KEY); out = out.filter(v => f.indexOf(v.veg_id) !== -1); }
+  else if (view.show === 'kg')   out = out.filter(v => isWeightBased(v.unit));
+  else if (view.show === 'pc')   out = out.filter(v => !isWeightBased(v.unit));
+  else if (view.show === 'cart') out = out.filter(v => Cart.has(v.veg_id));
+  if (view.sort !== 'default') {
+    const p = v => parseFloat(v.price) || 0;
+    out = out.slice();
+    if (view.sort === 'low')       out.sort((a, b) => p(a) - p(b));
+    else if (view.sort === 'high') out.sort((a, b) => p(b) - p(a));
+    else                           out.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  }
+  return out;
+}
+
+function rerenderLists() { renderMobileList(); renderDesktopList(); }
+
+function paintView() {
+  const active = view.sort !== 'default' || view.show !== 'all';
+  document.querySelectorAll('.fs-view [data-sort]').forEach(b => { const on = b.dataset.sort === view.sort; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  document.querySelectorAll('.fs-view [data-show]').forEach(b => { const on = b.dataset.show === view.show; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  document.querySelectorAll('.fs-view-btn').forEach(b => b.classList.toggle('is-active', active));
+  document.querySelectorAll('[data-view-clear]').forEach(b => { b.hidden = !active; });
+}
+
+function resetView() { view.sort = 'default'; view.show = 'all'; paintView(); rerenderLists(); }
+
+function initViewMenus() {
+  document.querySelectorAll('.fs-view').forEach(box => {
+    box.addEventListener('click', e => {
+      if (e.target.closest('[data-view-clear]')) { resetView(); return; }
+      const b = e.target.closest('[data-sort],[data-show]');
+      if (!b) return;
+      if (b.dataset.sort) view.sort = b.dataset.sort;
+      if (b.dataset.show) view.show = b.dataset.show;
+      paintView();
+      rerenderLists();
+    });
+  });
+  paintView();
 }

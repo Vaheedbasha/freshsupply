@@ -1052,8 +1052,114 @@ html[lang="hi"] .veggie-card:not(.in-cart) .qty-btn.plus, html[lang="te"] .veggi
 @media (max-width: 767.98px) {
   .veggie-card .veggie-name {
     white-space: normal !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
-    min-height: 2.5em; font-size: 12.5px !important; line-height: 1.25;
+    min-height: 0; font-size: 12.5px !important; line-height: 1.25;
   }
   .veggie-card .veggie-perkg, .veggie-card .veggie-unit, .veggie-card .veggie-for { font-size: 11px; }
   .veg-chip { font-size: 11px; }
+}
+
+
+/* ======== Offer strip above the vegetables ======== */
+.fs-offers { position: relative; margin: 8px 12px 0; border: 1px solid var(--fs-line); border-radius: 14px; background: var(--fs-surface-2); overflow: hidden; }
+@media (min-width: 768px) { .fs-offers { max-width: 1264px; margin: 14px auto 0; } }
+@media (min-width: 1300px) { .fs-offers { margin-left: auto; margin-right: auto; } }
+.fs-offers[hidden] { display: none; }
+.fs-offers-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.fs-offers-track::-webkit-scrollbar { display: none; }
+.fs-offer { flex: 0 0 100%; scroll-snap-align: start; box-sizing: border-box; min-height: 42px; padding: 8px 46px 8px 14px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fs-offer-tag { flex-shrink: 0; padding: 2px 8px; border-radius: var(--fs-r-pill); background: var(--fs-leaf); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.fs-offer-title { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 13.5px; line-height: 1.25; font-weight: 700; color: var(--fs-ink); overflow-wrap: anywhere; }
+.fs-offer-price { flex-shrink: 0; font-size: 14px; font-weight: 800; color: var(--fs-leaf); }
+.fs-offers-close { position: absolute; top: 0; right: 0; bottom: 0; width: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--fs-ink-2); cursor: pointer; }
+.fs-offers-close:hover { color: var(--fs-ink); }
+.fs-offers-close:focus-visible { outline: 2px solid var(--fs-leaf); outline-offset: -4px; border-radius: 12px; }
+
+/* ======== Loading placeholders: cards shaped like the real ones, one light sweep each ======== */
+.fs-sk { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 7px; border-radius: 12px; }
+.fs-sk-img, .fs-sk-line, .fs-sk-chips i { background: #EEE6C5; border-radius: 10px; }
+.fs-sk-img { aspect-ratio: 5 / 4; border-radius: 12px; }
+.fs-sk-line { height: 11px; width: 80%; }
+.fs-sk-short { width: 45%; height: 14px; }
+.fs-sk-chips { display: flex; gap: 4px; }
+.fs-sk-chips i { flex: 1; height: 26px; border-radius: 8px; }
+.fs-sk::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+  animation: fsSkSweep 1.3s ease-in-out infinite;
+}
+@keyframes fsSkSweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .fs-sk::after { animation: none; display: none; } }
+@media (min-width: 768px) { .fs-sk-img { aspect-ratio: 4 / 3; } .fs-sk-chips i { height: 30px; } }
+
+/* ======== Offer "+" button, sort & filter, hearts, notes, retry, offline banner ======== */
+.fs-offer-add {
+  flex-shrink: 0; margin-left: auto; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; padding: 0;
+  border: 1.5px solid var(--fs-leaf); background: var(--fs-surface); color: var(--fs-leaf); cursor: pointer;
+  transition: transform .15s var(--fs-spring), background .15s, color .15s;
+}
+.fs-offer-add::before { content: ""; position: absolute; width: 44px; height: 44px; }   /* a 44 px tap area around the small button */
+.fs-offer-add { position: relative; }
+.fs-offer-add:active { transform: scale(.88); }
+.fs-offer-add.is-in { background: var(--fs-leaf); color: #fff; }
+.fs-offer-add.is-in svg { display: none; }
+.fs-offer-add.is-in::after { content: "\2713"; font-size: 15px; font-weight: 800; line-height: 1; }
+.fs-offer-add:focus-visible { outline: 3px solid var(--fs-ink); outline-offset: 2px; }
+.fs-offer-title + .fs-offer-add, .fs-offer-price + .fs-offer-add { margin-left: auto; }
+
+
+.fs-title-actions { display: flex; align-items: center; gap: 8px; }
+.fs-view-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: var(--fs-r-pill);
+  border: 1px solid var(--fs-line-strong); background: var(--fs-surface); color: var(--fs-ink); font: 700 12.5px/1 var(--fs-font-body); cursor: pointer; white-space: nowrap;
+}
+.fs-view-btn[aria-expanded="true"], .fs-view-btn.is-active { border-color: var(--fs-leaf); color: var(--fs-leaf); }
+.fs-view-dot { display: none; position: absolute; top: 5px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--fs-saffron); border: 1.5px solid var(--fs-surface); }
+.fs-view-btn.is-active .fs-view-dot { display: block; }
+.fs-view-btn:focus-visible { outline: 3px solid var(--fs-ink); outline-offset: 2px; }
+.fs-view-pop { min-width: 236px; padding: 10px; }
+.fs-view-h { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--fs-ink-3); margin: 2px 2px 6px; }
+.fs-view-grp { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.fs-view-opt { height: 34px; padding: 0 12px; border-radius: var(--fs-r-pill); border: 1px solid var(--fs-line-strong); background: var(--fs-surface); color: var(--fs-ink-2); font: 700 12.5px/1 var(--fs-font-body); cursor: pointer; }
+.fs-view-opt.is-on { background: var(--fs-leaf); border-color: var(--fs-leaf); color: #fff; }
+.fs-view-opt:focus-visible { outline: 3px solid var(--fs-ink); outline-offset: 2px; }
+.fs-view-clear { display: block; width: 100%; height: 38px; border: 0; border-radius: 10px; background: var(--fs-leaf-tint); color: var(--fs-leaf); font: 800 13px/1 var(--fs-font-body); cursor: pointer; }
+.fs-view-clear[hidden] { display: none; }
+
+.veg-media { position: relative; }
+.fs-fav {
+  position: absolute; top: 5px; right: 5px; z-index: 2; width: 28px; height: 28px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  border: 0; background: rgba(255,255,255,.88); color: var(--fs-ink-3); cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.18);
+  transition: transform .15s var(--fs-spring), color .15s;
+}
+.fs-fav::before { content: ""; position: absolute; inset: -8px; }
+.fs-fav svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.fs-fav.on { color: #D9304F; }
+.fs-fav.on svg { fill: currentColor; }
+.fs-fav:active { transform: scale(.85); }
+.fs-fav:focus-visible { outline: 3px solid var(--fs-ink); outline-offset: 2px; }
+.veggie-unavailable .fs-fav { display: none; }
+
+.veg-note { display: flex; align-items: center; justify-content: center; height: 28px; border-radius: 8px; background: var(--fs-leaf-tint); color: var(--fs-leaf); font: 700 11px/1 var(--fs-font-body); letter-spacing: -0.01em; }
+@media (min-width: 768px) { .d-veg-row .veg-note { height: 30px; font-size: 12px; } }
+
+.fs-empty { grid-column: 1 / -1; text-align: center; padding: 32px 16px; }
+.fs-empty p { font-weight: 700; margin: 0 0 6px; color: var(--fs-ink); }
+.fs-empty span { display: block; font-size: 13px; color: var(--fs-ink-3); }
+.fs-retry { margin-top: 14px; min-height: 44px; padding: 0 22px; border: 0; border-radius: var(--fs-r-pill); background: var(--fs-leaf); color: #fff; font: 800 14px/1 var(--fs-font-body); cursor: pointer; }
+.fs-retry:active { transform: scale(.96); }
+.fs-retry:focus-visible { outline: 3px solid var(--fs-ink); outline-offset: 2px; }
+
+.fs-offline { padding: 7px 14px; background: #3D3A1F; color: #fff; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.35; }
+.fs-offline[hidden] { display: none; }
+.fs-offline.is-back { background: var(--fs-leaf); }
+
+/* ADD is a plain "+" in every language: a small pill that says the same thing everywhere */
+.veggie-card:not(.in-cart) .qty-btn.plus::after, .d-veg-row:not(.in-cart) .qty-btn.plus::after,
+html[lang="hi"] .veggie-card:not(.in-cart) .qty-btn.plus::after, html[lang="hi"] .d-veg-row:not(.in-cart) .qty-btn.plus::after,
+html[lang="te"] .veggie-card:not(.in-cart) .qty-btn.plus::after, html[lang="te"] .d-veg-row:not(.in-cart) .qty-btn.plus::after {
+  content: "+"; font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: 0;
+}
+@media (max-width: 767.98px) {
+  .veggie-card:not(.in-cart) .qty-btn.plus { width: 38px !important; }
+  .veggie-card:not(.in-cart) .qty-btn.plus::after { font-size: 21px; }
 }

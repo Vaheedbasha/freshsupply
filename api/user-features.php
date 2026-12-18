@@ -127,6 +127,8 @@ if ($method === 'POST' && $action === 'delete_account') {
             acctJson(['success' => false, 'message' => 'You have an order that is not delivered yet. Please delete your account after it arrives, or contact us if you need it sooner.']);
         }
 
+        require_once BASEPATH . '/includes/saved_carts.php';
+        fs_forget_saved_cart($userId);   // before the transaction: creating the table would end it early
         db()->beginTransaction();
         db()->prepare('DELETE FROM vegetable_reviews WHERE user_id = ?')->execute([$userId]);
         db()->prepare('DELETE FROM user_addresses WHERE user_id = ?')->execute([$userId]);

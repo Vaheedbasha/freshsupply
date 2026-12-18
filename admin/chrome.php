@@ -25,6 +25,7 @@ function adminIcon(string $name, int $size = 20): string
         'search'    => '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
         'trash'     => '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>',
         'camera'    => '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+        'offers'    => '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
         'alert'     => '<path d="M12 3l10 18H2z"/><line x1="12" y1="10" x2="12" y2="14"/><line x1="12" y1="17.5" x2="12" y2="17.6"/>',
     ];
     $p = $paths[$name] ?? '';
@@ -41,6 +42,7 @@ function adminNavItems(bool $isFull): array
     if ($isFull) {
         $items[] = ['key' => 'vegetables', 'href' => 'vegetables.php', 'label' => 'Vegetables', 'icon' => 'vegetables'];
         $items[] = ['key' => 'customers',  'href' => 'customers.php',  'label' => 'Customers',  'icon' => 'users'];
+        $items[] = ['key' => 'offers',     'href' => 'offers.php',     'label' => 'Offers',     'icon' => 'offers'];
         $items[] = ['key' => 'settings',   'href' => 'settings.php',   'label' => 'Settings',   'icon' => 'settings'];
     }
     return $items;
@@ -49,7 +51,7 @@ function adminNavItems(bool $isFull): array
 /**
  * Print the top bar, side menu and phone tab bar.
  *
- * @param string   $active       key of the current page: index, orders, vegetables, customers, settings, security
+ * @param string   $active       key of the current page: index, orders, vegetables, customers, offers, settings, security
  * @param string   $title        page name shown in the top bar
  * @param array    $admin        currentAdmin()
  * @param bool     $isFull       full admin or order manager

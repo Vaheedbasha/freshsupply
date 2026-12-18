@@ -5,6 +5,7 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/store.php';
+require_once BASEPATH . '/includes/offers.php';
 
 $storeOpen  = isStoreOpen();
 $openTime   = getStoreOpenTime();
@@ -12,7 +13,29 @@ $minOrder   = getMinOrderValue();
 $transport  = TRANSPORT_FEE;
 
 $pageTitle   = "Today's Order";
-$pageScripts = ['assets/js/app.js'];
+$pageScripts = ['assets/js/app.js', 'assets/js/offers.js'];
+$offers      = fs_active_offers();   // the strip above the vegetables; empty means no strip
+
+/** Grey placeholder cards, drawn with the page so something is on screen before the catalogue arrives. */
+function fsSkeletonCards(int $n): string {
+    $card = '<div class="fs-sk" aria-hidden="true"><div class="fs-sk-img"></div><div class="fs-sk-line"></div><div class="fs-sk-line fs-sk-short"></div><div class="fs-sk-chips"><i></i><i></i><i></i></div></div>';
+    return '<span class="visually-hidden">Loading catalogue…</span>' . str_repeat($card, $n);
+}
+/** The Sort & filter drop-down beside "Refresh prices"; $n keeps ids unique (phone and desktop each have one). */
+function fsViewMenu(string $n): string {
+    $opt = fn(string $attr, string $val, string $label, bool $on = false) =>
+        '<button type="button" class="fs-view-opt' . ($on ? ' is-on' : '') . '" ' . $attr . '="' . $val . '" aria-pressed="' . ($on ? 'true' : 'false') . '">' . $label . '</button>';
+    return '<div class="hdr-menu fs-view" data-menu>'
+        . '<button type="button" class="fs-view-btn" data-menu-btn aria-haspopup="true" aria-expanded="false" aria-controls="viewMenu' . $n . '">'
+        . '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>'
+        . '<span>Sort &amp; filter</span><i class="fs-view-dot" aria-hidden="true"></i></button>'
+        . '<div class="hdr-popover fs-view-pop" id="viewMenu' . $n . '" hidden>'
+        . '<div class="fs-view-h">Sort by</div><div class="fs-view-grp">'
+        . $opt('data-sort', 'default', 'Recommended', true) . $opt('data-sort', 'low', 'Price: low to high') . $opt('data-sort', 'high', 'Price: high to low') . $opt('data-sort', 'az', 'A to Z')
+        . '</div><div class="fs-view-h">Show</div><div class="fs-view-grp">'
+        . $opt('data-show', 'all', 'All', true) . $opt('data-show', 'fav', 'Favourites') . $opt('data-show', 'kg', 'Sold by kg') . $opt('data-show', 'pc', 'Pieces &amp; bunches') . $opt('data-show', 'cart', 'In my cart')
+        . '</div><button type="button" class="fs-view-clear" data-view-clear hidden>Clear</button></div></div>';
+}
 $headerSearch = true;   // the search box lives in the sticky header on this page
 
 ob_start();
@@ -64,6 +87,26 @@ ob_start();
   <button type="button" class="install-bar-close" id="installBarClose" aria-label="Close install offer">&times;</button>
 </div>
 
+<?php if ($offers): $sig = md5(json_encode($offers)); ?>
+<!-- Offers: a slim strip that slides by itself when there is more than one; the cross closes it until the offers change -->
+<section class="fs-offers" id="fsOffers" data-sig="<?= htmlspecialchars($sig) ?>" aria-label="Offers" aria-roledescription="carousel">
+  <div class="fs-offers-track" id="fsOffersTrack">
+    <?php foreach ($offers as $i => $o): $price = fs_offer_price_text($o['price']); ?>
+    <div class="fs-offer" role="group" aria-roledescription="slide" aria-label="<?= $i + 1 ?> / <?= count($offers) ?>">
+      <span class="fs-offer-tag">Offer</span>
+      <span class="fs-offer-title"><?= htmlspecialchars($o['title']) ?></span>
+      <?php if ($price !== ''): ?><span class="fs-offer-price"><?= htmlspecialchars($price) ?><?= $o['unit'] !== '' ? '/' . htmlspecialchars($o['unit']) : '' ?></span><?php endif; ?>
+      <?php if (!empty($o['veg_id'])): ?><button type="button" class="fs-offer-add" data-veg="<?= htmlspecialchars($o['veg_id']) ?>" aria-label="Add <?= htmlspecialchars($o['title']) ?> to cart"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><?php endif; ?>
+    </div>
+    <?php endforeach; ?>
+  </div>
+  <button type="button" class="fs-offers-close" id="fsOffersClose" aria-label="Close offers">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+</section>
+<script>try{var fo=document.getElementById('fsOffers');if(localStorage.getItem('fs_offers_closed')===fo.dataset.sig)fo.hidden=true;}catch(e){}</script>
+<?php endif; ?>
+
 <!-- ── MOBILE ─────────────────────────────────────────────── -->
 <main class="page-wrapper d-md-none">
   <div class="page-section-title">
@@ -72,6 +115,8 @@ ob_start();
         <h2>Vegetables</h2>
         <p>Today's prices</p>
       </div>
+      <div class="fs-title-actions">
+      <?= fsViewMenu('M') ?>
       <button class="refresh-prices-btn" id="refreshBtn" onclick="refreshPrices()"
               aria-label="Refresh vegetable prices">
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
@@ -84,11 +129,12 @@ ob_start();
   <!-- Wrap the text here -->
   <span class="btn-text">Refresh Prices</span>
 </button>
+      </div>
 
     </div>
   </div>
   <div class="veggie-list" id="veggieListMobile">
-    <div class="veggie-loading">Loading catalogue…</div>
+    <?= fsSkeletonCards(9) ?>
   </div>
 </main>
 
@@ -122,6 +168,8 @@ ob_start();
           <h2 class="split-title">Vegetables</h2>
           <span class="split-sub">Today's prices</span>
         </div>
+        <div class="fs-title-actions">
+        <?= fsViewMenu('D') ?>
         <button class="refresh-prices-btn" id="refreshBtnDesktop" onclick="refreshPrices()"
                 aria-label="Refresh vegetable prices">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
@@ -133,6 +181,7 @@ ob_start();
           </svg>
           Refresh Prices
         </button>
+        </div>
       </div>
       <!-- Desktop search -->
       <!--<div class="veg-search-wrap" style="padding:10px 14px 0;border-bottom:1px solid var(--border);">-->
@@ -147,7 +196,7 @@ ob_start();
       <!--         aria-label="Search vegetables" autocomplete="off">-->
       <!--</div>-->
       <div class="veggie-list-desktop" id="veggieListDesktop">
-        <div class="veggie-loading">Loading catalogue…</div>
+        <?= fsSkeletonCards(10) ?>
       </div>
     </div>
 

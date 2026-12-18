@@ -1302,6 +1302,152 @@ t('product photos are small enough for a phone card, and big uploads get shrunk'
     }
 });
 
+echo "\nOffer strip, app intro and loading cards\n";
+require_once BASEPATH_T . '/includes/db.php'; require_once BASEPATH_T . '/includes/offers.php'; fs_ensure_offers_table();
+t('offers page: full admins only, validates input, and needs the security token', function () use ($BASE, $pdo) {
+    [$s, $hdr] = (new Client($BASE))->req('GET', '/admin/offers.php');
+    ok($s === 302 && stripos($hdr, 'login.php') !== false, "signed-out visitor got HTTP $s");
+    ensureAdmin($pdo, 'sectest_off', 'Sec#Off-12345');
+    $pdo->prepare("UPDATE admins SET role='order_manager' WHERE username=?")->execute(['sectest_off']);
+    $m = adminLogin($BASE, 'sectest_off', 'Sec#Off-12345');
+    [$s2] = $m->req('GET', '/admin/offers.php');
+    ok($s2 === 403, "order manager got HTTP $s2");
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['sectest_off']);
+    [$s3] = (new Client($BASE))->req('POST', '/admin/offers.php', http_build_query(['do' => 'add', 'title' => 'x']), ['Content-Type: application/x-www-form-urlencoded'], false);
+    ok($s3 === 403 || $s3 === 302, "signed-out POST got HTTP $s3");
+});
+t('offers: an added offer shows on the shop page, switching it off or deleting it removes it, bad input is refused', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $pdo->exec('DELETE FROM offers');
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    $post = fn(array $f) => $a->req('POST', '/admin/offers.php', http_build_query($f), ['Content-Type: application/x-www-form-urlencoded'], false);
+    $post(['do' => 'add', 'title' => 'Sweet corn', 'price' => '12', 'unit' => 'pc']);
+    $post(['do' => 'add', 'title' => 'Bad price', 'price' => '-5', 'unit' => 'pc']);
+    $post(['do' => 'add', 'title' => 'Past day', 'price' => '5', 'unit' => 'kg', 'ends_on' => '2020-01-01']);
+    $post(['do' => 'add', 'title' => '<script>alert(1)</script>', 'unit' => 'pc']);
+    ok((int)$pdo->query('SELECT COUNT(*) FROM offers')->fetchColumn() === 2, 'bad price or past day was accepted, or a good offer was refused');
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'id="fsOffers"') !== false && strpos($home, 'Sweet corn') !== false && strpos($home, '12/pc') !== false, 'the offer is not on the shop page');
+    ok(strpos($home, '<script>alert(1)</script>') === false && strpos($home, '&lt;script&gt;alert(1)') !== false, 'an offer title was not escaped');
+    ok(strpos($home, 'id="fsOffersClose"') !== false, 'the strip has no close button');
+    $id = (int)$pdo->query("SELECT id FROM offers WHERE title='Sweet corn'")->fetchColumn();
+    $post(['do' => 'toggle', 'id' => $id]);
+    [, , , $off] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($off, 'Sweet corn') === false, 'a switched-off offer is still shown');
+    $post(['do' => 'delete', 'id' => $id]);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM offers WHERE id=$id")->fetchColumn() === 0, 'delete did not remove the offer');
+    $pdo->exec('DELETE FROM offers');
+    [, , , $none] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($none, 'id="fsOffers"') === false, 'the strip shows with no offers');
+});
+t('offers: an offer past its last day is not shown; the strip slides only when asked and respects reduced motion', function () use ($BASE, $pdo) {
+    $pdo->exec('DELETE FROM offers');
+    $pdo->prepare('INSERT INTO offers (title, price, unit, ends_on) VALUES (?,?,?,?)')->execute(['Old offer', 5, 'kg', date('Y-m-d', strtotime('-1 day'))]);
+    $pdo->prepare('INSERT INTO offers (title, price, unit, ends_on) VALUES (?,?,?,?)')->execute(['Last day offer', 5, 'kg', date('Y-m-d')]);
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'Old offer') === false, 'an ended offer is shown');
+    ok(strpos($home, 'Last day offer') !== false, 'an offer is hidden on its last day');
+    $pdo->exec('DELETE FROM offers');
+    $js = file_get_contents(BASEPATH_T . '/assets/js/offers.js');
+    ok(strpos($js, 'prefers-reduced-motion') !== false && strpos($js, 'visibilitychange') !== false && strpos($js, 'IntersectionObserver') !== false, 'the slider does not pause when hidden or for reduced motion');
+    ok(strpos($js, 'fs_offers_closed') !== false, 'closing the strip is not remembered');
+});
+t('app intro: only in the installed app, once per launch, skipped for reduced motion, and never blocks the page', function () {
+    $l = file_get_contents(BASEPATH_T . '/components/layout.php');
+    ok(strpos($l, '@media (display-mode: standalone)') !== false, 'the intro is not limited to the installed app');
+    ok(strpos($l, "sessionStorage.getItem('fs_splash')") !== false && strpos($l, 'prefers-reduced-motion') !== false, 'the intro can replay or ignores reduced motion');
+    ok(strpos($l, 'setTimeout(hide, 1500)') !== false && strpos($l, "'fs:ready'") !== false, 'the intro has no time limit or does not follow the catalogue');
+    ok(strpos(file_get_contents(BASEPATH_T . '/assets/js/app.js'), "dispatchEvent(new Event('fs:ready'))") !== false, 'the shop does not announce that the catalogue is ready');
+});
+t('loading cards ship with the page and match the three-column grid', function () use ($BASE) {
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(substr_count($home, 'class="fs-sk"') === 19, 'expected 9 phone and 10 desktop placeholder cards, found ' . substr_count($home, 'class="fs-sk"'));
+    ok(strpos($home, 'Loading catalogue') !== false, 'screen readers get no loading message');
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-premium.css');
+    ok(strpos($css, '.fs-sk::after') !== false && strpos($css, 'prefers-reduced-motion') !== false, 'no shimmer, or it ignores reduced motion');
+});
+
+
+echo "\nUnfinished carts, retry, offline banner, orders filters\n";
+require_once BASEPATH_T . '/includes/saved_carts.php'; fs_ensure_saved_carts_table();
+t('saved cart: guests are not tracked; a signed-in cart is stored with the shop\'s own names and prices; bad lines are dropped; an empty cart is forgotten', function () use ($BASE, $pdo, $tomato) {
+    [, , $g] = (new Client($BASE))->withCsrf()->req('POST', '/api/saved-cart.php', ['items' => [['id' => $tomato['veg_id'], 'qty' => 1]]]);
+    ok(is_array($g) && empty($g['success']), 'a guest cart was stored');
+    $uid = publicUser($pdo, 'cart_sync@example.test', 'Cart#Sync-1234');
+    $c = pubLoginClient($BASE, 'cart_sync@example.test', 'Cart#Sync-1234');
+    [, , $j] = $c->req('POST', '/api/saved-cart.php', ['items' => [
+        ['id' => $tomato['veg_id'], 'qty' => 2, 'price' => 0.01, 'name' => 'Free'],
+        ['id' => 'no-such-veg', 'qty' => 1],
+        ['id' => $tomato['veg_id'], 'qty' => -3],
+    ]]);
+    ok(!empty($j['success']), 'signed-in cart was refused: ' . json_encode($j));
+    $row = $pdo->prepare('SELECT items, item_count, subtotal FROM saved_carts WHERE user_id=?'); $row->execute([$uid]); $r = $row->fetch();
+    $lines = json_decode((string)($r['items'] ?? '[]'), true);
+    ok($r && (int)$r['item_count'] === 1 && $lines[0]['name'] === 'Tomato' && near((float)$lines[0]['price'], (float)$tomato['price']), 'cart not stored with the shop\'s own name and price');
+    ok(near((float)$r['subtotal'], round((float)$tomato['price'] * 2, 2)), 'subtotal is not priced by the server');
+    $c->req('POST', '/api/saved-cart.php', ['items' => []]);
+    $row->execute([$uid]);
+    ok(!$row->fetch(), 'an emptied cart is still kept');
+    $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$uid]);
+});
+t('saved cart: placing an order removes it, and the unfinished-carts page is for admins only and lists it with a WhatsApp message', function () use ($BASE, $pdo, $tomato) {
+    [$s0, $h0] = (new Client($BASE))->req('GET', '/admin/carts.php');
+    ok($s0 === 302 && stripos($h0, 'login.php') !== false, "signed-out visitor got HTTP $s0");
+    $uid = publicUser($pdo, 'cart_list@example.test', 'Cart#List-1234');
+    $c = pubLoginClient($BASE, 'cart_list@example.test', 'Cart#List-1234');
+    $c->req('POST', '/api/saved-cart.php', ['items' => [['id' => $tomato['veg_id'], 'qty' => 1]]]);
+    $pdo->prepare('UPDATE saved_carts SET updated_at = NOW() - INTERVAL 2 HOUR WHERE user_id=?')->execute([$uid]);
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    [$s1, , , $page] = $a->req('GET', '/admin/carts.php');
+    ok($s1 === 200 && strpos($page, 'https://wa.me/') !== false && strpos($page, 'Tomato') !== false, 'the cart is not listed with a WhatsApp link');
+    $c->req('POST', '/api/place-order.php', order(['customer_name' => 'Cart List']));
+    $left = $pdo->prepare('SELECT COUNT(*) FROM saved_carts WHERE user_id=?'); $left->execute([$uid]);
+    ok((int)$left->fetchColumn() === 0, 'a saved cart survived placing the order');
+    $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$uid]);
+});
+t('offers: an offer linked to a vegetable on sale shows a + button; an unknown vegetable is refused', function () use ($BASE, $pdo, $tomato) {
+    $pdo->exec('DELETE FROM offers');
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    $post = fn(array $f) => $a->req('POST', '/admin/offers.php', http_build_query($f), ['Content-Type: application/x-www-form-urlencoded'], false);
+    $post(['do' => 'add', 'title' => 'Tomato deal', 'price' => '9', 'unit' => 'kg', 'veg_id' => $tomato['veg_id']]);
+    $post(['do' => 'add', 'title' => 'Ghost deal', 'price' => '9', 'unit' => 'kg', 'veg_id' => 'no-such-veg']);
+    ok((int)$pdo->query('SELECT COUNT(*) FROM offers')->fetchColumn() === 1, 'an offer for an unknown vegetable was saved');
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'class="fs-offer-add"') !== false && strpos($home, 'data-veg="' . $tomato['veg_id'] . '"') !== false, 'the + button is missing');
+    $pdo->prepare('UPDATE vegetables SET is_available=0 WHERE id=?')->execute([$tomato['id']]);
+    [, , , $home2] = (new Client($BASE))->req('GET', '/index.php');
+    $pdo->prepare('UPDATE vegetables SET is_available=1 WHERE id=?')->execute([$tomato['id']]);
+    ok(strpos($home2, 'Tomato deal') !== false && strpos($home2, 'class="fs-offer-add"') === false, 'a + button was shown for a vegetable that is off sale');
+    $pdo->exec('DELETE FROM offers');
+});
+t('shop page: sort & filter menu, retry button and piece note are in place', function () use ($BASE) {
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(substr_count($home, 'class="hdr-menu fs-view"') === 2 && strpos($home, 'data-sort="low"') !== false && strpos($home, 'data-show="fav"') !== false, 'sort & filter menu missing');
+    ok(strpos($home, 'id="fsUsuals"') === false && strpos($home, 'name="fs-logged-in"') !== false, 'the usuals row is back, or the login marker is missing');
+    $js = file_get_contents(BASEPATH_T . '/assets/js/app.js');
+    ok(strpos($js, 'function retryCatalogue') !== false && strpos($js, 'attempt < 3') !== false && strpos($js, 'class="fs-retry"') !== false, 'no retry for a failed list');
+    ok(strpos($js, 'veg-note') !== false && strpos($js, 'function toggleFav') !== false, 'piece note or favourites missing');
+});
+t('offline banner is on every page and says when the phone is back online', function () use ($BASE) {
+    foreach (['/index.php', '/cart.php', '/about.php'] as $p) {
+        [, , , $h] = (new Client($BASE))->req('GET', $p);
+        ok(strpos($h, 'id="fsOffline"') !== false && strpos($h, "addEventListener('offline'") !== false, "offline banner missing on $p");
+    }
+});
+t('admin orders page: filters, status counts, pick list and WhatsApp are safe with odd input and present with good input', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    [$s, , , $bad] = $a->req('GET', '/admin/orders.php?sort=' . rawurlencode("total; DROP TABLE orders") . '&when=' . rawurlencode("x' OR 1=1") . '&pay=%27&status=' . rawurlencode("pending' OR '1'='1"));
+    ok($s === 200 && strpos($bad, 'class="chip') !== false, "odd filter values broke the page (HTTP $s)");
+    [$s2, , , $html] = $a->req('GET', '/admin/orders.php?when=tomorrow&sort=delivery&pay=cod');
+    ok($s2 === 200 && strpos($html, 'Deliver tomorrow') !== false && strpos($html, 'sendWhatsApp') !== false, 'filter chips or WhatsApp missing');
+    ok(preg_match('/data-wa-phone="91\d{10}"/', $html) === 1 || strpos($html, 'No orders') !== false, 'WhatsApp numbers are not in international form');
+    [$s3, , , $dash] = $a->req('GET', '/admin/index.php');
+    ok($s3 === 200 && strpos($dash, 'To deliver tomorrow') !== false, 'dashboard to-do tiles missing');
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

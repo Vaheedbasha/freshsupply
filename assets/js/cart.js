@@ -36,6 +36,26 @@ const Cart = {
   /** Save items array to localStorage */
   _save(items) {
     localStorage.setItem(this.KEY, JSON.stringify(items));
+    Cart._sync();
+  },
+
+  /**
+   * Signed-in customers only: a few seconds after the cart changes, send ids and quantities to the
+   * shop so it can follow up on carts that were never ordered. Nothing is sent when it has not changed.
+   */
+  _sync() {
+    if (!document.querySelector('meta[name="fs-logged-in"][content="1"]')) return;
+    clearTimeout(Cart._syncT);
+    Cart._syncT = setTimeout(function () {
+      const items = Cart.get().map(function (i) { return { id: i.id, qty: i.qty }; });
+      const body = JSON.stringify({ items: items });
+      let last = null;
+      try { last = sessionStorage.getItem('fs_cart_sync'); } catch (e) {}
+      if (last === body || (last === null && !items.length)) return;
+      fetch(fsUrl('api/saved-cart.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true })
+        .then(function (r) { if (r.ok) { try { sessionStorage.setItem('fs_cart_sync', body); } catch (e) {} } })
+        .catch(function () { /* offline: it goes with the next change */ });
+    }, 3000);
   },
 
   /**
@@ -84,6 +104,7 @@ const Cart = {
   /** Clear entire cart */
   clear() {
     localStorage.removeItem(this.KEY);
+    Cart._sync();
     Cart.refreshBadges();
   },
 
@@ -224,3 +245,5 @@ function closeFsDialog() {
 document.addEventListener('DOMContentLoaded', function() {
   Cart.refreshBadges();
 });
+// A signed-in customer who opens the app with a cart already filled: let the shop know about it once
+document.addEventListener("DOMContentLoaded", function () { Cart._sync(); });
