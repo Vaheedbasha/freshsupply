@@ -333,12 +333,14 @@ function shownQty(veg) {
   return inCart > 0 ? inCart : pendingFor(veg);
 }
 
-/** "₹10" big, "₹40/kg" small. Other units: "₹20" and "/ pc". */
+/** "₹10" big, "₹40/kg" small. Other units: "₹20" and "/ pc". In the cart: only the total. */
 function priceHtml(veg) {
   const unitPrice = parseFloat(veg.price) || 0;
   const qty  = shownQty(veg);
   const unit = unitShort(veg.unit);
   const total = fsMoney(fsLineTotal(unitPrice, qty));
+  // In the cart the quantity bar already says how much (2kg, 750g, 3 pc), so the line is just the total.
+  if (Cart.qty(veg.veg_id) > 0) return '<strong>' + total + '</strong>';
   if (isWeightBased(veg.unit)) {
     const odd = QUICK_WEIGHTS.indexOf(qty) === -1;   // e.g. 1.5kg in the cart: say which quantity this is
     return '<strong>' + total + '</strong>'
