@@ -18,12 +18,12 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <style>
     #fsSplash { display: none; }
     @media (display-mode: standalone) {
-      html:not(.no-splash) #fsSplash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0E7A3A; transition: opacity .28s ease, visibility .28s; }
+      html:not(.no-splash) #fsSplash { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0E7A3A; transition: opacity .32s ease, visibility .32s; }
       html:not(.no-splash) #fsSplash.done { opacity: 0; visibility: hidden; pointer-events: none; }
-      .fs-sp-mark { position: relative; width: 112px; height: 112px; animation: fsSpIn .55s cubic-bezier(.34,1.45,.5,1) both; }
+      .fs-sp-mark { position: relative; width: 112px; height: 112px; animation: fsSpIn .42s cubic-bezier(.34,1.45,.5,1) both; }
       .fs-sp-mark svg { position: relative; display: block; width: 100%; height: 100%; }
-      .fs-sp-mark::before { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 2px solid rgba(255,196,20,.55); animation: fsSpRing 1.1s .25s ease-out both; }
-      .fs-sp-word { width: 150px; height: auto; animation: fsSpWord .5s .3s ease-out both; }
+      .fs-sp-mark::before { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 2px solid rgba(255,196,20,.55); animation: fsSpRing .8s .1s ease-out both; }
+      .fs-sp-word { width: 150px; height: auto; animation: fsSpWord .32s .2s ease-out both; }
     }
     @keyframes fsSpIn { from { opacity: 0; transform: scale(.55) rotate(-8deg); } to { opacity: 1; transform: none; } }
     @keyframes fsSpRing { from { opacity: 1; transform: scale(.7); } to { opacity: 0; transform: scale(1.5); } }
@@ -92,19 +92,25 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <?php include __DIR__ . '/footer.php'; ?>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
   <script>
-  /* App intro goes as soon as the first catalogue is drawn (other pages: when loaded), after at least 450 ms so it reads, at most 1.5 s */
+  /* App intro. It leaves once the first catalogue is drawn, but never before it has played in full:
+     the hold is counted from the moment the animation really starts on screen (not from when this script ran,
+     which on a slow first load is long before anything is painted). At most 2.5 s, whatever happens. */
   (function () {
     var s = document.getElementById('fsSplash');
     if (!s || getComputedStyle(s).display === 'none') { if (s) s.remove(); return; }
     try { sessionStorage.setItem('fs_splash', '1'); } catch (e) {}
-    var t0 = performance.now(), gone = false;
-    function hide() {
-      if (gone) return; gone = true;
-      setTimeout(function () { s.classList.add('done'); setTimeout(function () { s.remove(); }, 320); }, Math.max(0, 450 - (performance.now() - t0)));
+    var HOLD = 800, ready = false, started = 0, gone = false;
+    function fade() { s.classList.add('done'); setTimeout(function () { s.remove(); }, 380); }
+    function go() {
+      if (gone || !ready || !started) return;
+      gone = true;
+      setTimeout(fade, Math.max(0, HOLD - (performance.now() - started)));
     }
-    window.addEventListener('fs:ready', hide);
-    window.addEventListener('load', function () { if (!document.getElementById('veggieListMobile')) hide(); });
-    setTimeout(hide, 1500);
+    var mark = s.querySelector('.fs-sp-mark');
+    if (mark) mark.addEventListener('animationstart', function () { if (!started) { started = performance.now(); go(); } });
+    window.addEventListener('fs:ready', function () { ready = true; go(); });
+    window.addEventListener('load', function () { if (!document.getElementById('veggieListMobile')) { ready = true; go(); } });
+    setTimeout(function () { ready = true; if (!started) started = performance.now() - HOLD; go(); }, 2500);
   })();
   </script>
   <script>
