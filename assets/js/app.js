@@ -97,7 +97,7 @@ function showSkeletons() {
     if (!el || el.querySelector('.fs-sk')) return;
     el.innerHTML = Array(id === 'veggieListMobile' ? 9 : 10).fill(
       '<div class="fs-sk" aria-hidden="true"><div class="fs-sk-img"></div><div class="fs-sk-line"></div>'
-      + '<div class="fs-sk-line fs-sk-short"></div><div class="fs-sk-chips"><i></i><i></i><i></i></div></div>'
+      + '<div class="fs-sk-line fs-sk-short"></div></div>'
     ).join('');
   });
 }
@@ -314,7 +314,7 @@ function packLabel(unit) {
 
 // ══════════════════════════════════════════════════════════════
 // QUANTITY PICKER + LIVE PRICE (shared by phone cards and desktop rows)
-//   Kg items:      [250g] [500g] [1kg] chips, then ADD
+//   Kg items:      a pack pill on the photo (tap: 250g, 500g, 1kg), then the + on the photo
 //   Other units:   [-] 1 [+] stepper, then ADD
 // Prices always come from the loaded product data: price x quantity.
 // ══════════════════════════════════════════════════════════════
@@ -351,31 +351,35 @@ function priceHtml(veg) {
         : '<span class="veggie-perkg">' + fsMoney(unitPrice) + '/' + escHtml(unit) + ' &times; ' + qty + '</span>');
 }
 
-/** The selector row under the price. */
-function pickHtml(veg, ctx) {
+/** The pack size on the photo: one small pill. Weight items: tap to step 250g, 500g, 1kg. Pieces and bunches: "1 pc" (fixed). */
+function pickHtml(veg) {
   const id = escHtml(veg.veg_id);
   const unavail = !parseInt(veg.is_available);
-  const dis = unavail ? ' disabled' : '';
   if (isWeightBased(veg.unit)) {
     const cur = shownQty(veg);
-    return '<div class="veg-pick veg-chips" role="group" aria-label="Choose quantity of ' + escHtml(veg.name) + '">'
-      + QUICK_WEIGHTS.map(w =>
-          '<button type="button" class="veg-chip' + (w === cur ? ' active' : '') + '" data-w="' + w + '"'
-          + ' aria-pressed="' + (w === cur) + '"' + dis
-          + ' onclick="pickWeight(\'' + id + '\',' + w + ',\'' + ctx + '\')">' + weightLabel(w) + '</button>').join('')
-      + '</div>';
+    return '<button type="button" class="veg-size" data-w="' + cur + '"'
+      + ' aria-label="Pack size ' + weightLabel(cur) + '. Tap to change"'
+      + (unavail ? ' disabled' : '')
+      + ' onclick="nextPack(\'' + id + '\')"><span class="veg-size-text">' + weightLabel(cur) + '</span></button>';
   }
-  // Pieces, bunches and other units: no chooser (ADD adds 1, then the card shows the green stepper),
-  // so a quiet line fills the row where the kg chips would be, and the cards line up.
-  return '<div class="veg-pick veg-note">Sold per ' + escHtml(String(veg.unit || 'piece').toLowerCase()) + '</div>';
+  return '<span class="veg-size veg-note">1 ' + escHtml(unitShort(veg.unit)) + '</span>';
 }
-
+/** Tap on the pack pill: the next of 250g / 500g / 1kg (skips sizes above what is in stock, then starts over). */
+function nextPack(vegId) {
+  const veg = VEGETABLES.find(v => v.veg_id === vegId);
+  if (!veg || !parseInt(veg.is_available) || Cart.qty(vegId) > 0) return;
+  const cur = pendingFor(veg);
+  const order = QUICK_WEIGHTS.filter(w => w <= vegMax(veg));
+  if (!order.length) return;
+  const at = order.indexOf(cur);
+  pickWeight(vegId, order[(at + 1) % order.length], 'm');
+}
 /** True when one more tap on "-" takes the item out of the cart (250g of a Kg item, 1 of anything else). */
 function atMinStep(veg, qty) {
   return qty > 0 && qty <= (isWeightBased(veg.unit) ? WEIGHT_VALUES[1] : 1);
 }
 
-/** The ADD button, which opens into a green stepper once the item is in the cart. */
+/** The + button on the photo, which turns into a green quantity bar once the item is in the cart. */
 function buyHtml(veg, ctx, qty, unavail, weight) {
   const id = escHtml(veg.veg_id);
   return `
@@ -411,12 +415,11 @@ function mobileCard(veg, i) {
   return `
     <div class="veggie-card ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="m-card-${veg.veg_id}"${revealAttr(i)}>
-      <div class="veg-media">${photoHtml(veg, unavail)}${buyHtml(veg, 'm', qty, unavail, weight)}</div>
+      <div class="veg-media">${photoHtml(veg, unavail)}${pickHtml(veg)}${buyHtml(veg, 'm', qty, unavail, weight)}</div>
       <div class="veggie-info">
         <div class="veggie-name" title="${escHtml(veg.name)}">${escHtml(veg.name)}</div>
         <div class="veggie-price">${priceHtml(veg)}</div>
       </div>
-      ${pickHtml(veg, 'm')}
     </div>`;
 }
 
@@ -445,13 +448,11 @@ function desktopRow(veg, i) {
   return `
     <div class="d-veg-row ${inCart ? 'in-cart' : ''} ${unavail ? 'veggie-unavailable' : ''} ${revealCards ? 'fs-reveal' : ''}"
          id="d-card-${veg.veg_id}"${revealAttr(i)}>
-      <div class="veg-media">${photoHtml(veg, unavail)}</div>
+      <div class="veg-media">${photoHtml(veg, unavail)}${pickHtml(veg)}${buyHtml(veg, 'd', qty, unavail, weight)}</div>
       <div class="d-veg-info">
         <span class="d-veg-name">${escHtml(veg.name)}</span>
         <span class="d-veg-price">${priceHtml(veg)}</span>
       </div>
-      ${pickHtml(veg, 'd')}
-      ${buyHtml(veg, 'd', qty, unavail, weight)}
     </div>`;
 }
 
@@ -507,7 +508,7 @@ function plusTap(vegId, ctx) {
   setCartQtyAbsolute(veg, want, ctx);
 }
 
-/** Refresh price, chips, stepper and the in-cart note of one vegetable on every card showing it. */
+/** Refresh price, pack pill and stepper of one vegetable on every card showing it. */
 function syncCard(vegId) {
   const veg = VEGETABLES.find(v => v.veg_id === vegId);
   if (!veg) return;
@@ -518,10 +519,11 @@ function syncCard(vegId) {
     if (!card) return;
     const price = card.querySelector('.veggie-price, .d-veg-price');
     if (price) price.innerHTML = priceHtml(veg);
-    card.querySelectorAll('.veg-chip').forEach(b => {
-      const on = parseFloat(b.dataset.w) === cur;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    card.querySelectorAll('button.veg-size').forEach(b => {
+      b.dataset.w = cur;
+      b.setAttribute('aria-label', 'Pack size ' + weightLabel(cur) + '. Tap to change');
+      const t = b.querySelector('.veg-size-text');
+      if (t) t.textContent = weightLabel(cur);
     });
     const minusBtn = card.querySelector('.qty-btn.minus');
     if (minusBtn) {
