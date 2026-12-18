@@ -44,7 +44,8 @@ const Cart = {
    * shop so it can follow up on carts that were never ordered. Nothing is sent when it has not changed.
    */
   _sync() {
-    if (!document.querySelector('meta[name="fs-logged-in"][content="1"]')) return;
+    const who = document.querySelector('meta[name="fs-logged-in"]');
+    if (!who || who.getAttribute('content') === '0') return;
     clearTimeout(Cart._syncT);
     Cart._syncT = setTimeout(function () {
       const items = Cart.get().map(function (i) { return { id: i.id, qty: i.qty }; });

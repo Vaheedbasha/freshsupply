@@ -129,6 +129,8 @@ if ($method === 'POST' && $action === 'delete_account') {
 
         require_once BASEPATH . '/includes/saved_carts.php';
         fs_forget_saved_cart($userId);   // before the transaction: creating the table would end it early
+        require_once BASEPATH . '/includes/favourites.php';
+        fs_forget_favourites($userId);
         db()->beginTransaction();
         db()->prepare('DELETE FROM vegetable_reviews WHERE user_id = ?')->execute([$userId]);
         db()->prepare('DELETE FROM user_addresses WHERE user_id = ?')->execute([$userId]);

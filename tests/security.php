@@ -1406,6 +1406,24 @@ t('saved cart: placing an order removes it, and the unfinished-carts page is for
     ok((int)$left->fetchColumn() === 0, 'a saved cart survived placing the order');
     $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$uid]);
 });
+t('favourites: kept on the account of a signed-in customer only, real vegetables only, replaced as a whole', function () use ($BASE, $pdo, $tomato) {
+    [, , $g] = (new Client($BASE))->req('GET', '/api/favourites.php');
+    ok(is_array($g) && empty($g['success']), 'a guest got favourites');
+    $uidA = publicUser($pdo, 'fav_a@example.test', 'Fav#Pass-1234');
+    $uidB = publicUser($pdo, 'fav_b@example.test', 'Fav#Pass-1234');
+    $a = pubLoginClient($BASE, 'fav_a@example.test', 'Fav#Pass-1234');
+    $b = pubLoginClient($BASE, 'fav_b@example.test', 'Fav#Pass-1234');
+    [, , $p] = $a->req('POST', '/api/favourites.php', ['ids' => [$tomato['veg_id'], 'no-such-veg', $tomato['veg_id'], 42]]);
+    ok(!empty($p['success']) && $p['ids'] === [$tomato['veg_id']], 'bad or repeated ids were kept: ' . json_encode($p));
+    [, , $l] = $a->req('GET', '/api/favourites.php');
+    ok($l['ids'] === [$tomato['veg_id']], 'the list did not come back');
+    [, , $o] = $b->req('GET', '/api/favourites.php');
+    ok(!empty($o['success']) && $o['ids'] === [], 'another customer saw these favourites');
+    $a->req('POST', '/api/favourites.php', ['ids' => []]);
+    [, , $e] = $a->req('GET', '/api/favourites.php');
+    ok($e['ids'] === [], 'an emptied list was kept');
+    $pdo->prepare('DELETE FROM public_users WHERE id IN (?,?)')->execute([$uidA, $uidB]);
+});
 t('offers: an offer linked to a vegetable on sale shows a + button; an unknown vegetable is refused', function () use ($BASE, $pdo, $tomato) {
     $pdo->exec('DELETE FROM offers');
     ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');

@@ -84,6 +84,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateSummaryPanel();
   updateCartUI();
   updateBottomNavBadge();
+  syncFavourites();
   window.dispatchEvent(new Event('fs:ready'));   // the first catalogue is on screen: the app intro can go
 });
 
@@ -864,6 +865,43 @@ function readIds(key) {
 function writeIds(key, list) { try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* private mode: hearts last until the page closes */ } }
 function isFav(id) { return readIds(FAV_KEY).indexOf(id) !== -1; }
 
+/** The signed-in customer's id from the page, or '' for a guest. */
+function loggedInUserId() {
+  const m = document.querySelector('meta[name="fs-logged-in"]');
+  const v = m && m.getAttribute('content');
+  return v && v !== '0' ? v : '';
+}
+
+/**
+ * Signed-in customers keep favourites on their account, so they follow them to any phone.
+ * The first time a phone meets an account, its own hearts are added to the account's; after that the account is the master.
+ */
+async function syncFavourites() {
+  const uid = loggedInUserId();
+  if (!uid) return;
+  try {
+    const res = await fetch(fsUrl('api/favourites.php'));
+    const data = await res.json();
+    if (!data.success || !Array.isArray(data.ids)) return;
+    const mine = localStorage.getItem('fs_favs_for') === uid;
+    const merged = mine ? data.ids : data.ids.concat(readIds(FAV_KEY).filter(x => data.ids.indexOf(x) === -1));
+    writeIds(FAV_KEY, merged.slice(0, 40));
+    try { localStorage.setItem('fs_favs_for', uid); } catch (e) {}
+    if (merged.length !== data.ids.length) pushFavourites();
+    rerenderLists();   // hearts on the cards follow the account
+  } catch (e) { /* offline: the hearts on this phone still work */ }
+}
+
+let favPushTimer = null;
+function pushFavourites() {
+  if (!loggedInUserId()) return;
+  clearTimeout(favPushTimer);
+  favPushTimer = setTimeout(() => {
+    fetch(fsUrl('api/favourites.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: readIds(FAV_KEY) }), keepalive: true }).catch(() => {});
+  }, 800);
+}
+
 function favHtml(veg) {
   const on = isFav(veg.veg_id);
   return '<button type="button" class="fs-fav' + (on ? ' on' : '') + '" data-fav="' + escHtml(veg.veg_id) + '" aria-pressed="' + on + '"'
@@ -876,6 +914,7 @@ function toggleFav(id, ev) {
   const favs = readIds(FAV_KEY), i = favs.indexOf(id);
   if (i === -1) favs.unshift(id); else favs.splice(i, 1);
   writeIds(FAV_KEY, favs.slice(0, 40));
+  pushFavourites();
   const on = i === -1, veg = VEGETABLES.find(v => v.veg_id === id);
   document.querySelectorAll('.fs-fav').forEach(b => {
     if (b.dataset.fav !== id) return;
