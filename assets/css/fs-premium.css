@@ -628,10 +628,10 @@ button.acc-row { width: 100%; border: 0; background: none; font-family: inherit;
 /* Logo (FreshSupply leaf F kit): yellow wordmark on the green header, green on light cards */
 .header-logo { display: inline-flex; align-items: center; }
 .brand-wordmark { display: block; height: 26px; width: auto; max-width: 100%; }
-.app-header .brand-wordmark { height: 26px; }
+.app-header .brand-wordmark { height: 28px; }
 .auth-logo .brand-wordmark, .reset-logo .brand-wordmark { height: 30px; }
 
-@media (max-width: 380px) { .app-header .brand-wordmark { height: 24px; } }
+@media (max-width: 380px) { .app-header .brand-wordmark { height: 26px; } }
 @media (max-width: 700px) { body.fs-auth .auth-logo .brand-wordmark { height: 26px; } }
 .app-bar-logo img, .login-mark img { display: block; }
 

@@ -12,14 +12,14 @@ $anyUser          = $publicUser;
 $supplierPhone    = SUPPLIER_PHONE;
 $supplierWhatsapp = SUPPLIER_WHATSAPP;
 ?>
-<?php $hasSearch = !empty($headerSearch); $logoSrc = htmlspecialchars(assetUrl('assets/images/brand/wordmark-white.svg', true)); ?>
+<?php $hasSearch = !empty($headerSearch); $logoSrc = htmlspecialchars(assetUrl('assets/images/brand/logo-fresh-supply.png', true)); ?>
 <header class="app-header<?= $hasSearch ? ' has-search' : '' ?>">
   <div class="header-inner">
     <!-- On phones the bottom bar already has Order, so the logo is only a link on larger screens -->
     <a href="index.php" class="header-logo d-none d-md-flex" aria-label="FreshSupply Home">
-      <img class="brand-wordmark" src="<?= $logoSrc ?>" alt="FreshSupply" width="138" height="26">
+      <img class="brand-wordmark" src="<?= $logoSrc ?>" alt="FreshSupply" width="161" height="28">
     </a>
-    <span class="header-logo d-md-none"><img class="brand-wordmark" src="<?= $logoSrc ?>" alt="FreshSupply" width="138" height="26"></span>
+    <span class="header-logo d-md-none"><img class="brand-wordmark" src="<?= $logoSrc ?>" alt="FreshSupply" width="161" height="28"></span>
     <span class="header-title d-none d-md-block" role="heading" aria-level="1"><?= htmlspecialchars($pageTitle) ?></span>
     <?php if ($hasSearch): ?>
     <div class="header-search veg-search-wrap">
