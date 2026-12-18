@@ -199,7 +199,8 @@ if ($method === 'POST' && $action === 'upload_image') {
     }
 
     try {
-        $relPath = fs_photo_save((string)file_get_contents($file['tmp_name']), $extByMime[$mime]);
+        [$photoBytes, $photoExt] = fs_photo_shrink((string)file_get_contents($file['tmp_name']), $extByMime[$mime]);
+        $relPath = fs_photo_save($photoBytes, $photoExt);
     } catch (Throwable $e) {
         error_log('photo upload: ' . $e->getMessage());
         echo json_encode(['success' => false, 'message' => 'Could not save the photo. Try a smaller one.']);

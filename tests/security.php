@@ -1271,6 +1271,30 @@ t('location fills the selected address (even a locked saved one), and the grid i
     ok(strpos($app, 'is-remove') !== false && strpos($app, 'function atMinStep') !== false, 'the remove (bin) state is missing');
 });
 
+echo "\nProduct photo weight\n";
+t('product photos are small enough for a phone card, and big uploads get shrunk', function () {
+    foreach (glob(BASEPATH_T . '/assets/images/vegetables/*.jpg') as $f) {
+        ok(filesize($f) <= 80 * 1024, basename($f) . ' is ' . round(filesize($f) / 1024) . ' KB: too heavy for a card that shows it about 110 px wide');
+        $d = getimagesize($f);
+        ok(max($d[0], $d[1]) <= 800, basename($f) . ' is ' . $d[0] . 'x' . $d[1] . ' pixels');
+    }
+    $lib = file_get_contents(BASEPATH_T . '/includes/veg_photos.php');
+    ok(strpos($lib, 'function fs_photo_shrink') !== false && strpos($lib, 'exif_read_data') !== false, 'the upload shrinker (with EXIF rotation) is missing');
+    ok(strpos(file_get_contents(BASEPATH_T . '/api/vegetables.php'), 'fs_photo_shrink(') !== false, 'uploads are not shrunk');
+    require_once BASEPATH_T . '/includes/veg_photos.php';
+    $junk = 'not a picture';
+    ok(fs_photo_shrink($junk, 'jpg') === [$junk, 'jpg'], 'a bad file must come back unchanged');
+    if (function_exists('imagecreatetruecolor') && function_exists('imagejpeg')) {
+        $im = imagecreatetruecolor(1600, 1200);
+        for ($i = 0; $i < 400; $i++) imagefilledellipse($im, mt_rand(0, 1600), mt_rand(0, 1200), mt_rand(20, 200), mt_rand(20, 200), imagecolorallocate($im, mt_rand(0, 255), mt_rand(0, 255), mt_rand(0, 255)));
+        ob_start(); imagejpeg($im, null, 95); $big = ob_get_clean();
+        [$small, $ext] = fs_photo_shrink($big, 'jpg');
+        $i2 = getimagesizefromstring($small);
+        ok($ext === 'jpg' && max($i2[0], $i2[1]) <= 600 && strlen($small) < strlen($big), 'a 1600 px upload was not shrunk to 600 px');
+        ok(abs($i2[0] / $i2[1] - 4 / 3) < 0.02, 'the shrunk picture changed shape');
+    }
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);
