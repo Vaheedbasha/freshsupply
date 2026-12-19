@@ -147,9 +147,11 @@ t('payment is on delivery only: online-payment fields are ignored and the Razorp
     $q = $pdo->prepare('SELECT status, instructions FROM orders WHERE order_id=?'); $q->execute([$j['order_id']]);
     $row = $q->fetch();
     ok($row['status'] === 'pending' && strpos((string)$row['instructions'], 'Razorpay') === false, 'the order carries online-payment details or is already confirmed');
-    ok(!is_file(BASEPATH_T . '/api/razorpay.php') && !is_file(BASEPATH_T . '/includes/razorpay_lib.php'), 'the Razorpay code is still in the site');
-    [$s] = $c->req('POST', '/api/razorpay.php?action=create_order', ['amount' => 100]);
-    ok($s === 404, "the Razorpay endpoint answered HTTP $s");
+    ok(!is_file(BASEPATH_T . '/includes/razorpay_lib.php') && stripos((string)file_get_contents(BASEPATH_T . '/api/razorpay.php'), 'curl') === false, 'the Razorpay code is still in the site');
+    foreach (['GET', 'POST'] as $m) {
+        [$s, , $rj] = $c->req($m, '/api/razorpay.php?action=create_order', $m === 'POST' ? ['items' => [['id' => 'v01', 'qty' => 5]]] : null);
+        ok($s === 410 && is_array($rj) && empty($rj['success']), "the Razorpay endpoint answered $m with HTTP $s");
+    }
     [, , , $cart] = (new Client($BASE))->req('GET', '/cart.php');
     ok(stripos($cart, 'razorpay') === false && strpos($cart, 'Cash or UPI on delivery') !== false, 'the cart page still mentions online payment, or lacks the cash/UPI line');
     [, $h] = (new Client($BASE))->req('GET', '/index.php');
