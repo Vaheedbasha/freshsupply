@@ -160,7 +160,7 @@ function fs_notify_owners(string $orderId, string $event = 'new'): void {
         [$method, $ref] = fs_order_payment((string)$o['instructions']);
         $total = number_format((float)$o['total'], 2);
         $day = $o['delivery_date'] ? date('D, d M', strtotime((string)$o['delivery_date'])) : '';
-        $pay = $method === 'razorpay' ? 'Paid online (Razorpay' . ($ref ? ', ref ' . $ref : '') . ')' : 'Cash on delivery: collect Rs ' . $total;
+        $pay = $method === 'razorpay' ? 'Paid online (Razorpay' . ($ref ? ', ref ' . $ref : '') . ')' : 'Cash or UPI on delivery: collect Rs ' . $total;
         $map = fs_map_link($o['geo_lat'] ?? null, $o['geo_lng'] ?? null);
         $note = fs_order_note((string)$o['instructions']);
         $admin = fs_site_url() . '/admin/orders.php?search=' . rawurlencode($orderId);

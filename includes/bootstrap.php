@@ -33,16 +33,15 @@ if (!headers_sent() && PHP_SAPI !== 'cli') {
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
-    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(self "https://checkout.razorpay.com")');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()');
     // 'unsafe-inline' is still needed for the existing inline scripts/styles; the redesign
     // phase moves them to files so this can be tightened to nonces.
     header("Content-Security-Policy: default-src 'self'; "
-        . "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://checkout.razorpay.com; "
+        . "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
         . "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
         . "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; "
         . "img-src 'self' data: blob: https:; "
-        . "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; "
-        . "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
+        . "connect-src 'self'; "
         . "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'");
     if (fs_is_https()) {
         header('Strict-Transport-Security: max-age=31536000');

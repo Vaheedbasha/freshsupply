@@ -8,7 +8,7 @@
  *                                                  (same check as Track Order, with its own limit of 15 tries per 15 minutes)
  *
  * Anything else gets the same plain "not found", so nobody can tell whether an order id exists.
- * Cancelled and failed orders have no invoice.
+ * The invoice is made once the order is delivered (that is when how it was paid is known).
  */
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
@@ -53,7 +53,7 @@ try {
 }
 
 if (!$order) fs_invoice_stop(404, 'Invoice not found.');
-if (!fs_invoice_allowed($order)) fs_invoice_stop(404, 'There is no invoice for a cancelled or failed order.');
+if (!fs_invoice_allowed($order)) fs_invoice_stop(404, 'The invoice is ready once your order has been delivered.');
 
 try {
     $pdf = fs_invoice_pdf(fs_invoice_data($order));

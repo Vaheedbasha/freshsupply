@@ -13,6 +13,8 @@ try {
     require_once BASEPATH . '/includes/db.php';
     require_once BASEPATH . '/includes/geo.php';
     require_once BASEPATH . '/includes/format.php';
+    require_once BASEPATH . '/includes/order_events.php';
+    require_once BASEPATH . '/includes/delivery.php';
     require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/chrome.php';
     requireAdminLogin('order_manager');
@@ -23,6 +25,7 @@ require_once __DIR__ . '/chrome.php';
     exit;
 }
 
+fs_ensure_delivery_columns();   // pay_mode, pay_ref ... on first use
 $admin  = currentAdmin();
 $isFull = isFullAdmin();
 
@@ -37,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
     $orderId = trim($_POST['order_id'] ?? '');
     $newStatus = $_POST['status'] ?? '';
     $failureReason = trim($_POST['failure_reason'] ?? '');
-    $validStatuses = ['confirmed','processing','out_for_delivery','delivered','failed'];
+    $validStatuses = ['confirmed','processing','out_for_delivery','failed'];   // delivered is confirmed on the order card, with how it was paid
     if ($orderId && in_array($newStatus, $validStatuses)) {
         if ($newStatus === 'failed' && !$failureReason) { $msg = 'Failure reason is required when marking an order as failed.'; }
         else {
@@ -54,7 +57,7 @@ $offset   = ($page - 1) * $perPage;
 $searchQ  = trim($_GET['search'] ?? '');
 $statusF  = trim($_GET['status'] ?? '');
 $whenF    = in_array($_GET['when'] ?? '', ['today', 'tomorrow', 'week'], true) ? $_GET['when'] : '';
-$payF     = in_array($_GET['pay'] ?? '', ['cod', 'razorpay'], true) ? $_GET['pay'] : '';
+$payF     = in_array($_GET['pay'] ?? '', ['cash', 'upi', 'due', 'razorpay'], true) ? $_GET['pay'] : '';
 $sortF    = in_array($_GET['sort'] ?? '', ['old', 'total', 'delivery'], true) ? $_GET['sort'] : 'new';
 $validStatuses = ['pending','confirmed','processing','out_for_delivery','delivered','cancelled','failed'];
 if (!in_array($statusF, $validStatuses, true)) $statusF = '';
@@ -70,7 +73,9 @@ if ($whenF === 'today')    { $baseClauses[] = 'delivery_date = ?'; $baseParams[]
 if ($whenF === 'tomorrow') { $baseClauses[] = 'delivery_date = ?'; $baseParams[] = (clone $istNow)->modify('+1 day')->format('Y-m-d'); }
 if ($whenF === 'week')     { $baseClauses[] = 'delivery_date BETWEEN ? AND ?'; $baseParams[] = $istNow->format('Y-m-d'); $baseParams[] = (clone $istNow)->modify('+6 day')->format('Y-m-d'); }
 if ($payF === 'razorpay')  { $baseClauses[] = "instructions LIKE '%[Payment: Razorpay%'"; }
-if ($payF === 'cod')       { $baseClauses[] = "(instructions IS NULL OR instructions NOT LIKE '%[Payment: Razorpay%')"; }
+if ($payF === 'cash')      { $baseClauses[] = "pay_mode = 'cash'"; }
+if ($payF === 'upi')       { $baseClauses[] = "pay_mode = 'upi'"; }
+if ($payF === 'due')       { $baseClauses[] = "(pay_mode IS NULL AND (instructions IS NULL OR instructions NOT LIKE '%[Payment: Razorpay%') AND status NOT IN ('cancelled','failed'))"; }
 $whereClauses = $baseClauses; $whereParams = $baseParams;
 if ($statusF) { $whereClauses[] = 'status = ?'; $whereParams[] = $statusF; }
 $baseSQL  = $baseClauses ? 'WHERE ' . implode(' AND ', $baseClauses) : '';
@@ -169,8 +174,10 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
         <input type="search" name="search" id="orderSearch" placeholder="Search ID / name / phone…" value="<?= htmlspecialchars($searchQ) ?>" autocomplete="off" aria-label="Search orders">
         <select name="pay" id="payFilter" aria-label="Payment">
           <option value="">Any payment</option>
-          <option value="cod" <?= $payF === 'cod' ? 'selected' : '' ?>>Cash on delivery</option>
-          <option value="razorpay" <?= $payF === 'razorpay' ? 'selected' : '' ?>>Paid online</option>
+          <option value="due" <?= $payF === 'due' ? 'selected' : '' ?>>To collect on delivery</option>
+          <option value="cash" <?= $payF === 'cash' ? 'selected' : '' ?>>Paid in cash</option>
+          <option value="upi" <?= $payF === 'upi' ? 'selected' : '' ?>>Paid by UPI</option>
+          <option value="razorpay" <?= $payF === 'razorpay' ? 'selected' : '' ?>>Paid online (earlier orders)</option>
         </select>
         <select name="sort" id="sortFilter" aria-label="Sort orders">
           <option value="new" <?= $sortF === 'new' ? 'selected' : '' ?>>Newest first</option>
@@ -243,13 +250,15 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
         $placedIST = (new DateTime($o['created_at'], new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Asia/Kolkata'))->format('d M Y, h:i A');
         $items = json_decode($o['items'], true) ?: [];
         $itemCount = count($items);
-        $paymentMethod = preg_match('/\[Payment:\s*(Razorpay|COD)/i', $o['instructions'] ?? '', $m) ? $m[1] : 'COD';
+        $paid = fs_order_paid($o);
+        $paymentMethod = $paid['mode'] === 'razorpay' ? 'Razorpay' : 'COD';
+        $payLabel = $paid['mode'] !== '' ? fs_pay_mode_label($paid['mode']) : 'Cash or UPI on delivery';
         $isEdited = !empty($o['edited']);
         $itemsLine = implode(', ', array_map(fn($i) => ($i['name'] ?? '') . ' ' . fsQtyText($i['qty'] ?? 0, (string)($i['unit'] ?? 'Kg')), $items));
         $waPhone = $phone !== '-' ? fs_phone_e164($phone) : '';
         $dateNice = date('D, d M', strtotime($o['delivery_date']));
       ?>
-      <div class="order-card" data-order-id="<?= htmlspecialchars($o['order_id']) ?>"
+      <div class="order-card" data-order-id="<?= htmlspecialchars($o['order_id']) ?>" data-status="<?= htmlspecialchars($o['status']) ?>" data-wa-paidmode="<?= htmlspecialchars($paid['mode']) ?>"
            data-wa-phone="<?= htmlspecialchars($waPhone) ?>" data-wa-name="<?= htmlspecialchars($customerName) ?>" data-wa-total="<?= htmlspecialchars(fs_money($o['total'])) ?>"
            data-wa-date="<?= htmlspecialchars($dateNice) ?>" data-wa-items="<?= htmlspecialchars($itemsLine) ?>" data-wa-pay="<?= htmlspecialchars(strtolower($paymentMethod)) ?>"
            data-wa-reason="<?= htmlspecialchars((string)($o['failure_reason'] ?? '')) ?>">
@@ -266,7 +275,7 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
                 <span class="badge order-card-badge" style="background:<?= $bg ?>;color:<?= $col ?>;"><?= ucfirst(str_replace('_',' ', $o['status'])) ?></span>
               </div>
               <div class="order-card-items"><?= htmlspecialchars($itemsLine) ?></div>
-              <div class="order-card-when">Deliver <?= htmlspecialchars($dateNice) ?> &middot; <?= htmlspecialchars($paymentMethod) ?></div>
+              <div class="order-card-when">Deliver <?= htmlspecialchars($dateNice) ?> &middot; <?= htmlspecialchars($paid["mode"] !== "" ? fs_pay_mode_label($paid["mode"]) : "Cash or UPI") ?></div>
             </div>
           </div>
           <div class="order-card-right">
@@ -322,7 +331,13 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
                       <a class="order-map-link" href="<?= htmlspecialchars(fs_maps_url((float)$o['geo_lat'], (float)$o['geo_lng'])) ?>" target="_blank" rel="noopener noreferrer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Open pin in Maps<?= !empty($o['geo_accuracy']) ? ' (about ' . (int)$o['geo_accuracy'] . ' m)' : '' ?></a>
                     <?php endif; ?></div></div>
                   <div class="detail-info-item"><div class="detail-info-label">Delivery Date</div><div class="detail-info-value"><?= date('l, d M Y', strtotime($o['delivery_date'])) ?></div></div>
-                  <div class="detail-info-item"><div class="detail-info-label">Payment</div><div class="detail-info-value"><span class="payment-badge payment-<?= strtolower($paymentMethod) ?>"><?= htmlspecialchars($paymentMethod) ?></span></div></div>
+                  <div class="detail-info-item"><div class="detail-info-label">Payment</div><div class="detail-info-value"><span class="payment-badge payment-<?= strtolower($paymentMethod) ?>"><?= htmlspecialchars($payLabel) ?></span></div></div>
+                  <?php if (in_array($paid['mode'], ['cash', 'upi'], true)): ?>
+                  <div class="detail-info-item"><div class="detail-info-label">Payment received</div><div class="detail-info-value">
+                    <?= htmlspecialchars(fs_local_time((string)$paid['paid_at'])) ?><?= !empty($o['paid_by']) ? ' by ' . htmlspecialchars($o['paid_by']) : '' ?></div></div>
+                  <?php if ($paid['ref'] !== ''): ?><div class="detail-info-item"><div class="detail-info-label">UPI transaction ID</div><div class="detail-info-value"><?= htmlspecialchars($paid['ref']) ?></div></div><?php endif; ?>
+                  <?php if ($paid['proof']): ?><div class="detail-info-item"><div class="detail-info-label">Payment photo</div><div class="detail-info-value"><a href="proof.php?f=<?= rawurlencode((string)$o['pay_proof']) ?>" target="_blank" rel="noopener noreferrer">View photo</a></div></div><?php endif; ?>
+                  <?php endif; ?>
                   <?php if ($o['failure_reason']): ?>
                   <div class="detail-info-item" style="grid-column:1/-1;"><div class="detail-info-label">Failure Reason</div><div class="detail-info-value failure-reason"><?= htmlspecialchars($o['failure_reason']) ?></div></div>
                   <?php endif; ?>
@@ -343,6 +358,21 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
                     <?php endforeach; ?>
                   </select>
                   <input type="text" class="failure-input" data-order-id="<?= htmlspecialchars($o['order_id']) ?>" placeholder="Reason for failure*" style="display:none;">
+                  <?php if ($o['status'] !== 'delivered'): ?>
+                  <fieldset class="deliver-panel" style="display:none;">
+                    <legend>How did the customer pay? <span class="deliver-amount">Collect &#8377;<?= fs_money($o['total']) ?></span></legend>
+                    <div class="deliver-modes">
+                      <label><input type="radio" name="paymode-<?= htmlspecialchars($o['order_id']) ?>" value="cash"> Cash</label>
+                      <label><input type="radio" name="paymode-<?= htmlspecialchars($o['order_id']) ?>" value="upi"> UPI</label>
+                    </div>
+                    <div class="deliver-upi" style="display:none;">
+                      <input type="text" class="pay-ref" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="UPI transaction ID" aria-label="UPI transaction ID">
+                      <label class="deliver-photo"><span class="deliver-photo-text">Or add a photo of the payment screen</span>
+                        <input type="file" class="pay-proof" accept="image/*" capture="environment"></label>
+                      <div class="deliver-hint">A transaction ID or a photo is needed for UPI.</div>
+                    </div>
+                  </fieldset>
+                  <?php endif; ?>
                   <button class="btn-status-update" onclick="updateOrderStatus(this, '<?= htmlspecialchars($o['order_id']) ?>')">
                     <span class="spinner"></span><span class="btn-text">Update Status</span>
                   </button>
@@ -406,7 +436,7 @@ function sendWhatsApp(card) {
   const status = sel ? sel.value : 'confirmed';
   const first = (d.waName || '').trim().split(/\s+/)[0] || 'there';
   const id = card.dataset.orderId;
-  const cod = d.waPay !== 'razorpay';
+  const cod = d.waPay !== 'razorpay' && !d.waPaidmode;
   let m;
   if (status === 'processing') {
     m = 'Hi ' + first + ', we are packing your FreshSupply order ' + id + ' now.\nDelivery: ' + d.waDate + '.';
@@ -459,20 +489,48 @@ async function updateOrderStatus(btn, orderId) {
     return;
   }
 
+  const cardEl = btn.closest('.order-card');
+  let formBody = null;
+  if (newStatus === 'delivered') {
+    if (cardEl.dataset.status === 'delivered') { msgEl.textContent = 'Already delivered'; msgEl.className = 'status-msg'; return; }
+    // Delivery is only confirmed together with how it was paid.
+    const panel = detailRow.querySelector('.deliver-panel');
+    const mode = panel.querySelector('input[type=radio]:checked');
+    const ref = panel.querySelector('.pay-ref').value.trim();
+    const file = panel.querySelector('.pay-proof').files[0];
+    panel.style.display = '';
+    let problem = '';
+    if (!mode) problem = 'Choose Cash or UPI';
+    else if (mode.value === 'upi' && !ref && !file) problem = 'For UPI, add the transaction ID or a photo';
+    else if (file && file.size > 8 * 1024 * 1024) problem = 'That photo is too large (8 MB at most)';
+    if (problem) { msgEl.textContent = problem; msgEl.className = 'status-msg error'; return; }
+    formBody = new FormData();
+    formBody.append('order_id', orderId);
+    formBody.append('status', 'delivered');
+    formBody.append('pay_mode', mode.value);
+    if (mode.value === 'upi') { formBody.append('pay_ref', ref); if (file) formBody.append('proof', file); }
+  }
+
   btn.classList.add('loading');
   btn.disabled = true;
   msgEl.className = 'status-msg';
 
   try {
-    const res = await fetch('../api/admin-orders.php?action=status', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order_id: orderId, status: newStatus, failure_reason: failInput.value.trim() || null })
-    });
+    const res = await fetch('../api/admin-orders.php?action=status', formBody
+      ? { method: 'POST', body: formBody }
+      : { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ order_id: orderId, status: newStatus, failure_reason: failInput.value.trim() || null }) });
     const data = await res.json();
     if (data.success) {
-      msgEl.textContent = 'Status updated!';
+      msgEl.textContent = data.message || 'Status updated!';
       msgEl.className = 'status-msg success';
+      if (newStatus === 'delivered') {
+        const card0 = btn.closest('.order-card');
+        card0.dataset.status = 'delivered';
+        const pm = detailRow.querySelector('input[type=radio]:checked');
+        if (pm) card0.dataset.waPaidmode = pm.value;
+        const pn = detailRow.querySelector('.deliver-panel'); if (pn) pn.remove();
+      }
       // Update the status badge in the card header
       const card = btn.closest('.order-card');
       const badge = card.querySelector('.order-card-badge');
@@ -514,6 +572,16 @@ document.addEventListener('change', function(e) {
       failInput.style.display = e.target.value === 'failed' ? 'block' : 'none';
       if (e.target.value === 'failed') failInput.focus();
     }
+    const panel = row.querySelector('.deliver-panel');
+    if (panel) panel.style.display = e.target.value === 'delivered' ? '' : 'none';
+  }
+  if (e.target.matches && e.target.matches('.deliver-modes input')) {
+    const panel = e.target.closest('.deliver-panel');
+    panel.querySelector('.deliver-upi').style.display = e.target.value === 'upi' ? '' : 'none';
+  }
+  if (e.target.classList && e.target.classList.contains('pay-proof')) {
+    const t = e.target.closest('.deliver-photo').querySelector('.deliver-photo-text');
+    t.textContent = e.target.files[0] ? 'Photo added: ' + e.target.files[0].name : 'Or add a photo of the payment screen';
   }
 });
 

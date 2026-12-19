@@ -171,7 +171,7 @@ ob_start();
     </div>
     <?php endif; ?>
 
-    <?php if (!in_array($status, ['cancelled', 'failed'], true)): ?>
+    <?php if ($status === 'delivered'): ?>
     <form method="POST" action="invoice.php" class="track-invoice">
       <input type="hidden" name="order_id" value="<?= htmlspecialchars($order['order_id']) ?>">
       <input type="hidden" name="phone" value="<?= htmlspecialchars($inputPhone) ?>">

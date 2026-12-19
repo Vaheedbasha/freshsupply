@@ -6,15 +6,14 @@
  * Money rules: prices, units, availability, delivery fee and the order total are
  * ALWAYS taken from the database (includes/pricing.php). Any price, subtotal,
  * delivery_fee or total in the request is ignored.
- * Online payments are accepted only after the payment is verified with Razorpay
- * for the exact amount the server calculated.
+ * Every order is paid on delivery (cash or UPI). The delivery person records which when the
+ * order is marked delivered (includes/delivery.php).
  */
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/store.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/pricing.php';
-require_once BASEPATH . '/includes/razorpay_lib.php';
 require_once BASEPATH . '/includes/geo.php';
 require_once BASEPATH . '/includes/order_events.php';
 
@@ -98,7 +97,7 @@ if ($deliveryType === 'same_day') {
     }
 }
 
-// 7. Order id (also used as the Razorpay receipt)
+// 7. Order id
 $orderId = 'ORD-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
 
 // 8. Items as stored/displayed - built ONLY from the priced (database) lines
@@ -124,31 +123,9 @@ $instructions = mb_substr(trim((string)($data['instructions'] ?? '')), 0, 1000);
 $geo = fs_clean_geo($data['geo_lat'] ?? null, $data['geo_lng'] ?? null, $data['geo_accuracy'] ?? null);
 if ($geo && !fs_ensure_order_geo_columns()) $geo = null;
 
-// 9. Payment: cash on delivery, or a Razorpay payment we have verified ourselves
-$paymentMethod   = ($data['payment_method'] ?? 'cod') === 'razorpay' ? 'razorpay' : 'cod';
-$paymentId       = trim((string)($data['payment_id'] ?? ''));
-$razorpayOrderId = trim((string)($data['razorpay_order_id'] ?? ''));
-$signature       = trim((string)($data['razorpay_signature'] ?? ''));
-
-if ($paymentMethod === 'razorpay') {
-    $paise = (int)round($total * 100);
-    if (!fs_razorpay_verify_payment($razorpayOrderId, $paymentId, $signature, $paise)) {
-        error_log('[FreshSupply] Razorpay payment could not be verified for ' . $paymentId . ' (expected ' . $paise . ' paise)');
-        fs_fail('We could not verify your payment. If money was deducted, please contact support with your payment id.');
-    }
-    // One payment may only ever pay for one order.
-    $dup = db()->prepare('SELECT 1 FROM orders WHERE instructions LIKE ? LIMIT 1');
-    $dup->execute(['%[Payment: Razorpay | Ref: ' . $paymentId . ' %']);
-    if ($dup->fetchColumn()) {
-        fs_fail('This payment has already been used for an order.');
-    }
-    $orderStatus = 'confirmed';
-    $paymentNote = '[Payment: Razorpay | Ref: ' . $paymentId . ' | Order: ' . $razorpayOrderId . ']';
-    $instructions = $paymentNote . ($instructions ? "\n\n" . $instructions : '');
-} else {
-    $paymentId = '';
-    $orderStatus = 'pending';
-}
+// 9. Payment: always on delivery. Whatever payment details a browser sends are ignored.
+$paymentMethod = 'cod';
+$orderStatus   = 'pending';
 
 // 10. Who owns the order. Never trust a hotel_id from the browser.
 if (isPublicLoggedIn()) {
@@ -190,7 +167,7 @@ try {
         'subtotal'       => $subtotal,
         'delivery_fee'   => $transport,
         'payment_method' => $paymentMethod,
-        'message'        => $orderStatus === 'confirmed' ? 'Order placed & payment received!' : 'Order placed successfully!',
+        'message'        => 'Order placed successfully!',
     ]);
 } catch (Throwable $e) {
     error_log('[FreshSupply] place-order failed: ' . $e->getMessage());

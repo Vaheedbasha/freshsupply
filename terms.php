@@ -32,7 +32,7 @@ ob_start();
   </section>
   <section>
     <h2>Payment</h2>
-    <p>You can pay by cash on delivery. Online payment is processed by Razorpay when it is turned on. We do not store card details.</p>
+    <p>You pay on delivery, in cash or by UPI, and the delivery person records how you paid. We do not take or store card details.</p>
   </section>
   <section>
     <h2>Your account</h2>

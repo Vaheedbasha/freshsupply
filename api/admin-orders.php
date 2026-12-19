@@ -12,6 +12,7 @@ require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/order_events.php';
+require_once BASEPATH . '/includes/delivery.php';
 
 // Admin session check
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -160,7 +161,8 @@ if ($method === 'POST' && $action === 'update') {
         $vals   = [json_encode($items), $itemsText, $subtotal, $transport,
                    $total, $instructions, $deliveryDate];
 
-        if ($status && in_array($status, ['pending','confirmed','delivered','cancelled'])) {
+        // "delivered" goes through the status action only: it needs how the customer paid.
+        if ($status && in_array($status, ['pending','confirmed','cancelled'])) {
             $sets[] = 'status = ?';
             $vals[] = $status;
         }
@@ -179,11 +181,11 @@ if ($method === 'POST' && $action === 'update') {
 
 // ── UPDATE STATUS ONLY ────────────────────────────────────────
 if ($method === 'POST' && $action === 'status') {
-    $raw    = file_get_contents('php://input');
-    $data   = json_decode($raw, true);
-    $orderId = trim($data['order_id'] ?? '');
-    $status  = trim($data['status']   ?? '');
-    $failureReason = trim($data['failure_reason'] ?? '');
+    // Sent as JSON, or as a form with a photo when a delivery is being confirmed.
+    $data    = isset($_POST['order_id']) ? $_POST : (json_decode(file_get_contents('php://input'), true) ?: []);
+    $orderId = trim((string)($data['order_id'] ?? ''));
+    $status  = trim((string)($data['status']   ?? ''));
+    $failureReason = trim((string)($data['failure_reason'] ?? ''));
 
     $validStatuses = ['pending','confirmed','processing','out_for_delivery','delivered','cancelled','failed'];
     if (!$orderId || !in_array($status, $validStatuses)) {
@@ -195,6 +197,18 @@ if ($method === 'POST' && $action === 'status') {
     if ($status === 'failed' && !$failureReason) {
         echo json_encode(['success' => false, 'message' => 'Failure reason is required when marking an order as failed.']);
         exit;
+    }
+
+    if ($status === 'delivered') {
+        try {
+            [$done, $note] = fs_confirm_delivery($orderId, trim((string)($data['pay_mode'] ?? '')), (string)($data['pay_ref'] ?? ''),
+                $_FILES['proof'] ?? null, (string)($_SESSION['admin_username'] ?? 'admin'));
+        } catch (Throwable $e) {
+            error_log('[FreshSupply] delivery confirm failed: ' . $e->getMessage());
+            jsonOut(['success' => false, 'message' => 'Could not save the delivery. Please try again.']);
+        }
+        if ($done) fs_after_response(function () use ($orderId) { fs_push_order($orderId, 'status'); });
+        jsonOut(['success' => $done, 'message' => $note]);
     }
 
     try {

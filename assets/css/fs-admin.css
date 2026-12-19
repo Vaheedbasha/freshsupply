@@ -478,3 +478,17 @@ body.admin-login .ok-msg { margin-bottom: 14px; padding: 10px 14px; border-radiu
 .btn-wa-order { min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--fs-r-ctl); background: #128C4A; color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; }
 .btn-wa-order:hover { background: #0F7A40; }
 @media (max-width: 560px) { .of-row select { flex: 1 1 45%; } .order-card-items { max-width: 30ch; } }
+
+/* Confirming a delivery: how the customer paid */
+.deliver-panel { box-sizing: border-box; width: 100%; max-width: 100%; min-inline-size: 0; flex: 1 1 100%; margin: 4px 0 0; padding: 12px 14px; border: 1.5px solid var(--fs-line, #E3DBC9); border-radius: 12px; background: var(--fs-surface-2, #F4EFE6); min-width: 0; }
+.deliver-panel legend { padding: 0 6px; font-size: 13px; font-weight: 700; color: var(--fs-ink, #1C1B18); }
+.deliver-amount { margin-left: 6px; font-weight: 600; color: var(--fs-leaf, #3E6B4B); }
+.deliver-modes { display: flex; gap: 10px; flex-wrap: wrap; }
+.deliver-modes label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--fs-line, #E3DBC9); border-radius: 10px; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.deliver-modes label:has(input:checked) { border-color: var(--fs-forest, #1F3A2A); background: #E9F0EA; }
+.deliver-upi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; min-width: 0; }
+.deliver-upi > * { min-width: 0; }
+.deliver-upi .pay-ref { height: 44px; padding: 0 14px; border: 1.5px solid var(--fs-line, #E3DBC9); border-radius: 10px; font-size: 14px; background: #fff; width: 100%; box-sizing: border-box; }
+.deliver-photo { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--fs-ink-2, #4A4740); }
+.deliver-photo input { font-size: 13px; width: 100%; max-width: 100%; box-sizing: border-box; }
+.deliver-hint { font-size: 12px; color: var(--fs-ink-3, #6B675D); }

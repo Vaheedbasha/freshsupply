@@ -36,8 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_settings'])) {
         foreach ($_POST['setting'] ?? [] as $key => $val) {
             $cleanKey = preg_replace('/[^a-z0-9_]/', '', $key);
             $cleanVal = trim((string)$val);
-            // The secret is never sent back to the browser, so a blank box means "keep what is saved".
-            if ($cleanKey === 'razorpay_key_secret' && $cleanVal === '') continue;
+            if (strpos($cleanKey, 'razorpay_') === 0) continue;   // online payment is off: those settings are not editable
             $stmt->execute([$cleanKey, $cleanVal, $cleanVal]);
         }
         $msg = 'Settings saved successfully.';
@@ -60,10 +59,7 @@ $settingMeta = [
     'store_open_time'        => ['label' => 'Store Open Time', 'type' => 'time', 'default' => '06:00', 'hint' => 'When ordering becomes available'],
     'store_close_time'       => ['label' => 'Store Close Time', 'type' => 'time', 'default' => '22:00', 'hint' => 'When ordering closes'],
     'store_open'             => ['label' => 'Store Open', 'type' => 'select', 'options' => ['1'=>'Open','0'=>'Closed'], 'default' => '1'],
-    'cod_enabled'            => ['label' => 'COD Payment', 'type' => 'select', 'options' => ['1'=>'Enabled','0'=>'Disabled'], 'default' => '1'],
-    'razorpay_enabled'       => ['label' => 'Razorpay Payment', 'type' => 'select', 'options' => ['1'=>'Enabled','0'=>'Disabled'], 'default' => '0'],
-    'razorpay_key_id'        => ['label' => 'Razorpay Key ID', 'type' => 'text', 'default' => '', 'hint' => 'Required if Razorpay is enabled'],
-    'razorpay_key_secret'    => ['label' => 'Razorpay Key Secret', 'type' => 'password', 'default' => '', 'hint' => 'Required if Razorpay is enabled'],
+    'cod_enabled'            => ['label' => 'Cash or UPI on delivery', 'type' => 'select', 'options' => ['1'=>'Enabled','0'=>'Disabled'], 'default' => '1'],
     'supplier_phone'         => ['label' => 'Supplier Phone Number', 'type' => 'text', 'default' => '9999999999', 'hint' => 'Displayed to customers for calling'],
     'order_notify_email'     => ['label' => 'Email new orders to', 'type' => 'text', 'default' => '', 'hint' => 'Owners who get an email for every new order and cancellation. Separate several addresses with commas. Blank: the shop mailbox (SMTP_USER).'],
     'supplier_whatsapp'      => ['label' => 'WhatsApp Number (with country code)', 'type' => 'text', 'default' => '9999999999', 'hint' => 'Include country code, e.g. 9999999999'],
@@ -210,7 +206,8 @@ $settingMeta = [
     </div>
 
     <div class="card">
-      <h2>Payment Methods</h2>
+      <h2>Payment</h2>
+      <p class="hint" style="margin:-6px 0 16px;">Customers pay the delivery person in cash or by UPI. The delivery person records which when marking the order delivered.</p>
       <div class="form-grid">
         <div class="form-group">
           <label for="s_cod_enabled"><?= $settingMeta['cod_enabled']['label'] ?></label>
@@ -219,24 +216,6 @@ $settingMeta = [
               <option value="<?= $val ?>" <?= settingValue($settings, 'cod_enabled', '1') === (string)$val ? 'selected' : '' ?>><?= $label ?></option>
             <?php endforeach; ?>
           </select>
-        </div>
-        <div class="form-group">
-          <label for="s_razorpay_enabled"><?= $settingMeta['razorpay_enabled']['label'] ?></label>
-          <select id="s_razorpay_enabled" name="setting[razorpay_enabled]" class="form-control">
-            <?php foreach ($settingMeta['razorpay_enabled']['options'] as $val => $label): ?>
-              <option value="<?= $val ?>" <?= settingValue($settings, 'razorpay_enabled', '0') === (string)$val ? 'selected' : '' ?>><?= $label ?></option>
-            <?php endforeach; ?>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="s_razorpay_key_id"><?= $settingMeta['razorpay_key_id']['label'] ?></label>
-          <input type="text" id="s_razorpay_key_id" name="setting[razorpay_key_id]" class="form-control" value="<?= htmlspecialchars($settings['razorpay_key_id'] ?? '') ?>">
-          <div class="hint"><?= $settingMeta['razorpay_key_id']['hint'] ?></div>
-        </div>
-        <div class="form-group">
-          <label for="s_razorpay_key_secret"><?= $settingMeta['razorpay_key_secret']['label'] ?></label>
-          <input type="password" id="s_razorpay_key_secret" name="setting[razorpay_key_secret]" class="form-control" value="" autocomplete="new-password" placeholder="<?= !empty($settings['razorpay_key_secret']) ? 'Saved. Leave blank to keep it' : 'Paste your secret' ?>">
-          <div class="hint"><?= $settingMeta['razorpay_key_secret']['hint'] ?></div>
         </div>
       </div>
     </div>

@@ -405,17 +405,9 @@ ob_start();
           <div class="c3-opts">
             <label class="c3-opt payment-option" id="payCODLabel">
               <input type="radio" name="paymentMethod" value="cod" id="payCOD" checked>
-              <span class="c3-opt-t">Cash on delivery</span>
-              <span class="c3-opt-s">Pay when delivered</span>
+              <span class="c3-opt-t">Cash or UPI on delivery</span>
+              <span class="c3-opt-s">Pay the delivery person when your order arrives</span>
             </label>
-            <label class="c3-opt payment-option" id="payRazorpayLabel">
-              <input type="radio" name="paymentMethod" value="razorpay" id="payRazorpay" disabled>
-              <span class="c3-opt-t">Pay online</span>
-              <span class="c3-opt-s" id="razorpayStatusText">Coming soon</span>
-            </label>
-          </div>
-          <div class="c3-notice" id="razorpayNotice" style="display:none;">
-            You will be redirected to Razorpay secure checkout to complete payment.
           </div>
         </section>
 
@@ -463,12 +455,7 @@ ob_start();
   window.CUSTOMER_NAME       = <?= json_encode((string)($publicUser['name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
   window.CUSTOMER_PHONE      = <?= json_encode((string)($publicUser['phone'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
   window.COD_ENABLED         = <?= (int)getStoreSetting('cod_enabled', '1') ?>;
-  window.RAZORPAY_ENABLED    = <?= (int)getStoreSetting('razorpay_enabled', '0') ?>;
-  window.RAZORPAY_KEY_ID     = '<?= getStoreSetting('razorpay_key_id', '') ?>';
   </script>
-
-  <!-- Razorpay Checkout Script (loaded only if needed) -->
-  <script src="https://checkout.razorpay.com/v1/checkout.js" id="razorpayScript" defer></script>
 
 </main>
 

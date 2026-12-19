@@ -273,8 +273,8 @@ function orderCard(order) {
        </button>`
     : '';
 
-  // ── Invoice (PDF): any order that is still on ──
-  const invoiceBtn = (isCancelled || isFailed) ? ''
+  // ── Invoice (PDF): ready once the order is delivered ──
+  const invoiceBtn = order.status !== 'delivered' ? ''
     : `<a class="dash-reorder-btn dash-invoice-btn" href="${fsUrl('invoice.php?order=' + encodeURIComponent(order.order_id))}" download
           aria-label="Download invoice for ${esc(order.order_id)} (PDF)">
          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

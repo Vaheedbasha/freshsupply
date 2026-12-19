@@ -140,43 +140,20 @@ t('client-supplied hotel_id cannot attach an order to someone else', function ()
 });
 
 echo "\nPayments (C2)\n";
-t('fake razorpay ids do not produce a confirmed (pre-paid) order', function () use ($BASE, $pdo) {
+t('payment is on delivery only: online-payment fields are ignored and the Razorpay endpoint is gone', function () use ($BASE, $pdo) {
     $c = (new Client($BASE))->withCsrf();
     [, , $j] = $c->req('POST', '/api/place-order.php', order(['payment_method' => 'razorpay', 'payment_id' => 'pay_FAKE123', 'razorpay_order_id' => 'order_FAKE123', 'razorpay_signature' => 'deadbeef']));
-    if (is_array($j) && !empty($j['order_id'])) {
-        $q = $pdo->prepare('SELECT status FROM orders WHERE order_id=?'); $q->execute([$j['order_id']]);
-        ok($q->fetchColumn() !== 'confirmed', 'fake payment produced a confirmed order');
-    } else {
-        ok(is_array($j) && empty($j['success']), 'unexpected response ' . json_encode($j));
-    }
-});
-t('a correctly signed payment is still refused unless Razorpay confirms it for our amount', function () use ($BASE, $pdo) {
-    $secret = 'test_secret_not_real';
-    $set = $pdo->prepare('REPLACE INTO admin_settings (setting_key, setting_value) VALUES (?, ?)');
-    $old = [];
-    foreach (['razorpay_enabled' => '1', 'razorpay_key_id' => 'rzp_test_fake', 'razorpay_key_secret' => $secret] as $k => $v) {
-        $q = $pdo->prepare('SELECT setting_value FROM admin_settings WHERE setting_key=?'); $q->execute([$k]); $old[$k] = $q->fetchColumn();
-        $set->execute([$k, $v]);
-    }
-    try {
-        $oid = 'order_TEST1'; $pid = 'pay_TEST1';
-        $sig = hash_hmac('sha256', $oid . '|' . $pid, $secret);
-        $c = (new Client($BASE))->withCsrf();
-        [, , $j] = $c->req('POST', '/api/place-order.php', order(['payment_method' => 'razorpay', 'payment_id' => $pid, 'razorpay_order_id' => $oid, 'razorpay_signature' => $sig]));
-        ok(is_array($j) && empty($j['success']), 'payment with a valid signature but no Razorpay confirmation was accepted: ' . json_encode($j));
-    } finally {
-        foreach ($old as $k => $v) {
-            if ($v === false) $pdo->prepare('DELETE FROM admin_settings WHERE setting_key=?')->execute([$k]);
-            else $set->execute([$k, $v]);
-        }
-    }
-});
-t('razorpay create_order ignores a client-chosen amount', function () use ($BASE) {
-    $c = (new Client($BASE))->withCsrf();
-    [$s, , $j] = $c->req('POST', '/api/razorpay.php?action=create_order', ['amount' => 100, 'receipt' => 'x']);
-    // Not configured locally, so it must fail; if it ever succeeds the amount must come from the server.
-    ok(is_array($j) && empty($j['success']) || (is_array($j) && !empty($j['success']) && (int)$j['amount'] !== 100),
-        'client amount was accepted: ' . json_encode($j));
+    ok(is_array($j) && !empty($j['success']) && ($j['payment_method'] ?? '') === 'cod', 'a client asking for online payment did not get a plain cash/UPI-on-delivery order: ' . json_encode($j));
+    $q = $pdo->prepare('SELECT status, instructions FROM orders WHERE order_id=?'); $q->execute([$j['order_id']]);
+    $row = $q->fetch();
+    ok($row['status'] === 'pending' && strpos((string)$row['instructions'], 'Razorpay') === false, 'the order carries online-payment details or is already confirmed');
+    ok(!is_file(BASEPATH_T . '/api/razorpay.php') && !is_file(BASEPATH_T . '/includes/razorpay_lib.php'), 'the Razorpay code is still in the site');
+    [$s] = $c->req('POST', '/api/razorpay.php?action=create_order', ['amount' => 100]);
+    ok($s === 404, "the Razorpay endpoint answered HTTP $s");
+    [, , , $cart] = (new Client($BASE))->req('GET', '/cart.php');
+    ok(stripos($cart, 'razorpay') === false && strpos($cart, 'Cash or UPI on delivery') !== false, 'the cart page still mentions online payment, or lacks the cash/UPI line');
+    [, $h] = (new Client($BASE))->req('GET', '/index.php');
+    ok(stripos($h, 'razorpay') === false, 'the security headers still allow Razorpay');
 });
 
 echo "\nLegacy endpoints\n";
@@ -1284,7 +1261,68 @@ t('support form: sends without reloading, clears on success, keeps what was type
     ok(strpos($html, 'value="A Name"') !== false && strpos($html, 'keep me</textarea>') !== false, 'what the customer typed is lost after an error');
 });
 
-t('invoice: the owner and a guest with the right phone get a PDF; strangers, wrong phones and cancelled orders get none', function () use ($BASE, $pdo) {
+function deliver(Client $admin, string $oid, array $f, ?string $photo = null): array {
+    $post = ['order_id' => $oid, 'status' => 'delivered'] + $f;
+    if ($photo !== null) $post['proof'] = new CURLFile($photo, 'image/png', 'pay.png');
+    return $admin->req('POST', '/api/admin-orders.php?action=status', $post, [], false);
+}
+t('delivery is confirmed with how the customer paid: cash, or UPI with a transaction ID or a photo', function () use ($BASE, $pdo, $PNG) {
+    ensureAdmin($pdo, 'deliv_admin', 'Deliv#Test-12345');
+    $admin = adminLogin($BASE, 'deliv_admin', 'Deliv#Test-12345');
+    $place = function () use ($BASE) { [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order()); ok(!empty($j['success']), 'setup order failed'); return $j['order_id']; };
+    $status = function (string $oid) use ($pdo) { $q = $pdo->prepare('SELECT * FROM orders WHERE order_id=?'); $q->execute([$oid]); return $q->fetch(); };
+    $png = tempnam(sys_get_temp_dir(), 'fspng'); file_put_contents($png, $PNG);
+    $txt = tempnam(sys_get_temp_dir(), 'fstxt'); file_put_contents($txt, '<?php echo 1;');
+
+    $o1 = $place();
+    foreach ([['no mode', []], ['bad mode', ['pay_mode' => 'card']], ['UPI with nothing', ['pay_mode' => 'upi']], ['UPI with a short ID', ['pay_mode' => 'upi', 'pay_ref' => 'ab']], ['UPI with a script ID', ['pay_mode' => 'upi', 'pay_ref' => '<script>alert(1)</script>']]] as [$what, $f]) {
+        [, , $j] = deliver($admin, $o1, $f);
+        ok(is_array($j) && empty($j['success']) && $status($o1)['status'] === 'pending', "$what: the order was marked delivered");
+    }
+    [, , $j] = deliver($admin, $o1, ['pay_mode' => 'upi'], $txt);
+    ok(is_array($j) && empty($j['success']) && $status($o1)['status'] === 'pending', 'a file that is not a picture was accepted as payment proof');
+    // the old way of marking delivered, without payment details, is closed
+    [, , $j] = $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $o1, 'status' => 'delivered']);
+    ok(is_array($j) && empty($j['success']) && $status($o1)['status'] === 'pending', 'a JSON "delivered" without payment details worked');
+    [, , $j] = $admin->req('POST', '/api/admin-orders.php?action=update', ['order_id' => $o1, 'status' => 'delivered', 'items_array' => [], 'items' => '', 'subtotal' => 1, 'total' => 1]);
+    ok($status($o1)['status'] !== 'delivered', 'the edit action can still mark an order delivered');
+
+    [, , $j] = deliver($admin, $o1, ['pay_mode' => 'cash', 'pay_ref' => 'ignored123456']);
+    $r = $status($o1);
+    ok(!empty($j['success']) && $r['status'] === 'delivered' && $r['pay_mode'] === 'cash' && $r['pay_ref'] === null && $r['paid_by'] === 'deliv_admin' && $r['paid_at'] !== null, 'cash delivery not recorded: ' . json_encode($j));
+    [, , $j] = deliver($admin, $o1, ['pay_mode' => 'cash']);
+    ok(empty($j['success']), 'an order was delivered twice');
+
+    $o2 = $place();
+    [, , $j] = deliver($admin, $o2, ['pay_mode' => 'upi', 'pay_ref' => '412345678901']);
+    $r = $status($o2);
+    ok(!empty($j['success']) && $r['pay_mode'] === 'upi' && $r['pay_ref'] === '412345678901' && $r['pay_proof'] === null, 'UPI with a transaction ID not recorded: ' . json_encode($j));
+
+    $o3 = $place();
+    [, , $j] = deliver($admin, $o3, ['pay_mode' => 'upi'], $png);
+    $r = $status($o3);
+    ok(!empty($j['success']) && $r['pay_mode'] === 'upi' && preg_match('/^[a-f0-9]{16}\.(png|jpg|webp)$/', (string)$r['pay_proof']) === 1, 'UPI with a photo not recorded: ' . json_encode($j));
+    // the photo is for admins only
+    [$s, $h, , $body] = $admin->req('GET', '/admin/proof.php?f=' . $r['pay_proof']);
+    ok($s === 200 && stripos($h, 'image/') !== false && stripos($h, 'no-store') !== false && strlen($body) > 20, "the admin could not open the payment photo (HTTP $s)");
+    [$s] = (new Client($BASE))->req('GET', '/admin/proof.php?f=' . $r['pay_proof']);
+    ok($s === 403, "the payment photo opened without an admin sign-in (HTTP $s)");
+    [$s] = $admin->req('GET', '/admin/proof.php?f=' . rawurlencode('../../includes/config.php'));
+    ok($s === 404, "a path in the photo name was not refused (HTTP $s)");
+
+    // the page shows the choice to the delivery person
+    [, , , $html] = $admin->req('GET', '/admin/orders.php?search=' . $o1);
+    ok(strpos($html, 'Paid in cash') !== false || strpos($html, 'Cash</') !== false, 'the paid-in-cash record is not shown on the order card');
+    $o4 = $place();
+    [, , , $html] = $admin->req('GET', '/admin/orders.php?search=' . $o4);
+    ok(strpos($html, 'class="deliver-panel"') !== false && strpos($html, 'UPI transaction ID') !== false, 'the Cash / UPI panel is missing from an open order');
+
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['deliv_admin']);
+    unlink($png); unlink($txt);
+});
+t('invoice: only after delivery. The owner and a guest with the right phone get a PDF; strangers and wrong phones get none', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'inv_admin', 'Inv#Test-12345');
+    $admin = adminLogin($BASE, 'inv_admin', 'Inv#Test-12345');
     $idA = publicUser($pdo, 'inv_a@example.test', 'Invoice#Pass1'); $idB = publicUser($pdo, 'inv_b@example.test', 'Invoice#Pass1');
     $login = function (string $email) use ($BASE) {
         $c = (new Client($BASE))->withCsrf();
@@ -1296,6 +1334,15 @@ t('invoice: the owner and a guest with the right phone get a PDF; strangers, wro
     ok(!empty($j['success']), 'setup order failed: ' . json_encode($j));
     $oid = $j['order_id'];
     $phone = (string)$pdo->query("SELECT contact FROM orders WHERE order_id=" . $pdo->quote($oid))->fetchColumn();
+    $g = (new Client($BASE))->withCsrf();
+    $post = fn(Client $c, array $f) => $c->req('POST', '/invoice.php', http_build_query($f), ['Content-Type: application/x-www-form-urlencoded'], false);
+
+    [$s0] = $a->req('GET', '/invoice.php?order=' . $oid);
+    [$s0g] = $post($g, ['order_id' => $oid, 'phone' => $phone]);
+    ok($s0 === 404 && $s0g === 404, "an order that is not delivered yet has an invoice (owner $s0, guest $s0g)");
+
+    [, , $d] = deliver($admin, $oid, ['pay_mode' => 'upi', 'pay_ref' => 'UTR1234567890']);
+    ok(!empty($d['success']), 'could not mark the order delivered: ' . json_encode($d));
 
     [$s, $h, , $body] = $a->req('GET', '/invoice.php?order=' . $oid);
     ok($s === 200 && stripos($h, 'Content-Type: application/pdf') !== false, "the owner did not get a PDF (HTTP $s)");
@@ -1308,8 +1355,6 @@ t('invoice: the owner and a guest with the right phone get a PDF; strangers, wro
     [$sn] = (new Client($BASE))->req('GET', '/invoice.php?order=' . $oid);
     ok($sn === 302, "a visitor who is not signed in got HTTP $sn instead of the login page");
 
-    $g = (new Client($BASE))->withCsrf();
-    $post = fn(Client $c, array $f) => $c->req('POST', '/invoice.php', http_build_query($f), ['Content-Type: application/x-www-form-urlencoded'], false);
     [$s1, , , $b1] = $post($g, ['order_id' => $oid, 'phone' => $phone]);
     ok($s1 === 200 && substr($b1, 0, 5) === '%PDF-', "a guest with the right phone did not get the invoice (HTTP $s1)");
     [$s2] = $post($g, ['order_id' => $oid, 'phone' => '9111111111']);
@@ -1317,11 +1362,13 @@ t('invoice: the owner and a guest with the right phone get a PDF; strangers, wro
     [$s3] = (new Client($BASE))->req('POST', '/invoice.php', http_build_query(['order_id' => $oid, 'phone' => $phone]), ['Content-Type: application/x-www-form-urlencoded'], false);
     ok($s3 === 403, "a guest post without the security token got HTTP $s3");
 
+    // a cancelled order has none either
     $pdo->prepare("UPDATE orders SET status='cancelled' WHERE order_id=?")->execute([$oid]);
     [$sc] = $a->req('GET', '/invoice.php?order=' . $oid);
     [$sg] = $post($g, ['order_id' => $oid, 'phone' => $phone]);
     ok($sc === 404 && $sg === 404, "a cancelled order has an invoice (owner $sc, guest $sg)");
     foreach (['inv_a@example.test', 'inv_b@example.test'] as $e) $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute([$e]);
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['inv_admin']);
 });
 t('invoice: amounts in words, quantities and numbers are right, and the PDF holds the pieces an invoice needs', function () use ($BASE) {
     $inc = BASEPATH_T . '/includes/invoice.php';
@@ -1329,8 +1376,8 @@ t('invoice: amounts in words, quantities and numbers are right, and the PDF hold
          . "echo json_encode([fs_invoice_words(159), fs_invoice_words(312.75), fs_invoice_words(100000), fs_invoice_words(2273.5), fs_invoice_words(0.5), fs_invoice_words(12345678),"
          . " fs_invoice_qty(0.25, 'Kg'), fs_invoice_qty(2, 'Kg'), fs_invoice_qty(1.5, 'Kg'), fs_invoice_qty(3, 'Piece'), fs_invoice_qty(2, 'Bunch'),"
          . " fs_invoice_money(1234.5), fs_invoice_number('ORD-6D2AFECC'), fs_invoice_filename('ORD-6D2AFECC'),"
-         . " fs_invoice_allowed(['status'=>'cancelled']), fs_invoice_allowed(['status'=>'failed']), fs_invoice_allowed(['status'=>'delivered'])], JSON_UNESCAPED_UNICODE);"
-         . "\$d = fs_invoice_data(['order_id'=>'ORD-TEST0001','hotel_name'=>'A','contact'=>'9','delivery_date'=>'2026-12-19','delivery_address'=>'x','items'=>json_encode([['name'=>'Tomato','qty'=>3,'unit'=>'Kg','price'=>40],['name'=>'Cabbage','qty'=>2,'unit'=>'Piece','price'=>20]]),'subtotal'=>160,'transport'=>39,'total'=>199,'instructions'=>\"[Payment: Razorpay | Ref: pay_abc | Order: o1]\\n\\nring twice\",'status'=>'confirmed','created_at'=>'2026-12-18 10:30:54']);"
+         . " fs_invoice_allowed(['status'=>'cancelled']), fs_invoice_allowed(['status'=>'pending']), fs_invoice_allowed(['status'=>'delivered'])], JSON_UNESCAPED_UNICODE);"
+         . "\$d = fs_invoice_data(['order_id'=>'ORD-TEST0001','hotel_name'=>'A','contact'=>'9','delivery_date'=>'2026-12-19','delivery_address'=>'x','items'=>json_encode([['name'=>'Tomato','qty'=>3,'unit'=>'Kg','price'=>40],['name'=>'Cabbage','qty'=>2,'unit'=>'Piece','price'=>20]]),'subtotal'=>160,'transport'=>39,'total'=>199,'instructions'=>\"ring twice\",'pay_mode'=>'upi','pay_ref'=>'UTR998877665544','paid_at'=>'2026-12-19 10:00:00','status'=>'delivered','created_at'=>'2026-12-18 10:30:54']);"
          . "echo \"\\n\", json_encode([\$d['rows'][0]['amount'], \$d['rows'][1]['rate'], \$d['method'], \$d['pay_ref'], \$d['note'], \$d['invoice_no']]);"
          . "\$pdf = fs_invoice_pdf(\$d); echo \"\\n\", substr(\$pdf, 0, 5), ' ', strlen(\$pdf) > 5000 ? 'big' : 'small', ' ', substr_count(\$pdf, '/Type /Page' . \"\\n\") + substr_count(\$pdf, '/Type /Page '), ' ', strpos(\$pdf, 'Invoice INV-TEST0001') !== false || strpos(\$pdf, 'FEFF') !== false ? 'titled' : 'untitled';";
     $f = tempnam(sys_get_temp_dir(), 'fsinv') . '.php'; file_put_contents($f, $php);
@@ -1342,17 +1389,17 @@ t('invoice: amounts in words, quantities and numbers are right, and the PDF hold
     ok($a[3] === 'Rupees Two Thousand Two Hundred Seventy-Three and Fifty Paise Only' && $a[4] === 'Rupees Zero and Fifty Paise Only' && $a[5] === 'Rupees One Crore Twenty-Three Lakh Forty-Five Thousand Six Hundred Seventy-Eight Only', 'amount in words is wrong: ' . json_encode(array_slice($a, 3, 3)));
     ok(array_slice($a, 6, 5) === ['250 g', '2 kg', '1.5 kg', '3 pc', '2 bunch'], 'quantity text is wrong: ' . json_encode(array_slice($a, 6, 5)));
     ok($a[11] === "\u{20B9}1,234.50" && $a[12] === 'INV-6D2AFECC' && $a[13] === 'FreshSupply-INV-6D2AFECC.pdf', 'money, invoice number or file name is wrong');
-    ok($a[14] === false && $a[15] === false && $a[16] === true, 'cancelled/failed orders may get an invoice');
+    ok($a[14] === false && $a[15] === false && $a[16] === true, 'only delivered orders may get an invoice');
     $d = json_decode($lines[1] ?? '', true);
-    ok($d === [120, "\u{20B9}20.00 / pc", 'razorpay', 'pay_abc', 'ring twice', 'INV-TEST0001'], 'invoice data is wrong: ' . ($lines[1] ?? ''));
+    ok($d === [120, "\u{20B9}20.00 / pc", 'upi', 'UTR998877665544', 'ring twice', 'INV-TEST0001'], 'invoice data is wrong: ' . ($lines[1] ?? ''));
     ok(preg_match('/^%PDF- big [1-9]/', $lines[2] ?? '') === 1, 'the PDF is not built: ' . ($lines[2] ?? ''));
     ok(is_file(BASEPATH_T . '/vendor/tecnickcom/tcpdf/LICENSE.TXT') && is_file(BASEPATH_T . '/vendor/tecnickcom/tcpdf/README-FRESHSUPPLY.md'), 'the bundled PDF library has no licence or origin note');
 });
 t('invoice: the buttons are there and the settings can hold the business details', function () use ($BASE) {
     $js = file_get_contents(BASEPATH_T . '/assets/js/dashboard.js');
-    ok(strpos($js, 'invoice.php?order=') !== false && strpos($js, 'Download invoice') !== false && strpos($js, '(isCancelled || isFailed)') !== false, 'My Orders has no invoice button (or shows it on cancelled orders)');
+    ok(strpos($js, 'invoice.php?order=') !== false && strpos($js, 'Download invoice') !== false && strpos($js, "order.status !== 'delivered' ? ''") !== false, 'My Orders has no invoice button (or shows it before delivery)');
     $tr = file_get_contents(BASEPATH_T . '/track-order.php');
-    ok(strpos($tr, 'action="invoice.php"') !== false && strpos($tr, "['cancelled', 'failed']") !== false, 'Track Order has no guest invoice button');
+    ok(strpos($tr, 'action="invoice.php"') !== false && strpos($tr, "$status === 'delivered'") !== false, 'Track Order has no guest invoice button (or shows it before delivery)');
     $st = file_get_contents(BASEPATH_T . '/admin/settings.php');
     foreach (['invoice_business_name', 'invoice_business_address', 'invoice_email', 'invoice_gstin', 'invoice_fssai', 'invoice_note'] as $k) ok(strpos($st, "setting[$k]") !== false, "Admin Settings has no $k box");
     $i18n = file_get_contents(BASEPATH_T . '/assets/js/i18n.js');

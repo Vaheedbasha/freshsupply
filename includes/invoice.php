@@ -10,6 +10,7 @@
  * The PDF library is bundled in vendor/tecnickcom/tcpdf (LGPL, see the README next to it).
  */
 require_once __DIR__ . '/order_events.php';
+require_once __DIR__ . '/delivery.php';
 require_once BASEPATH . '/vendor/tecnickcom/tcpdf/tcpdf.php';
 
 /** Colours of the site, as RGB for the PDF. */
@@ -21,9 +22,9 @@ const FS_INV_INK    = [28, 27, 24];
 const FS_INV_INK2   = [74, 71, 64];
 const FS_INV_INK3   = [107, 103, 93];
 
-/** Only orders that are still on (not cancelled or failed) get an invoice. */
+/** The invoice is made once the order is delivered (that is when how it was paid is known). */
 function fs_invoice_allowed(array $order): bool {
-    return !in_array((string)($order['status'] ?? ''), ['cancelled', 'failed'], true);
+    return (string)($order['status'] ?? '') === 'delivered';
 }
 
 /** "₹1,234.50": always two decimals on an invoice. */
@@ -94,7 +95,8 @@ function fs_invoice_data(array $o): array {
         ];
     }
 
-    [$method, $ref] = fs_order_payment((string)($o['instructions'] ?? ''));
+    $pay = fs_order_paid($o);   // cash | upi | razorpay (earlier orders) | '' (delivered before payments were recorded)
+    $paidAt = $pay['paid_at'] ? date('d M Y, h:i A', strtotime(fs_local_time((string)$pay['paid_at']))) : '';
     $placed   = fs_local_time((string)($o['created_at'] ?? ''));
     $delivery = !empty($o['delivery_date']) ? date('d M Y', strtotime((string)$o['delivery_date'])) : '';
     $statusMap = ['pending' => 'Received', 'confirmed' => 'Confirmed', 'processing' => 'Being packed',
@@ -110,8 +112,9 @@ function fs_invoice_data(array $o): array {
         'order_date' => $placed !== '' ? date('d M Y, h:i A', strtotime($placed)) : '',
         'delivery'   => $delivery,
         'status'     => $statusMap[(string)($o['status'] ?? '')] ?? ucfirst(str_replace('_', ' ', (string)($o['status'] ?? ''))),
-        'method'     => $method,
-        'pay_ref'    => $ref,
+        'method'     => $pay['mode'],
+        'pay_ref'    => $pay['ref'],
+        'paid_at'    => $paidAt,
         'customer'   => ['name' => trim((string)($o['hotel_name'] ?? '')), 'phone' => trim((string)($o['contact'] ?? '')),
                          'address' => trim((string)($o['delivery_address'] ?? ''))],
         'note'       => fs_order_note((string)($o['instructions'] ?? '')),
@@ -204,8 +207,8 @@ function fs_invoice_pdf(array $d): string {
     $pdf->Cell(94, 5, 'No. ' . $d['invoice_no'], 0, 0, 'R');
 
     // payment badge
-    $paid = $d['method'] === 'razorpay';
-    $badge = $paid ? 'PAID ONLINE' : 'CASH ON DELIVERY';
+    $paid = in_array($d['method'], ['cash', 'upi', 'razorpay'], true);
+    $badge = ['cash' => 'PAID IN CASH', 'upi' => 'PAID BY UPI', 'razorpay' => 'PAID ONLINE'][$d['method']] ?? 'DELIVERED';
     $font('B', 7, $paid ? [255, 255, 255] : FS_INV_INK);
     $pdf->setFontSpacing(0.3);
     $bw = $pdf->GetStringWidth($badge) + 9;
@@ -255,8 +258,9 @@ function fs_invoice_pdf(array $d): string {
 
     // details
     $label('Invoice details', $colX[2], $top, $colW);
-    $pairs = [['Order ID', $d['order_id']], ['Order date', $d['order_date']], ['Delivery date', $d['delivery']], ['Status', $d['status']],
-              ['Payment', $paid ? 'Paid online' : 'Cash on delivery']];
+    $pairs = [['Order ID', $d['order_id']], ['Order date', $d['order_date']], ['Delivery date', $d['delivery']],
+              $d['paid_at'] !== '' ? ['Paid on', $d['paid_at']] : ['Status', $d['status']],
+              ['Payment', ['cash' => 'Cash', 'upi' => 'UPI', 'razorpay' => 'Paid online'][$d['method']] ?? 'On delivery']];
     $py = $top + 5.5;
     foreach ($pairs as [$k, $v]) {
         if ($v === '') continue;
@@ -363,8 +367,11 @@ function fs_invoice_pdf(array $d): string {
     $ly = $pdf->GetY() + 4;
     $label('Payment', $lx, $ly, $lw);
     $font('', 8.6, FS_INV_INK2);
-    $payText = $paid ? 'Paid online through Razorpay.' . ($d['pay_ref'] !== '' ? "\nReference: " . $d['pay_ref'] : '')
-                     : 'Cash on delivery. Please pay the amount above when your order arrives.';
+    $payText = [
+        'cash'     => 'Paid in cash on delivery. Received by our delivery person.',
+        'upi'      => 'Paid by UPI on delivery.' . ($d['pay_ref'] !== '' ? "\nTransaction ID: " . $d['pay_ref'] : "\nPayment confirmed by our delivery person."),
+        'razorpay' => 'Paid online through Razorpay.' . ($d['pay_ref'] !== '' ? "\nReference: " . $d['pay_ref'] : ''),
+    ][$d['method']] ?? 'Cash or UPI on delivery.';
     $pdf->MultiCell($lw, 4.5, $payText, 0, 'L', false, 1, $lx, $ly + 5.2);
     $ly = $pdf->GetY() + 4;
     $noteText = trim(($d['note'] !== '' ? $pdf->clean($d['note']) : '') . ($d['note'] !== '' && $s['note'] !== '' ? "\n\n" : '') . ($s['note'] !== '' ? $pdf->clean($s['note']) : ''));
