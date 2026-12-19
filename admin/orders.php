@@ -334,7 +334,7 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
                   <div class="detail-info-item"><div class="detail-info-label">Payment</div><div class="detail-info-value"><span class="payment-badge payment-<?= strtolower($paymentMethod) ?>"><?= htmlspecialchars($payLabel) ?></span></div></div>
                   <?php if (in_array($paid['mode'], ['cash', 'upi'], true)): ?>
                   <div class="detail-info-item"><div class="detail-info-label">Payment received</div><div class="detail-info-value">
-                    <?= htmlspecialchars(fs_local_time((string)$paid['paid_at'])) ?><?= !empty($o['paid_by']) ? ' by ' . htmlspecialchars($o['paid_by']) : '' ?></div></div>
+                    <?= htmlspecialchars(date('d M Y, h:i A', strtotime(fs_local_time((string)$paid['paid_at'])))) ?><?= !empty($o['paid_by']) ? ' by ' . htmlspecialchars($o['paid_by']) : '' ?></div></div>
                   <?php if ($paid['ref'] !== ''): ?><div class="detail-info-item"><div class="detail-info-label">UPI transaction ID</div><div class="detail-info-value"><?= htmlspecialchars($paid['ref']) ?></div></div><?php endif; ?>
                   <?php if ($paid['proof']): ?><div class="detail-info-item"><div class="detail-info-label">Payment photo</div><div class="detail-info-value"><a href="proof.php?f=<?= rawurlencode((string)$o['pay_proof']) ?>" target="_blank" rel="noopener noreferrer">View photo</a></div></div><?php endif; ?>
                   <?php endif; ?>
@@ -376,6 +376,7 @@ $statusOptions = ['confirmed','processing','out_for_delivery','delivered','faile
                   <button class="btn-status-update" onclick="updateOrderStatus(this, '<?= htmlspecialchars($o['order_id']) ?>')">
                     <span class="spinner"></span><span class="btn-text">Update Status</span>
                   </button>
+ <?php if ($o['status'] === 'delivered'): ?><a class="btn-inv-order" href="../invoice.php?order=<?= rawurlencode($o['order_id']) ?>" download>Download invoice</a><?php endif; ?>
                   <?php if ($waPhone !== ''): ?><button type="button" class="btn-wa-order" onclick="sendWhatsApp(this.closest('.order-card'))">WhatsApp customer</button><?php endif; ?>
                   <?php if ($o['status'] === 'pending'): ?>
                   <button class="btn-cancel-order" onclick="confirmAdminCancel('<?= htmlspecialchars($o['order_id']) ?>', this)">Cancel</button>
@@ -530,6 +531,12 @@ async function updateOrderStatus(btn, orderId) {
         const pm = detailRow.querySelector('input[type=radio]:checked');
         if (pm) card0.dataset.waPaidmode = pm.value;
         const pn = detailRow.querySelector('.deliver-panel'); if (pn) pn.remove();
+        if (!detailRow.querySelector('.btn-inv-order')) {
+          const a = document.createElement('a');
+          a.className = 'btn-inv-order'; a.download = ''; a.textContent = 'Download invoice';
+          a.href = '../invoice.php?order=' + encodeURIComponent(orderId);
+          btn.insertAdjacentElement('afterend', a);
+        }
       }
       // Update the status badge in the card header
       const card = btn.closest('.order-card');

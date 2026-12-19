@@ -4,6 +4,7 @@
  * Sends the PDF invoice for one order.
  *
  *   GET  invoice.php?order=ORD-XXXXXXXX            a signed-in customer, for their own order
+ *   GET  the same, signed in as an admin           any order (from the admin Orders page)
  *   POST order_id + phone                          a guest, who must give the phone number the order was placed with
  *                                                  (same check as Track Order, with its own limit of 15 tries per 15 minutes)
  *
@@ -35,6 +36,10 @@ try {
         if (!fs_rate_limit('invoice', fs_client_ip(), 15, 900)) fs_too_many(900);
         $q = db()->prepare('SELECT * FROM orders WHERE order_id = ? AND contact = ? LIMIT 1');
         $q->execute([$orderId, $phone]);
+    } elseif (($method === 'GET' || $method === 'HEAD') && isAdminLoggedIn() && isOrderManager()) {
+        // A signed-in admin (order manager or full admin) can open the invoice of any order.
+        $q = db()->prepare('SELECT * FROM orders WHERE order_id = ? LIMIT 1');
+        $q->execute([$orderId]);
     } elseif ($method === 'GET' || $method === 'HEAD') {
         $key = orderOwnerKey();
         if ($key === null) {   // not signed in: send them to sign in, then they can open the invoice again from My Orders
@@ -53,7 +58,7 @@ try {
 }
 
 if (!$order) fs_invoice_stop(404, 'Invoice not found.');
-if (!fs_invoice_allowed($order)) fs_invoice_stop(404, 'The invoice is ready once your order has been delivered.');
+if (!fs_invoice_allowed($order)) fs_invoice_stop(404, 'The invoice is ready once the order has been delivered.');
 
 try {
     $pdf = fs_invoice_pdf(fs_invoice_data($order));

@@ -1364,6 +1364,16 @@ t('invoice: only after delivery. The owner and a guest with the right phone get 
     [$s3] = (new Client($BASE))->req('POST', '/invoice.php', http_build_query(['order_id' => $oid, 'phone' => $phone]), ['Content-Type: application/x-www-form-urlencoded'], false);
     ok($s3 === 403, "a guest post without the security token got HTTP $s3");
 
+    // an admin can open any delivered order's invoice, and the card shows the button
+    [$sa, $ha, , $ba] = $admin->req('GET', '/invoice.php?order=' . $oid);
+    ok($sa === 200 && substr($ba, 0, 5) === '%PDF-' && stripos($ha, 'application/pdf') !== false, "an admin could not open the invoice (HTTP $sa)");
+    [, , , $ah] = $admin->req('GET', '/admin/orders.php?search=' . $oid);
+    ok(strpos($ah, 'class="btn-inv-order"') !== false && strpos($ah, 'invoice.php?order=' . $oid) !== false, 'the admin order card has no Download invoice button');
+    [, , $d2] = $a->req('POST', '/api/place-order.php', order());
+    [$sp, , , ] = $admin->req('GET', '/invoice.php?order=' . $d2['order_id']);
+    [, , , $ah2] = $admin->req('GET', '/admin/orders.php?search=' . $d2['order_id']);
+    ok($sp === 404 && strpos($ah2, 'class="btn-inv-order"') === false, 'an order that is not delivered has an invoice or an invoice button in admin');
+
     // a cancelled order has none either
     $pdo->prepare("UPDATE orders SET status='cancelled' WHERE order_id=?")->execute([$oid]);
     [$sc] = $a->req('GET', '/invoice.php?order=' . $oid);
