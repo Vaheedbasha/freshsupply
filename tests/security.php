@@ -1268,6 +1268,24 @@ function deliver(Client $admin, string $oid, array $f, ?string $photo = null): a
     if ($photo !== null) $post['proof'] = new CURLFile($photo, 'image/png', 'pay.png');
     return $admin->req('POST', '/api/admin-orders.php?action=status', $post, [], false);
 }
+t('Confirmed and Processing are one stage: no Processing choice, and older "processing" orders read as Confirmed', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'stage_admin', 'Stage#Test-12345');
+    $admin = adminLogin($BASE, 'stage_admin', 'Stage#Test-12345');
+    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000098']));
+    ok(!empty($j['success']), 'setup order failed');
+    $oid = $j['order_id'];
+    $pdo->prepare("UPDATE orders SET status='processing' WHERE order_id=?")->execute([$oid]);
+    [, , , $html] = $admin->req('GET', '/admin/orders.php?search=' . $oid);
+    ok(stripos($html, 'value="processing"') === false && stripos($html, '>Processing<') === false, 'the admin page still offers or shows Processing');
+    ok(strpos($html, 'data-status="confirmed"') !== false, 'an older processing order is not treated as confirmed on the admin page');
+    [, , , $f] = $admin->req('GET', '/admin/orders.php?status=confirmed&search=' . $oid);
+    ok(strpos($f, $oid) !== false, 'the Confirmed filter does not include older processing orders');
+    [, , $r] = $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => 'processing']);
+    ok(is_array($r) && empty($r['success']), 'the status API still accepts Processing');
+    [, , , $tr] = (new Client($BASE))->req('GET', '/track-order.php?order_id=' . $oid . '&phone=9000000098');
+    ok(strpos($tr, 'Confirmed') !== false && stripos($tr, 'Processing') === false, 'Track Order still shows a Processing step');
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['stage_admin']);
+});
 t('delivery is confirmed with how the customer paid: cash, or UPI with a transaction ID or a photo', function () use ($BASE, $pdo, $PNG) {
     ensureAdmin($pdo, 'deliv_admin', 'Deliv#Test-12345');
     $admin = adminLogin($BASE, 'deliv_admin', 'Deliv#Test-12345');

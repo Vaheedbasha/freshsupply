@@ -17,7 +17,6 @@ $inputPhone   = trim($_GET['phone'] ?? ($_POST['phone'] ?? ''));
 $statusColors = [
     'pending'           => ['bg' => 'var(--st-pending-bg)', 'text' => 'var(--st-pending-fg)', 'icon' => ''],
     'confirmed'         => ['bg' => 'var(--st-confirmed-bg)', 'text' => 'var(--st-confirmed-fg)', 'icon' => ''],
-    'processing'        => ['bg' => 'var(--st-processing-bg)', 'text' => 'var(--st-processing-fg)', 'icon' => ''],
     'out_for_delivery'  => ['bg' => 'var(--st-out-bg)', 'text' => 'var(--st-out-fg)', 'icon' => ''],
     'delivered'         => ['bg' => 'var(--st-delivered-bg)', 'text' => 'var(--st-delivered-fg)', 'icon' => ''],
     'failed'            => ['bg' => 'var(--st-failed-bg)', 'text' => 'var(--st-failed-fg)', 'icon' => ''],
@@ -26,9 +25,8 @@ $statusColors = [
 
 $statusPipeline = [
     'confirmed' => 1,
-    'processing' => 2,
-    'out_for_delivery' => 3,
-    'delivered' => 4,
+    'out_for_delivery' => 2,
+    'delivered' => 3,
 ];
 
 if ($inputOrderId && $inputPhone) {
@@ -74,6 +72,7 @@ ob_start();
 
   <?php if ($order): 
     $status = $order['status'] ?? 'pending';
+    if ($status === 'processing') $status = 'confirmed';   // Confirmed and Processing are one stage
     $sc = $statusColors[$status] ?? $statusColors['pending'];
     $itemsList = json_decode($order['items'] ?? '[]', true) ?: [];
     $currentStep = $statusPipeline[$status] ?? 0;
@@ -95,7 +94,6 @@ ob_start();
         <?php 
         $steps = [
             ['confirmed', 'Confirmed'],
-            ['processing', 'Processing'],
             ['out_for_delivery', 'Out for Delivery'],
             ['delivered', 'Delivered'],
         ];

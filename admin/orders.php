@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
     $orderId = trim($_POST['order_id'] ?? '');
     $newStatus = $_POST['status'] ?? '';
     $failureReason = trim($_POST['failure_reason'] ?? '');
-    $validStatuses = ['confirmed','processing','out_for_delivery','failed'];   // delivered is confirmed on the order card, with how it was paid
+    $validStatuses = ['confirmed','out_for_delivery','failed'];   // delivered is confirmed on the order card, with how it was paid
     if ($orderId && in_array($newStatus, $validStatuses)) {
         if ($newStatus === 'failed' && !$failureReason) { $msg = 'Failure reason is required when marking an order as failed.'; }
         else {
@@ -59,7 +59,8 @@ $statusF  = trim($_GET['status'] ?? '');
 $whenF    = in_array($_GET['when'] ?? '', ['today', 'tomorrow', 'week'], true) ? $_GET['when'] : '';
 $payF     = in_array($_GET['pay'] ?? '', ['cash', 'upi', 'due', 'razorpay'], true) ? $_GET['pay'] : '';
 $sortF    = in_array($_GET['sort'] ?? '', ['old', 'total', 'delivery'], true) ? $_GET['sort'] : 'new';
-$validStatuses = ['pending','confirmed','processing','out_for_delivery','delivered','cancelled','failed'];
+// Confirmed and Processing are one stage ("confirmed"); orders saved as 'processing' earlier count as confirmed.
+$validStatuses = ['pending','confirmed','out_for_delivery','delivered','cancelled','failed'];
 if (!in_array($statusF, $validStatuses, true)) $statusF = '';
 
 // Everything except the status goes in $baseWhere, so the status chips can show how many orders each one holds
@@ -77,7 +78,8 @@ if ($payF === 'cash')      { $baseClauses[] = "pay_mode = 'cash'"; }
 if ($payF === 'upi')       { $baseClauses[] = "pay_mode = 'upi'"; }
 if ($payF === 'due')       { $baseClauses[] = "(pay_mode IS NULL AND (instructions IS NULL OR instructions NOT LIKE '%[Payment: Razorpay%') AND status NOT IN ('cancelled','failed'))"; }
 $whereClauses = $baseClauses; $whereParams = $baseParams;
-if ($statusF) { $whereClauses[] = 'status = ?'; $whereParams[] = $statusF; }
+if ($statusF === 'confirmed') { $whereClauses[] = "status IN ('confirmed','processing')"; }
+elseif ($statusF) { $whereClauses[] = 'status = ?'; $whereParams[] = $statusF; }
 $baseSQL  = $baseClauses ? 'WHERE ' . implode(' AND ', $baseClauses) : '';
 $whereSQL = $whereClauses ? 'WHERE ' . implode(' AND ', $whereClauses) : '';
 $orderBy  = ['new' => 'created_at DESC', 'old' => 'created_at ASC', 'total' => 'total DESC, created_at DESC', 'delivery' => 'delivery_date ASC, created_at DESC'][$sortF];
@@ -94,7 +96,7 @@ $statusCounts = []; $listValue = 0.0; $pickList = [];
 try {
     $c = db()->prepare("SELECT status, COUNT(*) n FROM orders $baseSQL GROUP BY status");
     $c->execute($baseParams);
-    foreach ($c->fetchAll() as $r) $statusCounts[$r['status']] = (int)$r['n'];
+    foreach ($c->fetchAll() as $r) { $k = $r['status'] === 'processing' ? 'confirmed' : $r['status']; $statusCounts[$k] = ($statusCounts[$k] ?? 0) + (int)$r['n']; }
     $v = db()->prepare("SELECT COALESCE(SUM(total), 0) FROM orders $whereSQL" . ($whereSQL ? ' AND' : ' WHERE') . " status NOT IN ('cancelled','failed')");
     $v->execute($whereParams);
     $listValue = (float)$v->fetchColumn();
@@ -121,6 +123,8 @@ $orders = [];
 try {
     $sql = "SELECT * FROM orders $whereSQL ORDER BY $orderBy LIMIT $perPage OFFSET $offset";
     $stmt = db()->prepare($sql); $stmt->execute($whereParams); $orders = $stmt->fetchAll();
+    foreach ($orders as &$ordRow) { if ($ordRow['status'] === 'processing') $ordRow['status'] = 'confirmed'; }   // one stage
+    unset($ordRow);
 } catch (Exception $e) { $msg = 'Database error: ' . $e->getMessage(); }
 
 function pageQuery(array $extra = []): string {
@@ -131,10 +135,10 @@ function pageQuery(array $extra = []): string {
 }
 
 $statusColors = [
-    'pending'=>['var(--st-pending-bg)','var(--st-pending-fg)'],'confirmed'=>['var(--st-confirmed-bg)','var(--st-confirmed-fg)'],'processing'=>['var(--st-processing-bg)','var(--st-processing-fg)'],
+    'pending'=>['var(--st-pending-bg)','var(--st-pending-fg)'],'confirmed'=>['var(--st-confirmed-bg)','var(--st-confirmed-fg)'],'processing'=>['var(--st-confirmed-bg)','var(--st-confirmed-fg)'],
     'out_for_delivery'=>['var(--st-out-bg)','var(--st-out-fg)'],'delivered'=>['var(--st-delivered-bg)','var(--st-delivered-fg)'],'failed'=>['var(--st-failed-bg)','var(--st-failed-fg)'],'cancelled'=>['var(--st-failed-bg)','var(--st-failed-fg)']
 ];
-$statusOptions = ['confirmed','processing','out_for_delivery','delivered','failed'];
+$statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
@@ -439,9 +443,7 @@ function sendWhatsApp(card) {
   const id = card.dataset.orderId;
   const cod = d.waPay !== 'razorpay' && !d.waPaidmode;
   let m;
-  if (status === 'processing') {
-    m = 'Hi ' + first + ', we are packing your FreshSupply order ' + id + ' now.\nDelivery: ' + d.waDate + '.';
-  } else if (status === 'out_for_delivery') {
+  if (status === 'out_for_delivery') {
     m = 'Hi ' + first + ', your FreshSupply order ' + id + ' is on the way.' + (cod ? '\nPlease keep Rs ' + d.waTotal + ' ready (cash on delivery).' : '\nIt is already paid, nothing to pay.');
   } else if (status === 'delivered') {
     m = 'Hi ' + first + ', your FreshSupply order ' + id + ' has been delivered. Thank you!\nIf anything is not right, reply here and we will fix it.';
@@ -541,9 +543,9 @@ async function updateOrderStatus(btn, orderId) {
       // Update the status badge in the card header
       const card = btn.closest('.order-card');
       const badge = card.querySelector('.order-card-badge');
-      const labels = { pending:'Pending', confirmed:'Confirmed', processing:'Processing', out_for_delivery:'Out for Delivery', delivered:'Delivered', cancelled:'Cancelled', failed:'Failed' };
+      const labels = { pending:'Pending', confirmed:'Confirmed', out_for_delivery:'Out for Delivery', delivered:'Delivered', cancelled:'Cancelled', failed:'Failed' };
       if (badge) {
-        const colors = { pending:['var(--st-pending-bg)','var(--st-pending-fg)'], confirmed:['var(--st-confirmed-bg)','var(--st-confirmed-fg)'], processing:['var(--st-processing-bg)','var(--st-processing-fg)'], out_for_delivery:['var(--st-out-bg)','var(--st-out-fg)'], delivered:['var(--st-delivered-bg)','var(--st-delivered-fg)'], failed:['var(--st-failed-bg)','var(--st-failed-fg)'], cancelled:['var(--st-failed-bg)','var(--st-failed-fg)'] };
+        const colors = { pending:['var(--st-pending-bg)','var(--st-pending-fg)'], confirmed:['var(--st-confirmed-bg)','var(--st-confirmed-fg)'], out_for_delivery:['var(--st-out-bg)','var(--st-out-fg)'], delivered:['var(--st-delivered-bg)','var(--st-delivered-fg)'], failed:['var(--st-failed-bg)','var(--st-failed-fg)'], cancelled:['var(--st-failed-bg)','var(--st-failed-fg)'] };
         const c = colors[newStatus] || ['var(--fs-surface-2)','var(--fs-ink-2)'];
         badge.textContent = labels[newStatus] || newStatus;
         badge.style.background = c[0];

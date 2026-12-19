@@ -99,7 +99,7 @@ function fs_invoice_data(array $o): array {
     $paidAt = $pay['paid_at'] ? date('d M Y, h:i A', strtotime(fs_local_time((string)$pay['paid_at']))) : '';
     $placed   = fs_local_time((string)($o['created_at'] ?? ''));
     $delivery = !empty($o['delivery_date']) ? date('d M Y', strtotime((string)$o['delivery_date'])) : '';
-    $statusMap = ['pending' => 'Received', 'confirmed' => 'Confirmed', 'processing' => 'Being packed',
+    $statusMap = ['pending' => 'Received', 'confirmed' => 'Confirmed', 'processing' => 'Confirmed',
                   'out_for_delivery' => 'Out for delivery', 'delivered' => 'Delivered'];
 
     $address = trim((string)getStoreSetting('invoice_business_address', ''));

@@ -12,17 +12,18 @@
 const TRANSPORT = (window.FRESH_CONFIG && window.FRESH_CONFIG.transport !== undefined) ? window.FRESH_CONFIG.transport : 39;
 
 // ── Status pipeline (order matters for progress) ───────────────
-const STATUS_ORDER = ['pending', 'confirmed', 'processing', 'out_for_delivery', 'delivered'];
+const STATUS_ORDER = ['pending', 'confirmed', 'out_for_delivery', 'delivered'];   // Confirmed and Processing are one stage
 
 const STATUS_META = {
   pending:          { label: 'Pending',          color: 'var(--st-pending-fg)', bg: 'var(--st-pending-bg)', icon: '' },
   confirmed:        { label: 'Confirmed',        color: 'var(--st-confirmed-fg)', bg: 'var(--st-confirmed-bg)', icon: '' },
-  processing:       { label: 'Processing',       color: 'var(--st-processing-fg)', bg: 'var(--st-processing-bg)', icon: '' },
   out_for_delivery: { label: 'Out for Delivery', color: 'var(--st-out-fg)', bg: 'var(--st-out-bg)', icon: '' },
   delivered:        { label: 'Delivered',        color: 'var(--st-delivered-fg)', bg: 'var(--st-delivered-bg)', icon: '' },
   failed:           { label: 'Failed',           color: 'var(--st-failed-fg)', bg: 'var(--st-failed-bg)', icon: '' },
   cancelled:        { label: 'Cancelled',        color: 'var(--st-failed-fg)', bg: 'var(--st-failed-bg)', icon: '' },
 };
+
+STATUS_META.processing = STATUS_META.confirmed;   // orders saved as "processing" earlier read as Confirmed
 
 let ADDRESSES = [];
 let EDITING_ADDRESS_ID = null;
@@ -155,7 +156,7 @@ function buildProgressBar(status) {
     </div>`;
   }
 
-  const currentIdx = STATUS_ORDER.indexOf(status);
+  const currentIdx = STATUS_ORDER.indexOf(status === 'processing' ? 'confirmed' : status);
   if (currentIdx === -1) return '';
 
   return `<div class="dash-progress-bar">` +

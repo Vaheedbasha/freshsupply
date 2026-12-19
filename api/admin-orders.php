@@ -41,7 +41,7 @@ if ($method === 'GET' && $action === 'dashboard_stats') {
     try {
         $total    = db()->query('SELECT COUNT(*) FROM orders')->fetchColumn();
         $pending  = db()->query("SELECT COUNT(*) FROM orders WHERE status='pending'")->fetchColumn();
-        $confirmed= db()->query("SELECT COUNT(*) FROM orders WHERE status='confirmed'")->fetchColumn();
+        $confirmed= db()->query("SELECT COUNT(*) FROM orders WHERE status IN ('confirmed','processing')")->fetchColumn();
         $delivered= db()->query("SELECT COUNT(*) FROM orders WHERE status='delivered'")->fetchColumn();
         $cancelled= db()->query("SELECT COUNT(*) FROM orders WHERE status='cancelled'")->fetchColumn();
         $revenue  = db()->query("SELECT COALESCE(SUM(total),0) FROM orders WHERE status='delivered'")->fetchColumn();
@@ -187,7 +187,7 @@ if ($method === 'POST' && $action === 'status') {
     $status  = trim((string)($data['status']   ?? ''));
     $failureReason = trim((string)($data['failure_reason'] ?? ''));
 
-    $validStatuses = ['pending','confirmed','processing','out_for_delivery','delivered','cancelled','failed'];
+    $validStatuses = ['pending','confirmed','out_for_delivery','delivered','cancelled','failed'];   // Confirmed and Processing are one stage
     if (!$orderId || !in_array($status, $validStatuses)) {
         echo json_encode(['success' => false, 'message' => 'Invalid data.']);
         exit;
