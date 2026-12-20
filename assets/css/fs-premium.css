@@ -1602,3 +1602,5 @@ button.veg-size::after { content: none !important; }
 /* ======== A live offer on a vegetable card: usual price struck through beside the offer price ======== */
 .veggie-offer { color: var(--fs-leaf) !important; font-weight: 800 !important; }
 .veggie-was { color: var(--fs-ink-3); font-weight: 600; text-decoration: line-through; }
+.acc-push-test { width: 100%; text-align: left; color: var(--fs-leaf); font-weight: 800; }
+.acc-push-test[hidden] { display: none; }

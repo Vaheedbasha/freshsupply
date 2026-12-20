@@ -135,6 +135,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <script src="<?= htmlspecialchars(assetUrl('assets/js/i18n.js', true)) ?>"></script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/header-menus.js', true)) ?>"></script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/cart.js', true)) ?>"></script>
+  <script>window.FS_PUSH_USER = <?= (function () { try { return isPublicLoggedIn() ? (int)currentPublicUser()['id'] : 0; } catch (Throwable $e) { return 0; } })() ?>;</script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/push.js', true)) ?>" defer></script>
   <?php foreach (($pageScripts ?? []) as $src): ?>
     <script src="<?= htmlspecialchars(assetUrl($src, true)) ?>"></script>

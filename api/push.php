@@ -5,6 +5,7 @@
  *   GET  ?action=key          the public key the browser needs to subscribe
  *   POST ?action=subscribe    {endpoint, keys:{p256dh, auth}}  (linked to the customer when signed in)
  *   POST ?action=unsubscribe  {endpoint}
+ *   POST ?action=test         {endpoint}  sends one test notification to that phone only, so sound and delivery can be checked
  * The endpoint is a web address WE will post to later, so only the known browser push services are accepted.
  */
 header('Content-Type: application/json');
@@ -36,13 +37,28 @@ if ($method === 'GET' && $action === 'key') {
     fs_push_reply(['success' => true, 'key' => $k['public']]);
 }
 
-if ($method === 'POST' && in_array($action, ['subscribe', 'unsubscribe'], true)) {
+if ($method === 'POST' && in_array($action, ['subscribe', 'unsubscribe', 'test'], true)) {
     if (!fs_rate_limit('push', fs_client_ip(), 30, 900)) fs_too_many(900);
     $d = json_decode(file_get_contents('php://input'), true) ?: [];
     $endpoint = (string)($d['endpoint'] ?? '');
     if (!fs_push_endpoint_ok($endpoint)) fs_push_reply(['success' => false, 'message' => 'That browser cannot be used for notifications.'], 400);
     if (!fs_ensure_push()) fs_push_reply(['success' => false, 'message' => 'Notifications are not available.'], 503);
     $hash = hash('sha256', $endpoint);
+    if ($action === 'test') {
+        if (!fs_rate_limit('push_test', fs_client_ip(), 6, 600)) fs_too_many(600);
+        try {
+            $q = db()->prepare('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE endpoint_hash = ?'); $q->execute([$hash]);
+            $sub = $q->fetch();
+            if (!$sub) fs_push_reply(['success' => false, 'message' => 'This phone is not signed up for notifications on our server yet. Turn notifications off and on again.']);
+            $code = fs_webpush_send($sub, ['title' => 'Test notification', 'body' => 'If you can see and hear this, order updates will reach you.', 'url' => 'my-account.php', 'tag' => 'test', 'kind' => 'test', 'force' => true], 300);
+            if ($code === 404 || $code === 410) { db()->prepare('DELETE FROM push_subscriptions WHERE id = ?')->execute([$sub['id']]); fs_push_reply(['success' => false, 'message' => 'This phone is no longer registered. Turn notifications off and on again.']); }
+            if ($code >= 200 && $code < 300) fs_push_reply(['success' => true]);
+            fs_push_reply(['success' => false, 'message' => 'The phone company\'s notification service did not accept the message (code ' . $code . '). Try again in a minute.']);
+        } catch (Throwable $e) {
+            error_log('[FreshSupply] push test failed: ' . $e->getMessage());
+            fs_push_reply(['success' => false, 'message' => 'Could not send a test. Please try again.'], 500);
+        }
+    }
     try {
         if ($action === 'unsubscribe') {
             db()->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?')->execute([$hash]);

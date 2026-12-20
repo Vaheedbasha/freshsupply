@@ -25,6 +25,7 @@ $accLinks += [
     <span>Notifications<small class="acc-push-sub">Order updates, offers and announcements</small></span>
     <span class="acc-push-state" data-push-state>Off</span>
   </button>
+  <button type="button" class="acc-row acc-push-test" data-push-test hidden>Send a test notification</button>
 </div>
 <h2 class="acc-section-title acc-appearance">Appearance</h2>
 <div class="acc-theme acc-appearance" role="radiogroup" aria-label="Appearance">

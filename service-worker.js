@@ -5,7 +5,7 @@
  * Images and fonts are cache-first (they rarely change).
  */
 
-const CACHE_NAME = 'freshsupply-v42';
+const CACHE_NAME = 'freshsupply-v43';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/cart.js',
@@ -90,8 +90,8 @@ self.addEventListener('push', (event) => {
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    wins.forEach((c) => c.postMessage({ type: 'fs-push', data: d }));
-    if (wins.some((c) => c.visibilityState === 'visible')) return;
+    if (!d.force) wins.forEach((c) => c.postMessage({ type: 'fs-push', data: d }));
+    if (!d.force && wins.some((c) => c.visibilityState === 'visible')) return;
     await self.registration.showNotification(d.title || 'FreshSupply', {
       body: d.body || '',
       icon: './assets/images/icons/icon-192.png?v=4',

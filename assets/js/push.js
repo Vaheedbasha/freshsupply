@@ -57,8 +57,11 @@
   // Keep the server's copy fresh once a day (links the device to the customer after sign-in)
   function sync() {
     if (Notification.permission !== 'granted') return;
-    var last = 0; try { last = Number(localStorage.getItem(KEY_SYNC) || 0); } catch (e) {}
-    if (Date.now() - last < DAY) return;
+    var last = 0, who = ''; try { last = Number(localStorage.getItem(KEY_SYNC) || 0); who = localStorage.getItem('fs_push_user') || ''; } catch (e) {}
+    var now = String(window.FS_PUSH_USER || 0);
+    // a different person signed in since the last sync: link at once, not tomorrow
+    if (Date.now() - last < DAY && who === now) return;
+    try { localStorage.setItem('fs_push_user', now); } catch (e) {}
     current().then(function (s) { if (s) post('subscribe', s.toJSON()).then(function () { try { localStorage.setItem(KEY_SYNC, String(Date.now())); } catch (e) {} }); });
   }
 
@@ -83,6 +86,7 @@
   // ── the switch in Account ──
   function paint() {
     isOn().then(function (on) {
+      document.querySelectorAll('[data-push-test]').forEach(function (b) { b.hidden = !on; });
       document.querySelectorAll('[data-push-toggle]').forEach(function (b) {
         b.setAttribute('aria-pressed', String(on));
         var t = b.querySelector('[data-push-state]'); if (t) t.textContent = Notification.permission === 'denied' ? 'Blocked in browser settings' : (on ? 'On' : 'Off');
@@ -95,6 +99,19 @@
     b.disabled = true;
     isOn().then(function (on) { return on ? disable().then(function () { toast('Notifications are off.'); }) : enable().then(function (r) { if (r.ok) toast('Notifications are on.'); else sayWhy(r.why); }); })
       .then(function () { b.disabled = false; paint(); });
+  });
+
+  // ── "Send a test notification": one message to this phone, shown as a real notification even with the shop open ──
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-push-test]') : null;
+    if (!b) return;
+    b.disabled = true;
+    current().then(function (s) {
+      if (!s) { toast('Notifications are off on this phone. Turn them on first.'); return; }
+      return post('test', { endpoint: s.endpoint }).then(function (d) {
+        toast(d.success ? 'Test sent. Lock your phone or switch apps: it appears in a few seconds, and the sound is your phone\'s own.' : (d.message || 'The test could not be sent.'));
+      });
+    }).catch(function () { toast('The test could not be sent. Check your connection.'); }).then(function () { b.disabled = false; });
   });
 
   // ── a message arrives while the shop is open: chime + toast ──

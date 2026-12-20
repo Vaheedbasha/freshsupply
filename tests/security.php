@@ -2271,6 +2271,25 @@ t('offer price applies: a live offer on a vegetable is its price in the list, th
     $pdo->exec('DELETE FROM offers');
     $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['offp_admin']);
 });
+t('notification test button: a test goes to one known phone only, is shown even with the shop open, and sign-in links the phone at once', function () use ($BASE, $pdo) {
+    $c = (new Client($BASE))->withCsrf();
+    [$s1] = $c->req('POST', '/api/push.php?action=test', ['endpoint' => 'https://evil.example.com/x']);
+    ok($s1 === 400, 'a test to an address that is not a browser push service must be refused, got ' . $s1);
+    [$s2, , $j2] = $c->req('POST', '/api/push.php?action=test', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/not-registered-' . bin2hex(random_bytes(4))]);
+    ok($s2 === 200 && empty($j2['success']) && strpos((string)($j2['message'] ?? ''), 'not signed up') !== false, 'an unknown phone should be told to turn notifications off and on: ' . json_encode($j2));
+    $sw = file_get_contents(BASEPATH_T . '/service-worker.js');
+    ok(strpos($sw, 'd.force') !== false, 'the service worker does not show a test notification when the shop is open');
+    $acc = file_get_contents(BASEPATH_T . '/components/account-links.php');
+    ok(strpos($acc, 'data-push-test') !== false, 'Account has no test button');
+    [, , , $home] = $c->req('GET', '/index.php');
+    ok(strpos($home, 'window.FS_PUSH_USER = 0;') !== false, 'a guest page should say nobody is signed in');
+    publicUser($pdo, 'pushlink_u@example.test', 'PushLink#Pass1');
+    $u = (new Client($BASE))->withCsrf();
+    $u->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => 'pushlink_u@example.test', 'password' => 'PushLink#Pass1']), ['Content-Type: application/x-www-form-urlencoded'], false);
+    [, , , $h2] = $u->req('GET', '/index.php');
+    ok(preg_match('/window\.FS_PUSH_USER = [1-9]\d*;/', $h2) === 1, 'a signed-in page should carry the customer id for linking the phone');
+    $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['pushlink_u@example.test']);
+});
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);
