@@ -1792,6 +1792,370 @@ t('cart bar, pack chip, address box and offers card use the new markup', functio
     ok(strpos($cart, 'class="loc-icon"') !== false && strpos($cart, 'class="loc-btn"') === false && strpos($cart, 'near landmark') !== false, 'the location icon or the new address hint is missing');
 });
 
+echo "\nStock, audit log, delivery role, refunds, notes, reports, messages, push, offers\n";
+require_once BASEPATH_T . '/includes/stock.php';
+function stockRow(PDO $pdo, int $id): array { return $pdo->query("SELECT stock_qty, low_stock_at, stock_off, is_available, max_qty FROM vegetables WHERE id=$id")->fetch(); }
+t('stock: a counted vegetable is taken off the count when ordered, refused when short, switched off at zero, and given back on cancel', function () use ($BASE, $pdo) {
+    $tid = (int)$GLOBALS['tomato']['id'];
+    ensureAdmin($pdo, 'stock_admin', 'Stock#Test-12345');
+    $admin = adminLogin($BASE, 'stock_admin', 'Stock#Test-12345');
+    fs_ensure_stock_columns();
+    $orig = $pdo->query("SELECT max_qty, is_available FROM vegetables WHERE id=$tid")->fetch();
+    $upd = fn(array $b) => $admin->req('POST', '/api/vegetables.php?action=update', array_merge(['id' => $tid, 'name' => 'Tomato', 'price' => (float)$GLOBALS['tomato']['price'], 'unit' => 'Kg', 'max_qty' => 10], $b));
+    $place = fn(float $q) => (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['items' => [['id' => $GLOBALS['tomato']['id'], 'name' => 'Tomato', 'qty' => $q, 'unit' => 'Kg', 'price' => 40]], 'customer_phone' => '9000000097']));
+    try {
+        [, , $r] = $upd(['stock_qty' => 10, 'low_stock_at' => 3]);
+        ok(!empty($r['success']) && (float)stockRow($pdo, $tid)['stock_qty'] === 10.0, 'the stock count was not saved: ' . json_encode($r));
+        [, , $list] = (new Client($BASE))->req('GET', '/api/vegetables.php?action=list');
+        $tom = array_values(array_filter($list['vegetables'], fn($v) => (int)$v['id'] === $tid))[0] ?? [];
+        ok(!array_key_exists('stock_qty', $tom) && !array_key_exists('low_stock_at', $tom), 'customers can see the stock count');
+        ok((float)$tom['max_qty'] <= 10, 'the most a customer can order is not held to what is left');
+        [, , $j] = $place(3);
+        ok(!empty($j['success']) && (float)stockRow($pdo, $tid)['stock_qty'] === 7.0, 'an order did not reduce the stock: ' . json_encode($j));
+        $oid1 = $j['order_id'];
+        [, , $j2] = $place(8);
+        ok(empty($j2['success']) && stripos((string)($j2['message'] ?? ''), 'left') !== false && (float)stockRow($pdo, $tid)['stock_qty'] === 7.0, 'an order for more than is left was accepted or changed the stock: ' . json_encode($j2));
+        [, , $j3] = $place(7);
+        $row = stockRow($pdo, $tid);
+        ok(!empty($j3['success']) && (float)$row['stock_qty'] === 0.0 && (int)$row['is_available'] === 0 && (int)$row['stock_off'] === 1, 'a vegetable at zero was not switched off: ' . json_encode($row));
+        $oid2 = $j3['order_id'];
+        $alerts = fs_stock_alerts();
+        ok(in_array($tid, array_map('intval', array_column($alerts, 'id')), true), 'a vegetable at zero is not in the alerts');
+        $dash = $admin->req('GET', '/admin/index.php')[3];
+        ok(strpos($dash, 'Out of stock') !== false && strpos($dash, 'stock-panel') !== false, 'the dashboard does not show the stock alert');
+        $vp = $admin->req('GET', '/admin/vegetables.php')[3];
+        ok(strpos($vp, 'sidebar-nav-badge') !== false && strpos($vp, 'stock-badge') !== false, 'the red stock badge is missing from the menu');
+        // cancelling gives the quantity back and switches it on again
+        $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid2, 'status' => 'cancelled']);
+        $row = stockRow($pdo, $tid);
+        ok((float)$row['stock_qty'] === 7.0 && (int)$row['is_available'] === 1 && (int)$row['stock_off'] === 0, 'cancelling did not give the stock back: ' . json_encode($row));
+        $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid1, 'status' => 'cancelled']);
+        ok((float)stockRow($pdo, $tid)['stock_qty'] === 10.0, 'the second cancel did not restore the count');
+        $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid1, 'status' => 'failed', 'failure_reason' => 'x']);
+        ok((float)stockRow($pdo, $tid)['stock_qty'] === 10.0, 'moving a cancelled order to failed gave stock back twice');
+        $upd(['stock_qty' => '']);
+        ok(stockRow($pdo, $tid)['stock_qty'] === null, 'a blank count did not mean "not counted"');
+        $upd(['stock_qty' => -4]);
+        $neg = stockRow($pdo, $tid)['stock_qty'];
+        ok($neg === null || (float)$neg >= 0, 'a negative count was stored');
+        $upd(['stock_qty' => '']);
+        (new Client($BASE))->withCsrf()->req('POST', '/api/vegetables.php?action=update', ['id' => $tid, 'name' => 'Tomato', 'price' => 1, 'unit' => 'Kg', 'stock_qty' => 99]);
+        ok(stockRow($pdo, $tid)['stock_qty'] === null, 'a visitor changed the stock');
+    } finally {
+        $pdo->exec("UPDATE vegetables SET stock_qty=NULL, low_stock_at=NULL, stock_off=0, is_available=" . (int)$orig['is_available'] . ", max_qty=" . (int)$orig['max_qty'] . " WHERE id=$tid");
+        $pdo->exec("DELETE FROM orders WHERE contact='9000000097'");
+        $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['stock_admin']);
+    }
+});
+t('activity log: changes are recorded with who did them, shown to full admins only, and shown escaped', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'audit_admin', 'Audit#Test-12345');
+    $admin = adminLogin($BASE, 'audit_admin', 'Audit#Test-12345');
+    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000096']));
+    $oid = $j['order_id'];
+    $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => 'confirmed']);
+    $q = $pdo->prepare("SELECT actor, detail FROM audit_log WHERE action='order.status' AND target=? ORDER BY id DESC LIMIT 1"); $q->execute([$oid]);
+    $row = $q->fetch();
+    ok($row && $row['actor'] === 'audit_admin' && stripos($row['detail'], 'confirmed') !== false, 'a status change was not written to the log: ' . json_encode($row));
+    $pdo->prepare("INSERT INTO audit_log (actor, action, target, detail) VALUES ('x', 'veg.update', '<b>Tom</b>', '<script>1</script>')")->execute();
+    [$s, , , $html] = $admin->req('GET', '/admin/activity.php');
+    ok($s === 200 && strpos($html, 'audit_admin') !== false && strpos($html, '<script>1</script>') === false && strpos($html, '&lt;script&gt;1') !== false, 'the Activity page is missing, or does not escape what it shows');
+    [$s2] = $admin->req('GET', '/admin/activity.php?g=order&who=audit_admin&page=999');
+    ok($s2 === 200, 'the Activity filters failed');
+    [$s3] = (new Client($BASE))->req('GET', '/admin/activity.php');
+    ok($s3 === 302 || $s3 === 403, "the Activity page opened without signing in (HTTP $s3)");
+    $pdo->exec("DELETE FROM audit_log WHERE actor='x'");
+    $pdo->exec("DELETE FROM orders WHERE contact='9000000096'");
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['audit_admin']);
+});
+t('delivery role: made on the Team page, sees only the route list, can start and confirm deliveries and nothing else', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'team_admin', 'Team#Test-12345');
+    $boss = adminLogin($BASE, 'team_admin', 'Team#Test-12345');
+    $pdo->prepare('DELETE FROM admins WHERE username IN (?,?)')->execute(['van_driver', 'desk_mgr']);
+    $form = fn(array $f) => $boss->req('POST', '/admin/team.php', http_build_query($f), ['Content-Type: application/x-www-form-urlencoded'], false);
+    $form(['do' => 'create', 'username' => 'van_driver', 'password' => 'short', 'role' => 'delivery']);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM admins WHERE username='van_driver'")->fetchColumn() === 0, 'a short password was accepted');
+    $form(['do' => 'create', 'username' => 'bad name!', 'password' => 'Longenough-123', 'role' => 'delivery']);
+    $form(['do' => 'create', 'username' => 'van_driver', 'password' => 'Longenough-123', 'role' => 'full_admin']);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM admins WHERE username IN ('bad name!','van_driver')")->fetchColumn() === 0, 'a bad username or a full_admin role was created from the Team page');
+    $form(['do' => 'create', 'username' => 'van_driver', 'password' => 'Longenough-123', 'role' => 'delivery']);
+    $form(['do' => 'create', 'username' => 'desk_mgr', 'password' => 'Longenough-123', 'role' => 'order_manager']);
+    $role = $pdo->query("SELECT role FROM admins WHERE username='van_driver'")->fetchColumn();
+    ok($role === 'delivery', 'the delivery account was not created with the delivery role (got ' . var_export($role, true) . ')');
+    $form(['do' => 'create', 'username' => 'van_driver', 'password' => 'Longenough-123', 'role' => 'delivery']);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM admins WHERE username='van_driver'")->fetchColumn() === 1, 'a duplicate username was created');
+
+    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000095', 'delivery_address' => '12 Test Lane, Hyderabad 500081']));
+    $oid = $j['order_id'];
+    $pdo->prepare("UPDATE orders SET status='confirmed', delivery_date=? WHERE order_id=?")->execute([(new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'), $oid]);
+    $drv = adminLogin($BASE, 'van_driver', 'Longenough-123');
+    [$s, , , $route] = $drv->req('GET', '/admin/delivery.php');
+    ok($s === 200 && strpos($route, $oid) !== false && strpos($route, 'PIN 500081') !== false && strpos($route, 'data-start') !== false, "the route list does not show the order grouped by PIN (HTTP $s)");
+    ok(strpos($route, 'vegetables.php') === false && strpos($route, 'customers.php') === false && strpos($route, 'settings.php') === false, 'the delivery menu shows pages that are not theirs');
+    foreach (['/admin/orders.php', '/admin/index.php'] as $path) {
+        [$s, $h] = $drv->req('GET', $path);
+        ok($s === 302 && stripos($h, 'delivery.php') !== false, "$path did not send the delivery person to the route list (HTTP $s)");
+    }
+    foreach (['/admin/vegetables.php', '/admin/customers.php', '/admin/customer.php?id=1', '/admin/settings.php', '/admin/offers.php', '/admin/reports.php', '/admin/team.php', '/admin/activity.php', '/admin/broadcast.php'] as $path) {
+        [$s] = $drv->req('GET', $path);
+        ok($s === 403 || $s === 302, "$path opened for a delivery person (HTTP $s)");
+    }
+    foreach (['list', 'dashboard_stats', 'export_csv'] as $act) {
+        [$s] = $drv->req('GET', '/api/admin-orders.php?action=' . $act);
+        ok($s === 403, "admin-orders $act worked for a delivery person (HTTP $s)");
+    }
+    [$s] = $drv->req('POST', '/api/admin-orders.php?action=update', ['order_id' => $oid, 'items_array' => [], 'items' => '', 'subtotal' => 1, 'total' => 1]);
+    ok($s === 403, "a delivery person could edit an order (HTTP $s)");
+    [$s] = $drv->req('POST', '/api/admin-orders.php?action=refund', ['order_id' => $oid, 'amount' => 5, 'reason' => 'Other', 'method' => 'cash']);
+    ok($s === 403, "a delivery person could refund (HTTP $s)");
+    [$s] = $drv->req('POST', '/api/vegetables.php?action=toggle', ['id' => (int)$GLOBALS['tomato']['id']]);
+    ok($s === 403 && (int)$pdo->query('SELECT is_available FROM vegetables WHERE id=' . (int)$GLOBALS['tomato']['id'])->fetchColumn() === 1, "a delivery person could switch a vegetable (HTTP $s)");
+    [, , $r] = $drv->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => 'cancelled']);
+    ok(empty($r['success']) && $pdo->query("SELECT status FROM orders WHERE order_id='$oid'")->fetchColumn() === 'confirmed', 'a delivery person cancelled an order');
+    [, , $r] = $drv->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => 'out_for_delivery']);
+    ok(!empty($r['success']) && $pdo->query("SELECT status FROM orders WHERE order_id='$oid'")->fetchColumn() === 'out_for_delivery', 'a delivery person could not start a delivery: ' . json_encode($r));
+    [, , $r] = $drv->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => 'delivered']);
+    ok(empty($r['success']), 'delivered without cash or UPI was accepted');
+    [, , $r] = $drv->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => 'delivered', 'pay_mode' => 'cash'], [], false);
+    ok(!empty($r['success']) && $pdo->query("SELECT paid_by FROM orders WHERE order_id='$oid'")->fetchColumn() === 'van_driver', 'a delivery person could not confirm with cash: ' . json_encode($r));
+    $mgr = adminLogin($BASE, 'desk_mgr', 'Longenough-123');
+    [$s] = $mgr->req('GET', '/admin/delivery.php');
+    ok($s === 200, "an order manager could not open the route list (HTTP $s)");
+    foreach (['/admin/team.php', '/admin/reports.php', '/admin/activity.php', '/admin/broadcast.php'] as $path) { [$s] = $mgr->req('GET', $path); ok($s === 403 || $s === 302, "$path opened for an order manager (HTTP $s)"); }
+    $uid = (int)$pdo->query("SELECT id FROM admins WHERE username='van_driver'")->fetchColumn();
+    $form(['do' => 'off', 'id' => $uid]);
+    [$s] = $drv->req('GET', '/admin/delivery.php');
+    ok($s === 302 || $s === 403, "a switched-off delivery person still had access (HTTP $s)");
+    $bossId = (int)$pdo->query("SELECT id FROM admins WHERE username='team_admin'")->fetchColumn();
+    $form(['do' => 'off', 'id' => $bossId]);
+    ok((int)$pdo->query("SELECT is_active FROM admins WHERE id=$bossId")->fetchColumn() === 1, 'a full admin account could be switched off from the Team page');
+    $pdo->exec("DELETE FROM orders WHERE contact='9000000095'");
+    $pdo->prepare('DELETE FROM admins WHERE username IN (?,?,?)')->execute(['van_driver', 'desk_mgr', 'team_admin']);
+});
+t('refunds: only on delivered orders, never more than was paid, each with a credit note the owner and admin can download', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'refund_admin', 'Refund#Test-12345');
+    $admin = adminLogin($BASE, 'refund_admin', 'Refund#Test-12345');
+    $uid = publicUser($pdo, 'refund_owner@example.test', 'Refund#Own-12345');
+    $owner = pubLoginClient($BASE, 'refund_owner@example.test', 'Refund#Own-12345');
+    [, , $j] = $owner->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000094']));
+    $oid = $j['order_id'];
+    $total = (float)$pdo->query("SELECT total FROM orders WHERE order_id='$oid'")->fetchColumn();
+    $refund = fn(array $f) => $admin->req('POST', '/api/admin-orders.php?action=refund', array_merge(['order_id' => $oid, 'reason' => 'Quality problem', 'method' => 'cash'], $f));
+    [, , $r] = $refund(['amount' => 10]);
+    ok(empty($r['success']), 'a refund on an order that is not delivered was accepted');
+    [, , $d] = deliver($admin, $oid, ['pay_mode' => 'cash']);
+    ok(!empty($d['success']), 'setup: delivery failed');
+    foreach ([['zero', ['amount' => 0]], ['negative', ['amount' => -5]], ['text', ['amount' => 'abc']], ['too much', ['amount' => $total + 1]], ['bad method', ['amount' => 5, 'method' => 'credit']], ['bad reason', ['amount' => 5, 'reason' => '']]] as [$what, $f]) {
+        [, , $r] = $refund($f);
+        ok(empty($r['success']), "refund with $what was accepted");
+    }
+    ok((int)$pdo->query("SELECT COUNT(*) FROM order_refunds WHERE order_id='$oid'")->fetchColumn() === 0, 'a refused refund was still saved');
+    [, , $r] = $refund(['amount' => 30]);
+    ok(!empty($r['success']) && preg_match('/^CN-\d{5,}$/', (string)$r['credit_no']) === 1, 'a good refund was refused: ' . json_encode($r));
+    $cn = $r['credit_no'];
+    [, , $r2] = $refund(['amount' => $total - 30 + 0.5]);
+    ok(empty($r2['success']), 'refunds added up to more than was paid');
+    [, , $r3] = $refund(['amount' => $total - 30, 'method' => 'upi', 'ref' => 'UTR123456789']);
+    ok(!empty($r3['success']), 'the last part of the order could not be refunded: ' . json_encode($r3));
+    [, , $r4] = $refund(['amount' => 1]);
+    ok(empty($r4['success']), 'a fully refunded order could be refunded again');
+    [$s, $h, , $body] = $admin->req('GET', '/credit-note.php?id=' . $cn);
+    ok($s === 200 && stripos($h, 'application/pdf') !== false && substr($body, 0, 4) === '%PDF', "the admin could not download the credit note (HTTP $s)");
+    [$s, , , $body] = $owner->req('GET', '/credit-note.php?id=' . $cn);
+    ok($s === 200 && substr($body, 0, 4) === '%PDF', "the customer could not download their credit note (HTTP $s)");
+    publicUser($pdo, 'refund_other@example.test', 'Refund#Oth-12345');
+    $stranger = pubLoginClient($BASE, 'refund_other@example.test', 'Refund#Oth-12345');
+    [$s] = $stranger->req('GET', '/credit-note.php?id=' . $cn);
+    ok($s === 404, "another customer opened a credit note (HTTP $s)");
+    [$s] = (new Client($BASE))->req('GET', '/credit-note.php?id=' . $cn);
+    ok($s === 302 || $s === 404, "a visitor opened a credit note (HTTP $s)");
+    foreach (['CN-1', "CN-00001' OR '1'='1", '../includes/config.php', ''] as $bad) {
+        [$s] = $admin->req('GET', '/credit-note.php?id=' . rawurlencode($bad));
+        ok($s === 404, "an odd credit note id was not refused (HTTP $s)");
+    }
+    [, , $hist] = $owner->req('GET', '/api/orders.php?action=history');
+    $mine = array_values(array_filter($hist['orders'] ?? [], fn($o) => $o['order_id'] === $oid))[0] ?? [];
+    ok(count($mine['refunds'] ?? []) === 2 && $mine['refunds'][0]['credit_no'] === $cn, 'My Orders does not list the refunds: ' . json_encode($mine['refunds'] ?? null));
+    [, , , $cp] = $admin->req('GET', '/admin/customer.php?id=' . $uid);
+    ok(strpos($cp, 'cd-refund') !== false && strpos($cp, $cn) !== false, 'the customer page does not show refunds');
+    $pdo->exec("DELETE FROM order_refunds WHERE order_id='$oid'");
+    $pdo->exec("DELETE FROM orders WHERE order_id='$oid'");
+    $pdo->prepare('DELETE FROM public_users WHERE email IN (?,?)')->execute(['refund_owner@example.test', 'refund_other@example.test']);
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['refund_admin']);
+});
+t('customer notes: staff add and delete them, they are escaped, the list shows a Note tag, and the customer never sees them', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'note_admin', 'Note#Test-12345');
+    $admin = adminLogin($BASE, 'note_admin', 'Note#Test-12345');
+    $uid = publicUser($pdo, 'note_cust@example.test', 'Note#Cust-12345');
+    $post = fn(array $f) => $admin->req('POST', '/admin/customer.php?id=' . $uid, http_build_query($f + ['id' => $uid]), ['Content-Type: application/x-www-form-urlencoded'], false);
+    $post(['do' => 'note_add', 'note' => '   ']);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM customer_notes WHERE user_id=$uid")->fetchColumn() === 0, 'an empty note was saved');
+    $post(['do' => 'note_add', 'note' => "Gate code 4321\n<script>alert(1)</script>"]);
+    [, , , $html] = $admin->req('GET', '/admin/customer.php?id=' . $uid);
+    ok(strpos($html, 'Gate code 4321') !== false && strpos($html, '<script>alert(1)</script>') === false && strpos($html, '&lt;script&gt;alert(1)') !== false, 'the note is missing or not escaped');
+    [, , , $list] = $admin->req('GET', '/admin/customers.php?q=note_cust');
+    ok(strpos($list, '#notes') !== false, 'the customers list does not show a Note tag');
+    $nid = (int)$pdo->query("SELECT id FROM customer_notes WHERE user_id=$uid")->fetchColumn();
+    $post(['do' => 'note_delete', 'note_id' => $nid + 9999]);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM customer_notes WHERE user_id=$uid")->fetchColumn() === 1, 'a note was deleted by a wrong id');
+    $post(['do' => 'note_delete', 'note_id' => $nid]);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM customer_notes WHERE user_id=$uid")->fetchColumn() === 0, 'the note was not deleted');
+    $post(['do' => 'note_add', 'note' => 'Secret staff note']);
+    $cust = pubLoginClient($BASE, 'note_cust@example.test', 'Note#Cust-12345');
+    foreach (['/my-account.php', '/public-dashboard.php', '/api/orders.php?action=history'] as $path) {
+        [, , , $body] = $cust->req('GET', $path);
+        ok(strpos((string)$body, 'Secret staff note') === false, "$path shows the staff note to the customer");
+    }
+    [$s] = $cust->req('GET', '/admin/customer.php?id=' . $uid);
+    ok($s === 302 || $s === 403, "a customer opened the admin customer page (HTTP $s)");
+    $pdo->exec("DELETE FROM customer_notes WHERE user_id=$uid");
+    $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['note_cust@example.test']);
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['note_admin']);
+});
+t('reports: revenue by day and month with refunds taken off, top items, a CSV that cannot run as a formula, full admins only', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'rep_admin', 'Report#Test-12345');
+    $admin = adminLogin($BASE, 'rep_admin', 'Report#Test-12345');
+    $pdo->exec("DELETE FROM orders WHERE order_id LIKE 'ORD-RPTEST%'");
+    $ins = $pdo->prepare("INSERT INTO orders (order_id, hotel_id, hotel_name, contact, delivery_date, delivery_address, items, items_text, subtotal, transport, total, status, pay_mode) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
+    $items = json_encode([['id' => 1, 'name' => '=Zesty Veg', 'qty' => 3, 'unit' => 'Kg', 'price' => 100]]);
+    $d1 = '2026-03-10'; $d2 = '2026-03-11';
+    $ins->execute(['ORD-RPTEST01', 'GUEST-r', 'R', '9000000093', $d1, 'x', $items, 'x', 300, 39, 339, 'delivered', 'cash']);
+    $ins->execute(['ORD-RPTEST02', 'GUEST-r', 'R', '9000000093', $d1, 'x', $items, 'x', 300, 0, 300, 'delivered', 'upi']);
+    $ins->execute(['ORD-RPTEST03', 'GUEST-r', 'R', '9000000093', $d2, 'x', $items, 'x', 300, 0, 300, 'cancelled', null]);
+    $ins->execute(['ORD-RPTEST04', 'GUEST-r', 'R', '9000000093', $d2, 'x', $items, 'x', 300, 0, 300, 'pending', null]);
+    $url = '/admin/reports.php?view=day&from=' . $d1 . '&to=' . $d2;
+    [$s, , , $html] = $admin->req('GET', $url);
+    ok($s === 200 && strpos($html, '639') !== false && strpos($html, 'Delivered orders') !== false, "the day report did not total delivered orders only (HTTP $s)");
+    ok(strpos($html, 'Zesty Veg') !== false, 'top items are missing');
+    [$s, $h, , $csv] = $admin->req('GET', $url . '&csv=1');
+    ok($s === 200 && stripos($h, 'text/csv') !== false && substr($csv, 0, 3) === "\xEF\xBB\xBF" && strpos($csv, "'=Zesty Veg") !== false && strpos($csv, ',=Zesty') === false, 'the CSV is missing, or a cell could run as a formula');
+    [$s] = $admin->req('GET', '/admin/reports.php?view=month');
+    ok($s === 200, "the month report failed (HTTP $s)");
+    foreach (['/admin/reports.php?from=abc&to=%27%3Bdrop', '/admin/reports.php?from=2026-02-31&to=2026-13-01', '/admin/reports.php?view=zzz&from=2026-05-01&to=2026-01-01'] as $odd) {
+        [$s] = $admin->req('GET', $odd);
+        ok($s === 200, "reports failed on odd input $odd (HTTP $s)");
+    }
+    [$s] = (new Client($BASE))->req('GET', '/admin/reports.php');
+    ok($s === 302 || $s === 403, "reports opened without signing in (HTTP $s)");
+    $pdo->exec("DELETE FROM orders WHERE order_id LIKE 'ORD-RPTEST%'");
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['rep_admin']);
+});
+t('messages: WhatsApp texts are built in the browser with no SMS, saved texts and the shop announcement are escaped and limited', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'msg_admin', 'Message#Test-12345');
+    $admin = adminLogin($BASE, 'msg_admin', 'Message#Test-12345');
+    $uid = publicUser($pdo, 'msg_cust@example.test', 'Msg#Cust-12345');
+    $pdo->exec("UPDATE public_users SET name='Asha <b>Rao</b>', phone='9876543210' WHERE id=$uid");
+    $form = fn(array $f) => $admin->req('POST', '/admin/broadcast.php', http_build_query($f), ['Content-Type: application/x-www-form-urlencoded'], false);
+    [$s, , , $html] = $admin->req('GET', '/admin/broadcast.php');
+    ok($s === 200 && strpos($html, 'wa.me/') !== false && strpos($html, 'Holiday closure') !== false, "the Messages page is missing or has no WhatsApp/holiday message (HTTP $s)");
+    ok(stripos($html, 'sms:') === false && stripos($html, 'twilio') === false, 'the Messages page mentions SMS');
+    ok(strpos($html, 'Asha <b>Rao</b>') === false, 'a customer name was not escaped in the message list');
+    $form(['do' => 'save_template', 'name' => 'Diwali', 'body' => 'Hi {name}, closed 14 Nov <script>1</script>']);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM saved_messages WHERE name='Diwali'")->fetchColumn() === 1, 'a message was not saved');
+    [, , , $html] = $admin->req('GET', '/admin/broadcast.php');
+    ok(strpos($html, '<script>1</script>') === false, 'a saved message was printed unescaped');
+    $form(['do' => 'save_template', 'name' => 'x', 'body' => 'a']);
+    $form(['do' => 'save_template', 'name' => 'Long', 'body' => str_repeat('a', 1001)]);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM saved_messages WHERE name IN ('x','Long')")->fetchColumn() === 0, 'a bad message name or a very long text was saved');
+    $form(['do' => 'announce', 'text' => 'Closed on <b>14 Nov</b> for Diwali', 'ends' => '2099-01-01']);
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'id="fsAnnounce"') !== false && strpos($home, 'Diwali') !== false && strpos($home, '<b>14 Nov</b>') === false, 'the announcement is not on the shop page, or is not escaped');
+    [, , , $cart] = (new Client($BASE))->req('GET', '/cart.php');
+    ok(strpos($cart, 'id="fsAnnounce"') !== false, 'the announcement is not on the cart page');
+    $form(['do' => 'announce', 'text' => 'Old news', 'ends' => '2020-01-01']);
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'id="fsAnnounce"') === false, 'an announcement past its last day is still shown');
+    $form(['do' => 'announce', 'text' => str_repeat('a', 241)]);
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, str_repeat('a', 241)) === false, 'an over-long announcement was saved');
+    $form(['do' => 'announce', 'text' => '', 'ends' => '']);
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'id="fsAnnounce"') === false, 'an empty announcement still shows');
+    [$s] = (new Client($BASE))->withCsrf()->req('POST', '/admin/broadcast.php', http_build_query(['do' => 'announce', 'text' => 'hack']), ['Content-Type: application/x-www-form-urlencoded'], false);
+    ok($s === 302 || $s === 403, "a visitor could post to the Messages page (HTTP $s)");
+    $set = $pdo->query("SELECT setting_value FROM admin_settings WHERE setting_key='store_announcement'")->fetchColumn();
+    ok($set !== 'hack', 'a visitor set the announcement');
+    $pdo->exec("DELETE FROM saved_messages WHERE name IN ('Diwali','x','Long')");
+    $pdo->exec("DELETE FROM admin_settings WHERE setting_key IN ('store_announcement','store_announcement_ends')");
+    $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['msg_cust@example.test']);
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['msg_admin']);
+});
+t('push: the key is served, only real browser push services are accepted, the message is encrypted to the standard, and the sound and handlers exist', function () use ($BASE, $pdo) {
+    $c = (new Client($BASE))->withCsrf();
+    [$s, , $k] = $c->req('GET', '/api/push.php?action=key');
+    ok($s === 200 && !empty($k['key']) && strlen(base64_decode(strtr($k['key'], '-_', '+/'))) === 65, 'the public key is not served as a 65-byte point');
+    $p256 = rtrim(strtr(base64_encode("\x04" . random_bytes(64)), '+/', '-_'), '=');
+    $auth = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
+    $sub = fn(string $ep, ?array $keys = null) => $c->req('POST', '/api/push.php?action=subscribe', ['endpoint' => $ep, 'keys' => $keys ?? ['p256dh' => $p256, 'auth' => $auth]]);
+    foreach (['http://fcm.googleapis.com/fcm/send/abc', 'https://127.0.0.1/x', 'https://localhost/x', 'https://evil.example.com/fcm.googleapis.com', 'https://fcm.googleapis.com.evil.com/x', 'https://169.254.169.254/latest', 'ftp://fcm.googleapis.com/x', str_repeat('a', 800)] as $bad) {
+        [$st] = $sub($bad);
+        ok($st === 400, 'a bad push address was accepted: ' . substr($bad, 0, 50) . " (HTTP $st)");
+    }
+    [$st] = $sub('https://fcm.googleapis.com/fcm/send/test-endpoint-1', ['p256dh' => 'abc', 'auth' => 'x']);
+    ok($st === 400, 'bad keys were accepted');
+    [$st, , $j] = $sub('https://fcm.googleapis.com/fcm/send/test-endpoint-1');
+    ok($st === 200 && !empty($j['success']) && (int)$pdo->query("SELECT COUNT(*) FROM push_subscriptions WHERE endpoint LIKE '%test-endpoint-1'")->fetchColumn() === 1, 'a good subscription was not saved');
+    $sub('https://fcm.googleapis.com/fcm/send/test-endpoint-1');
+    ok((int)$pdo->query("SELECT COUNT(*) FROM push_subscriptions WHERE endpoint LIKE '%test-endpoint-1'")->fetchColumn() === 1, 'the same browser was saved twice');
+    $c->req('POST', '/api/push.php?action=unsubscribe', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/test-endpoint-1']);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM push_subscriptions WHERE endpoint LIKE '%test-endpoint-1'")->fetchColumn() === 0, 'unsubscribe did not remove it');
+    [$st] = (new Client($BASE))->req('POST', '/api/push.php?action=subscribe', json_encode(['endpoint' => 'https://fcm.googleapis.com/x']), ['Content-Type: application/json'], false);
+    ok($st === 403 || $st === 400, "a subscription without the security token was accepted (HTTP $st)");
+    $script = tempnam(sys_get_temp_dir(), 'fspush') . '.php';
+    file_put_contents($script, '<?php require ' . var_export(BASEPATH_T . '/includes/bootstrap.php', true) . '; require ' . var_export(BASEPATH_T . '/includes/push.php', true) . ';
+        $p = fs_b64u_dec("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"); $u = fs_b64u_dec("BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4");
+        $o = fs_webpush_encrypt("When I grow up, I want to be a watermelon", $u, fs_b64u_dec("BTBZMqHH6r4Tts7J_aSIgg"), ["priv"=>$p,"pub"=>fs_b64u_dec("BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8"),"salt"=>fs_b64u_dec("DGv6ra1nlYgDCS1FRnbzlw")]);
+        echo fs_b64u($o);');
+    $out = shell_exec('"' . PHP_BINARY . '" ' . escapeshellarg($script));
+    unlink($script);
+    ok(trim((string)$out) === 'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN', 'the encrypted message does not match RFC 8291 appendix A: ' . substr((string)$out, 0, 60));
+    $sw = file_get_contents(BASEPATH_T . '/service-worker.js');
+    ok(strpos($sw, "'push'") !== false && strpos($sw, 'notificationclick') !== false && strpos($sw, 'showNotification') !== false, 'the service worker does not show notifications');
+    $wav = (string)@file_get_contents(BASEPATH_T . '/assets/audio/chime.wav');
+    ok(strlen($wav) > 1000 && substr($wav, 0, 4) === 'RIFF', 'the in-app chime is missing');
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'assets/js/push.js') !== false && strpos($home, 'id="fsPushCard"') !== false && strpos($home, 'data-push-yes') !== false, 'the notification card or script is not on the shop page');
+    $acc = file_get_contents(BASEPATH_T . '/components/account-links.php');
+    ok(strpos($acc, 'data-push-toggle') !== false, 'the Account page has no notifications switch');
+    require_once BASEPATH_T . '/includes/push.php';
+    $msg = fs_push_order_message('ORD-1', 'out_for_delivery');
+    ok($msg && stripos($msg['title'], 'out for delivery') !== false, 'the out-for-delivery message is missing');
+    ok(fs_push_order_message('ORD-1', 'pending') === null, 'customers are told about statuses they should not be');
+});
+t('offers: old price with a Save % tag, a countdown from the last day, soonest-ending first, and the linked vegetable lends its photo', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'offx_admin', 'OffX#Test-12345');
+    $pdo->exec('DELETE FROM offers');
+    $a = adminLogin($BASE, 'offx_admin', 'OffX#Test-12345');
+    $post = fn(array $f) => $a->req('POST', '/admin/offers.php', http_build_query($f), ['Content-Type: application/x-www-form-urlencoded'], false);
+    $ist = new DateTime('now', new DateTimeZone('Asia/Kolkata'));
+    $today = $ist->format('Y-m-d'); $tom = (clone $ist)->modify('+1 day')->format('Y-m-d'); $in4 = (clone $ist)->modify('+4 days')->format('Y-m-d'); $in20 = (clone $ist)->modify('+20 days')->format('Y-m-d');
+    $post(['do' => 'add', 'title' => 'Open ended', 'price' => '10', 'unit' => 'kg']);
+    $post(['do' => 'add', 'title' => 'Far offer', 'price' => '10', 'unit' => 'kg', 'ends_on' => $in20]);
+    $post(['do' => 'add', 'title' => 'Tonight offer', 'price' => '12', 'was_price' => '15', 'unit' => 'pc', 'veg_id' => $GLOBALS['tomato']['veg_id'], 'ends_on' => $today]);
+    $post(['do' => 'add', 'title' => 'Tomorrow offer', 'price' => '10', 'unit' => 'kg', 'ends_on' => $tom]);
+    $post(['do' => 'add', 'title' => 'Four days', 'price' => '10', 'unit' => 'kg', 'ends_on' => $in4]);
+    $post(['do' => 'add', 'title' => 'Wrong was', 'price' => '10', 'was_price' => '8', 'unit' => 'kg']);
+    $post(['do' => 'add', 'title' => 'Was no price', 'was_price' => '8']);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM offers WHERE title IN ('Wrong was','Was no price')")->fetchColumn() === 0, 'a was price lower than the offer, or without an offer price, was accepted');
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'Save 20%') !== false && preg_match('#Was <s>.{1,8}15</s>#u', $home) === 1, 'the old price or the Save % tag is missing');
+    ok(strpos($home, 'Ends tonight') !== false && strpos($home, 'Ends tomorrow') !== false && strpos($home, 'Ends in 4 days') !== false && strpos($home, 'Until ') !== false, 'the countdown words are missing');
+    $pos = fn($t) => strpos($home, $t);
+    ok($pos('Tonight offer') < $pos('Tomorrow offer') && $pos('Tomorrow offer') < $pos('Four days') && $pos('Four days') < $pos('Far offer') && $pos('Far offer') < $pos('Open ended'), 'offers are not ordered by their last day, open-ended last');
+    ok(strpos($home, 'class="fs-offer-photo"') !== false && strpos($home, 'assets/images/vegetables/tomato.jpg') !== false, 'the linked vegetable does not lend its photo');
+    ok(substr_count($home, 'class="fs-offer-photo"') === 1, 'an offer with no linked vegetable shows a photo');
+    $pdo->exec('DELETE FROM offers');
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['offx_admin']);
+});
+t('menu: staff pages and menus are role-aware, the phone bar ends in More, and new text has Hindi and Telugu', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'menu_admin', 'Menu#Test-12345');
+    $admin = adminLogin($BASE, 'menu_admin', 'Menu#Test-12345');
+    [, , , $html] = $admin->req('GET', '/admin/vegetables.php');
+    foreach (['reports.php', 'broadcast.php', 'activity.php', 'team.php', 'delivery.php', 'tab-more'] as $needle) ok(strpos($html, $needle) !== false, "the admin menu has no $needle");
+    $i18n = file_get_contents(BASEPATH_T . '/assets/js/i18n.js');
+    foreach (['Know when your order is on its way', 'Ends tonight', 'Save {0}%', 'Credit note', 'Notifications'] as $line) ok(strpos($i18n, "'" . $line . "'") !== false, "no translation for: $line");
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['menu_admin']);
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

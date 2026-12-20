@@ -6,6 +6,7 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once BASEPATH . '/includes/audit.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -33,12 +34,20 @@ function loadAdminSettings(): array {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_settings'])) {
     try {
         $stmt = db()->prepare("INSERT INTO admin_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?");
+        $before = loadAdminSettings();
+        $changed = [];
         foreach ($_POST['setting'] ?? [] as $key => $val) {
             $cleanKey = preg_replace('/[^a-z0-9_]/', '', $key);
             $cleanVal = trim((string)$val);
             if (strpos($cleanKey, 'razorpay_') === 0) continue;   // online payment is off: those settings are not editable
+            if (strpos($cleanKey, 'vapid_') === 0) continue;       // the notification keys are never edited by hand
+            if ((string)($before[$cleanKey] ?? '') !== $cleanVal) {
+                $secret = (bool)preg_match('/pass|secret|token|key|gstin|fssai/', $cleanKey);
+                $changed[] = $cleanKey . ($secret ? ' changed' : ': "' . mb_substr((string)($before[$cleanKey] ?? ''), 0, 40) . '" to "' . mb_substr($cleanVal, 0, 40) . '"');
+            }
             $stmt->execute([$cleanKey, $cleanVal, $cleanVal]);
         }
+        if ($changed) fs_audit('settings.save', 'Settings', implode('; ', $changed));
         $msg = 'Settings saved successfully.';
     } catch (Exception $e) { error_log('[FreshSupply] settings save failed: ' . $e->getMessage()); $msgErr = 'Failed to save settings. Please try again.'; }
 }
@@ -59,6 +68,7 @@ $settingMeta = [
     'store_open_time'        => ['label' => 'Store Open Time', 'type' => 'time', 'default' => '06:00', 'hint' => 'When ordering becomes available'],
     'store_close_time'       => ['label' => 'Store Close Time', 'type' => 'time', 'default' => '22:00', 'hint' => 'When ordering closes'],
     'store_closed_reason'    => ['label' => 'Reason shown when closed', 'type' => 'text', 'default' => '', 'hint' => 'Optional. Customers see it in the closed notice, for example: Closed for the festival, back on Monday.'],
+    'low_stock_default'      => ['label' => 'Low-stock alert at', 'type' => 'number', 'default' => '5', 'hint' => 'Vegetables with a stock count raise an alert at this level (kg or pieces). You can set a different level for one vegetable.'],
     'store_open'             => ['label' => 'Store Open', 'type' => 'select', 'options' => ['1'=>'Open','0'=>'Closed'], 'default' => '1'],
     'cod_enabled'            => ['label' => 'Cash or UPI on delivery', 'type' => 'select', 'options' => ['1'=>'Enabled','0'=>'Disabled'], 'default' => '1'],
     'supplier_phone'         => ['label' => 'Supplier Phone Number', 'type' => 'text', 'default' => '9999999999', 'hint' => 'Displayed to customers for calling'],
@@ -126,6 +136,11 @@ $settingMeta = [
           <label for="s_min_order_value"><?= $settingMeta['min_order_value']['label'] ?></label>
           <input type="number" id="s_min_order_value" name="setting[min_order_value]" class="form-control" value="<?= htmlspecialchars($settings['min_order_value'] ?? $settingMeta['min_order_value']['default']) ?>">
           <div class="hint"><?= $settingMeta['min_order_value']['hint'] ?></div>
+        </div>
+        <div class="form-group">
+          <label for="s_low_stock_default"><?= $settingMeta['low_stock_default']['label'] ?></label>
+          <input type="number" min="0" step="0.5" id="s_low_stock_default" name="setting[low_stock_default]" class="form-control" value="<?= htmlspecialchars($settings['low_stock_default'] ?? $settingMeta['low_stock_default']['default']) ?>">
+          <div class="hint"><?= $settingMeta['low_stock_default']['hint'] ?></div>
         </div>
         <div class="form-group">
           <label for="s_store_open"><?= $settingMeta['store_open']['label'] ?></label>

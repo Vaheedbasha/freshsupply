@@ -21,6 +21,7 @@ if ($method === 'GET' && $action === 'history') {
     }
 
     try {
+        require_once BASEPATH . '/includes/refunds.php';
         $stmt = db()->prepare(
             'SELECT order_id, delivery_date, items_text, items, subtotal, transport, total,
                     instructions, status, edited, created_at, updated_at
@@ -36,6 +37,12 @@ if ($method === 'GET' && $action === 'history') {
         $ist = new DateTimeZone('Asia/Kolkata');
         $utc = new DateTimeZone('UTC');
         foreach ($orders as &$order) {
+            $order['refunds'] = [];
+            if ($order['status'] === 'delivered') {
+                foreach (fs_order_refunds((string)$order['order_id']) as $rf) {
+                    $order['refunds'][] = ['credit_no' => $rf['credit_no'], 'amount' => (float)$rf['amount'], 'method' => $rf['method']];
+                }
+            }
             $order['editable']    = isOrderEditable($order['created_at']);
             $order['cancellable'] = isOrderCancellable($order['created_at']);
             $order['items']       = json_decode($order['items'], true);
@@ -123,6 +130,11 @@ if ($method === 'POST' && $action === 'cancel') {
              WHERE order_id = ? AND hotel_id = ?"
         );
         $stmt->execute([$orderId, $ownerKey]);
+
+        require_once BASEPATH . '/includes/stock.php';
+        require_once BASEPATH . '/includes/audit.php';
+        fs_stock_on_status($order, 'pending', 'cancelled');
+        fs_audit('order.cancel', $orderId, 'Cancelled by the customer.', 'customer');
 
         // The sheet row and the owners hear about it after the customer has their answer
         fs_after_response(function () use ($orderId) {

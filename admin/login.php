@@ -8,6 +8,7 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/auth-shell.php';
+require_once BASEPATH . '/includes/audit.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 
@@ -18,6 +19,7 @@ if (isAdminLoggedIn()) {
 
 /** Signed in: remember this device if asked, then go to the dashboard. */
 function fs_admin_signed_in(bool $remember): void {
+    fs_audit('admin.login', (string)($_SESSION['admin_username'] ?? ''), 'Signed in.');
     fs_admin_forget(); // never leave another account's cookie behind
     if ($remember) fs_admin_remember((int)$_SESSION['admin_id']);
     header('Location: index.php');
@@ -52,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['mfa_pending']['remember'] = $remember;
         } else {
             $error = 'Invalid username or password.';
+            fs_audit('admin.login_failed', mb_substr(preg_replace('/[^\w.\-@ ]/u', '', $username), 0, 50), 'Wrong username or password.', 'unknown');
         }
     } else {
         $error = 'Please enter both username and password.';

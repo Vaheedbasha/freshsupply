@@ -135,6 +135,12 @@ if (isPublicLoggedIn()) {
     $hotelId = 'GUEST-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
 }
 
+// 11. Stock: vegetables with a count are taken off it now (all or nothing); if the order then fails they are put back
+require_once BASEPATH . '/includes/stock.php';
+$stockLines = array_map(fn($l) => ['veg_id' => $l['veg_id'], 'qty' => (float)$l['qty'], 'name' => $l['name'], 'unit' => $l['unit']], $priced['lines']);
+[$stockOk, $stockMsg] = fs_stock_take($stockLines);
+if (!$stockOk) fs_fail($stockMsg, 409);
+
 try {
     $geoCols = $geo ? ', geo_lat, geo_lng, geo_accuracy' : '';
     $geoVals = $geo ? ', ?, ?, ?' : '';
@@ -170,6 +176,7 @@ try {
         'message'        => 'Order placed successfully!',
     ]);
 } catch (Throwable $e) {
+    fs_stock_give($stockLines);
     error_log('[FreshSupply] place-order failed: ' . $e->getMessage());
     fs_fail('We could not save your order. Please try again.', 500);
 }

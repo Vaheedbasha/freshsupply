@@ -137,6 +137,29 @@ catch (Exception $e) {}
     <a class="stat-card" href="carts.php" style="text-decoration:none"><div class="stat-value"><?= $cartsN ?></div><div class="stat-label">Unfinished carts</div></a>
   </div>
 
+  <?php
+  $stockRows = [];
+  if ($isFull) { require_once BASEPATH . '/includes/stock.php'; try { $stockRows = fs_stock_alerts(); } catch (Throwable $e) {} }
+  if ($stockRows): ?>
+  <section class="stock-panel" aria-label="Stock alerts">
+    <div class="stock-panel-head"><strong><span class="stock-dot" aria-hidden="true"></span><?= count($stockRows) ?> <?= count($stockRows) === 1 ? 'vegetable needs' : 'vegetables need' ?> stock</strong><a href="vegetables.php">Update stock</a></div>
+    <ul>
+      <?php foreach ($stockRows as $r): ?>
+      <li class="<?= !empty($r['out']) ? 'out' : 'low' ?>"><span><?= htmlspecialchars($r['name']) ?></span><b><?= !empty($r['out']) ? 'Out of stock' : htmlspecialchars(fs_stock_text((float)$r['stock_qty'], (string)$r['unit'])) . ' left' ?></b></li>
+      <?php endforeach; ?>
+    </ul>
+  </section>
+  <style>
+    .stock-panel { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: var(--fs-surface); border: 1.5px solid #E9B7B0; }
+    .stock-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--fs-danger); }
+    .stock-panel-head a { min-height: 40px; display: inline-flex; align-items: center; font-weight: 800; color: var(--fs-leaf); }
+    .stock-dot { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #D43F2F; }
+    .stock-panel ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+    .stock-panel li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--fs-line); font-size: 14px; }
+    .stock-panel li.out b { color: var(--fs-danger); } .stock-panel li.low b { color: #B4650F; }
+  </style>
+  <?php endif; ?>
+
   <!-- Stat Cards -->
   <div class="stat-grid" id="statGrid">
     <div class="stat-card">

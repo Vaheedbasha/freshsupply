@@ -24,6 +24,42 @@ function fs_ensure_offers_table(): void {
     if (!db()->query("SHOW COLUMNS FROM offers LIKE 'veg_id'")->fetch()) {
         db()->exec('ALTER TABLE offers ADD COLUMN veg_id VARCHAR(20) NULL AFTER unit');
     }
+    // The "was" price (shown struck through, with the saving) came later
+    if (!db()->query("SHOW COLUMNS FROM offers LIKE 'was_price'")->fetch()) {
+        db()->exec('ALTER TABLE offers ADD COLUMN was_price DECIMAL(8,2) NULL AFTER price');
+    }
+}
+
+/** "Save 20%" for a was price and an offer price; 0 when there is no real saving. */
+function fs_offer_save_percent($was, $price): int {
+    if ($was === null || $was === '' || $price === null || $price === '') return 0;
+    $was = (float)$was; $price = (float)$price;
+    if ($was <= 0 || $price <= 0 || $price >= $was) return 0;
+    return (int)floor(($was - $price) / $was * 100);
+}
+
+/** How long an offer has left, in words customers read at a glance. '' when it has no last day. */
+function fs_offer_countdown(?string $endsOn, ?DateTime $now = null): string {
+    if (!$endsOn) return '';
+    $now = $now ?: new DateTime('now', new DateTimeZone('Asia/Kolkata'));
+    $d = DateTime::createFromFormat('Y-m-d', $endsOn, new DateTimeZone('Asia/Kolkata'));
+    if (!$d) return '';
+    $days = (int)(new DateTime($now->format('Y-m-d')))->diff(new DateTime($d->format('Y-m-d')))->format('%r%a');
+    if ($days < 0)  return '';
+    if ($days === 0) return 'Ends tonight';
+    if ($days === 1) return 'Ends tomorrow';
+    if ($days <= 6) return 'Ends in ' . $days . ' days';
+    return 'Until ' . $d->format('j M');
+}
+
+/** The picture for an offer: the vegetable's own photo, else the one that ships with the site, else none. */
+function fs_offer_photo(?array $veg): string {
+    if (!$veg) return '';
+    $img = trim((string)($veg['image_url'] ?? ''));
+    if ($img !== '' && !preg_match('/placeholder/i', $img)) return $img;
+    $first = strtolower(preg_split('/[^a-z]+/i', strtolower((string)($veg['name'] ?? '')))[0] ?? '');
+    return in_array($first, ['cabbage', 'capsicum', 'carrot', 'cauliflower', 'onion', 'potato', 'spinach', 'tomato'], true)
+        ? 'assets/images/vegetables/' . $first . '.jpg' : '';
 }
 
 /** "12" or "12.50" without a pointless ".00". */
@@ -33,29 +69,41 @@ function fs_offer_price_text($price): string {
     return "\u{20B9}" . $n;
 }
 
-/** The offers customers should see now: switched on and not past their last day, newest first. */
+/** The offers customers should see now: switched on and not past their last day, the ones ending soonest first. */
 function fs_active_offers(int $limit = 8): array {
-    $where = 'o.is_active = 1 AND (o.ends_on IS NULL OR o.ends_on >= CURDATE())';
+    $today = (new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+    $where = 'o.is_active = 1 AND (o.ends_on IS NULL OR o.ends_on >= ?)';
+    $order = 'ORDER BY (o.ends_on IS NULL), o.ends_on ASC, o.id DESC';
     try {
         require_once BASEPATH . '/includes/db.php';
         try {
-            $rows = db()->query("SELECT o.id, o.title, o.price, o.unit, o.veg_id FROM offers o
-                WHERE $where ORDER BY o.id DESC LIMIT " . (int)$limit)->fetchAll();
+            fs_ensure_offers_table();
+            $q = db()->prepare("SELECT o.id, o.title, o.price, o.was_price, o.unit, o.veg_id, o.ends_on FROM offers o WHERE $where $order LIMIT " . (int)$limit);
+            $q->execute([$today]);
+            $rows = $q->fetchAll();
         } catch (Throwable $e) {
-            // the table is from before the "+ button" column: show the offers without it
-            $rows = db()->query("SELECT o.id, o.title, o.price, o.unit, NULL AS veg_id FROM offers o
-                WHERE $where ORDER BY o.id DESC LIMIT " . (int)$limit)->fetchAll();
+            // an older table the update could not change: show the offers without the new parts
+            $q = db()->prepare("SELECT o.id, o.title, o.price, NULL AS was_price, o.unit, NULL AS veg_id, o.ends_on FROM offers o WHERE $where $order LIMIT " . (int)$limit);
+            $q->execute([$today]);
+            $rows = $q->fetchAll();
         }
         // An offer linked to a vegetable that is on sale gets a "+" button; any other offer has veg_id cleared.
-        // (Two queries, not a JOIN: the two tables can use different text collations.)
+        // The linked vegetable also lends its photo. (Two queries, not a JOIN: the two tables can use different text collations.)
         $ids = array_values(array_unique(array_filter(array_column($rows, 'veg_id'))));
-        $onSale = [];
+        $vegs = [];
         if ($ids) {
-            $q = db()->prepare('SELECT veg_id FROM vegetables WHERE is_available = 1 AND veg_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+            $q = db()->prepare('SELECT veg_id, name, image_url, is_available FROM vegetables WHERE veg_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
             $q->execute($ids);
-            $onSale = array_flip($q->fetchAll(PDO::FETCH_COLUMN));
+            foreach ($q->fetchAll() as $v) $vegs[$v['veg_id']] = $v;
         }
-        foreach ($rows as &$r) { if (empty($r['veg_id']) || !isset($onSale[$r['veg_id']])) $r['veg_id'] = null; }
+        $now = new DateTime('now', new DateTimeZone('Asia/Kolkata'));
+        foreach ($rows as &$r) {
+            $v = $vegs[$r['veg_id'] ?? ''] ?? null;
+            $r['photo'] = fs_offer_photo($v);
+            $r['save']  = fs_offer_save_percent($r['was_price'] ?? null, $r['price']);
+            $r['left']  = fs_offer_countdown($r['ends_on'] ?? null, $now);
+            if (!$v || !(int)$v['is_available']) $r['veg_id'] = null;
+        }
         unset($r);
         return $rows;
     } catch (Throwable $e) {

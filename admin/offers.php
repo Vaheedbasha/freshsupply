@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/offers.php';
+require_once BASEPATH . '/includes/audit.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/chrome.php';
 
@@ -29,10 +30,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $priceRaw = trim((string)($_POST['price'] ?? ''));
             $unit = (string)($_POST['unit'] ?? '');
             $ends = trim((string)($_POST['ends_on'] ?? ''));
-            $price = null;
+            $wasRaw = trim((string)($_POST['was_price'] ?? ''));
+            $price = null; $was = null;
             if ($priceRaw !== '') {
                 if (!is_numeric($priceRaw) || (float)$priceRaw <= 0 || (float)$priceRaw > 100000) throw new InvalidArgumentException('Price must be a number above 0, or left empty.');
                 $price = round((float)$priceRaw, 2);
+            }
+            if ($wasRaw !== '') {
+                if ($price === null) throw new InvalidArgumentException('Add the offer price too, or leave the old price empty.');
+                if (!is_numeric($wasRaw) || (float)$wasRaw <= $price || (float)$wasRaw > 100000) throw new InvalidArgumentException('The old price must be more than the offer price.');
+                $was = round((float)$wasRaw, 2);
             }
             if (mb_strlen($title) < 2 || mb_strlen($title) > 80) throw new InvalidArgumentException('Write the offer, for example "Sweet corn" (2 to 80 letters).');
             $vegId = trim((string)($_POST['veg_id'] ?? ''));
@@ -49,16 +56,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($ends < date('Y-m-d')) throw new InvalidArgumentException('The last day is already past.');
                 $endsOn = $ends;
             }
-            db()->prepare('INSERT INTO offers (title, price, unit, veg_id, ends_on) VALUES (?, ?, ?, ?, ?)')->execute([$title, $price, $unit, $vegId, $endsOn]);
+            db()->prepare('INSERT INTO offers (title, price, was_price, unit, veg_id, ends_on) VALUES (?, ?, ?, ?, ?, ?)')->execute([$title, $price, $was, $unit, $vegId, $endsOn]);
+            fs_audit('offer.add', $title, ($price !== null ? 'At ' . fs_offer_price_text($price) . ($unit !== '' ? '/' . $unit : '') : 'No price') . ($endsOn ? ', until ' . $endsOn : '') . '.');
             $flash('ok', 'Offer added. It shows on the shop page now.');
         } elseif ($do === 'toggle' || $do === 'delete') {
             $id = (int)($_POST['id'] ?? 0);
             if ($id < 1) throw new InvalidArgumentException('Unknown offer.');
+            $tt = db()->prepare('SELECT title FROM offers WHERE id = ?'); $tt->execute([$id]); $offTitle = (string)$tt->fetchColumn();
             if ($do === 'toggle') {
                 db()->prepare('UPDATE offers SET is_active = 1 - is_active WHERE id = ?')->execute([$id]);
+                fs_audit('offer.toggle', $offTitle, 'Switched on or off.');
                 $flash('ok', 'Offer updated.');
             } else {
                 db()->prepare('DELETE FROM offers WHERE id = ?')->execute([$id]);
+                fs_audit('offer.delete', $offTitle, 'Deleted.');
                 $flash('ok', 'Offer deleted.');
             }
         }
@@ -76,7 +87,7 @@ $note = $_SESSION['offer_flash'] ?? null; unset($_SESSION['offer_flash']);
 $rows = []; $vegs = []; $dbError = false;
 try {
     fs_ensure_offers_table();
-    $rows = db()->query('SELECT id, title, price, unit, veg_id, ends_on, is_active FROM offers ORDER BY id DESC LIMIT 100')->fetchAll();
+    $rows = db()->query('SELECT id, title, price, was_price, unit, veg_id, ends_on, is_active FROM offers ORDER BY id DESC LIMIT 100')->fetchAll();
     $vegs = db()->query('SELECT veg_id, name, price, unit FROM vegetables WHERE is_available = 1 ORDER BY sort_order, name')->fetchAll();
     $vegById = [];
     foreach (db()->query('SELECT veg_id, name, price FROM vegetables')->fetchAll() as $v) $vegById[$v['veg_id']] = $v;
@@ -156,6 +167,11 @@ $today = date('Y-m-d');
       <label for="offPrice">Price (&#8377;), optional</label>
       <input id="offPrice" name="price" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="12" oninput="offPreview()">
     </div>
+    <div class="full">
+      <label for="offWas">Old price (&#8377;), optional</label>
+      <input id="offWas" name="was_price" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" placeholder="15" oninput="offPreview()">
+      <div class="hint">Shown struck through with a "Save %" tag, so customers see the saving. Must be more than the offer price.</div>
+    </div>
     <div>
       <label for="offUnit">Per</label>
       <select id="offUnit" name="unit" onchange="offPreview()">
@@ -185,7 +201,7 @@ $today = date('Y-m-d');
     ?>
     <li class="off<?= ($on && !$past) ? '' : ' is-off' ?>">
       <div class="off-main">
-        <div class="off-title"><?= $h($r['title']) ?><?php if ($price !== ''): ?><span><?= $h($price) ?><?= $r['unit'] !== '' ? '/' . $h($r['unit']) : '' ?></span><?php endif; ?>
+        <div class="off-title"><?= $h($r['title']) ?><?php if ($price !== ''): ?><span><?= $h($price) ?><?= $r['unit'] !== '' ? '/' . $h($r['unit']) : '' ?></span><?php endif; ?><?php if ($r['was_price'] !== null && fs_offer_save_percent($r['was_price'], $r['price']) > 0): ?><span class="pill ok">Save <?= (int)fs_offer_save_percent($r['was_price'], $r['price']) ?>%</span><?php endif; ?>
           <?php if ($past): ?><span class="pill wait">Ended</span><?php elseif ($on): ?><span class="pill ok">Live</span><?php else: ?><span class="pill off">Off</span><?php endif; ?>
         </div>
         <div class="off-meta"><?php if ($r['veg_id'] && $r['veg_name']): ?>+ button adds <?= $h($r['veg_name']) ?><?php
@@ -212,7 +228,9 @@ $today = date('Y-m-d');
 function offPreview(){
   var t=document.getElementById('offTitle').value.trim(), p=document.getElementById('offPrice').value.trim(), u=document.getElementById('offUnit').value;
   var out=t||'…';
-  if(p!==''&&!isNaN(p)&&Number(p)>0){ out+=' ₹'+String(Number(p)); if(u) out+='/'+u; }
+  if(p!==''&&!isNaN(p)&&Number(p)>0){ out+=' ₹'+String(Number(p)); if(u) out+='/'+u;
+    var w=document.getElementById('offWas').value.trim();
+    if(w!==''&&Number(w)>Number(p)){ out+=' (was ₹'+String(Number(w))+', save '+Math.floor((Number(w)-Number(p))/Number(w)*100)+'%)'; } }
   document.getElementById('offPrev').textContent=out;
 }
 function offPickVeg(sel){

@@ -132,6 +132,7 @@ ob_start();
 <!-- ── Cart Content ── -->
 <main class="page-wrapper c3" id="main-content" tabindex="-1">
 <?php include __DIR__ . '/components/store-closed.php'; ?>
+<?php include __DIR__ . '/components/announcement.php'; ?>
 
   <!-- Empty state -->
   <div class="empty-state" id="emptyCartState" style="display:none;">

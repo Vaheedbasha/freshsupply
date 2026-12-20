@@ -26,25 +26,44 @@ function adminIcon(string $name, int $size = 20): string
         'trash'     => '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>',
         'camera'    => '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
         'offers'    => '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+        'truck'     => '<rect x="1.5" y="6" width="12" height="10" rx="1"/><path d="M13.5 9h4l3 3.5V16h-7"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+        'chart'     => '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
+        'megaphone' => '<path d="M3 11v3a1 1 0 0 0 1 1h2l8 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
+        'activity'  => '<polyline points="3 12 7 12 10 4 14 20 17 12 21 12"/>',
+        'team'      => '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M19 4l2 2-2 2"/>',
+        'more'      => '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
         'alert'     => '<path d="M12 3l10 18H2z"/><line x1="12" y1="10" x2="12" y2="14"/><line x1="12" y1="17.5" x2="12" y2="17.6"/>',
     ];
     $p = $paths[$name] ?? '';
     return '<svg class="ai ai-' . $name . '" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $p . '</svg>';
 }
 
-/** Links shown in the menu. Order managers only see Dashboard and Orders. */
-function adminNavItems(bool $isFull): array
+/**
+ * Links shown in the menu. 'tab' marks the ones that sit on the phone's bottom bar; the rest wait under "More".
+ * Delivery people see only the route list, order managers Dashboard, Orders and the route list.
+ */
+function adminNavItems(bool $isFull, string $role = ''): array
 {
-    $items = [
-        ['key' => 'index',      'href' => 'index.php',      'label' => 'Dashboard', 'icon' => 'dashboard'],
-        ['key' => 'orders',     'href' => 'orders.php',     'label' => 'Orders',    'icon' => 'orders', 'badge' => true],
-    ];
-    if ($isFull) {
-        $items[] = ['key' => 'vegetables', 'href' => 'vegetables.php', 'label' => 'Vegetables', 'icon' => 'vegetables'];
-        $items[] = ['key' => 'customers',  'href' => 'customers.php',  'label' => 'Customers',  'icon' => 'users'];
-        $items[] = ['key' => 'offers',     'href' => 'offers.php',     'label' => 'Offers',     'icon' => 'offers'];
-        $items[] = ['key' => 'settings',   'href' => 'settings.php',   'label' => 'Settings',   'icon' => 'settings'];
+    if ($role === 'delivery') {
+        return [['key' => 'delivery', 'href' => 'delivery.php', 'label' => 'Route list', 'icon' => 'truck', 'tab' => true]];
     }
+    $items = [
+        ['key' => 'index',      'href' => 'index.php',      'label' => 'Dashboard', 'icon' => 'dashboard', 'tab' => true],
+        ['key' => 'orders',     'href' => 'orders.php',     'label' => 'Orders',    'icon' => 'orders', 'badge' => true, 'tab' => true],
+    ];
+    if (!$isFull) {
+        $items[] = ['key' => 'delivery', 'href' => 'delivery.php', 'label' => 'Route list', 'icon' => 'truck', 'tab' => true];
+        return $items;
+    }
+    $items[] = ['key' => 'vegetables', 'href' => 'vegetables.php', 'label' => 'Vegetables', 'icon' => 'vegetables', 'stock' => true, 'tab' => true];
+    $items[] = ['key' => 'customers',  'href' => 'customers.php',  'label' => 'Customers',  'icon' => 'users', 'tab' => true];
+    $items[] = ['key' => 'delivery',   'href' => 'delivery.php',   'label' => 'Route list', 'icon' => 'truck'];
+    $items[] = ['key' => 'offers',     'href' => 'offers.php',     'label' => 'Offers',     'icon' => 'offers'];
+    $items[] = ['key' => 'reports',    'href' => 'reports.php',    'label' => 'Reports',    'icon' => 'chart'];
+    $items[] = ['key' => 'broadcast',  'href' => 'broadcast.php',  'label' => 'Messages',   'icon' => 'megaphone'];
+    $items[] = ['key' => 'activity',   'href' => 'activity.php',   'label' => 'Activity',   'icon' => 'activity'];
+    $items[] = ['key' => 'team',       'href' => 'team.php',       'label' => 'Team',       'icon' => 'team'];
+    $items[] = ['key' => 'settings',   'href' => 'settings.php',   'label' => 'Settings',   'icon' => 'settings'];
     return $items;
 }
 
@@ -60,8 +79,14 @@ function adminNavItems(bool $isFull): array
 function adminChrome(string $active, string $title, array $admin, bool $isFull, ?int $pendingCount = null): void
 {
     $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
-    $role = $isFull ? 'Full admin' : 'Order manager';
-    $items = adminNavItems($isFull);
+    $roleKey = (string)($admin['role'] ?? ($isFull ? 'full_admin' : 'order_manager'));
+    $role = $roleKey === 'delivery' ? 'Delivery' : ($isFull ? 'Full admin' : 'Order manager');
+    $items = adminNavItems($isFull, $roleKey);
+    $stockCount = 0;
+    if ($isFull) { require_once BASEPATH . '/includes/stock.php'; $stockCount = fs_stock_alert_count(); }
+    $stockBadge = function (string $cls) use ($stockCount) { return $stockCount > 0 ? '<span class="' . $cls . ' show stock-badge" title="Low or out of stock">' . $stockCount . '</span>' : ''; };
+    $tabItems = array_values(array_filter($items, fn($i) => !empty($i['tab'])));
+    $hasMore = count($items) > count($tabItems);
     $badge = function (string $id, string $cls) use ($pendingCount) {
         $show = ($pendingCount !== null && $pendingCount > 0) ? ' show' : '';
         $txt = ($pendingCount !== null && $pendingCount > 0) ? (string)$pendingCount : '';
@@ -98,6 +123,7 @@ function adminChrome(string $active, string $title, array $admin, bool $isFull, 
       <span class="sidebar-nav-icon"><?= adminIcon($it['icon'], 20) ?></span>
       <span class="sidebar-nav-label"><?= $h($it['label']) ?></span>
       <?= !empty($it['badge']) ? $badge('sidebarPendingBadge', 'sidebar-nav-badge') : '' ?>
+      <?= !empty($it['stock']) ? $stockBadge('sidebar-nav-badge') : '' ?>
     </a>
     <?php endforeach; ?>
     <?php if ($isFull): ?>
@@ -113,14 +139,21 @@ function adminChrome(string $active, string $title, array $admin, bool $isFull, 
 </aside>
 
 <nav class="tab-bar" aria-label="Admin sections">
-  <?php foreach ($items as $it): ?>
+  <?php foreach ($tabItems as $it): ?>
   <?php $isCur = $active === $it['key'] || ($active === 'security' && $it['key'] === 'settings'); ?>
   <a href="<?= $it['href'] ?>" class="tab-item<?= $isCur ? ' active' : '' ?>"<?= $isCur ? ' aria-current="page"' : '' ?>>
     <span class="tab-icon"><?= adminIcon($it['icon'], 22) ?></span>
     <span class="tab-label"><?= $h($it['label']) ?></span>
     <?= !empty($it['badge']) ? $badge('navPendingBadge', 'tab-badge') : '' ?>
+    <?= !empty($it['stock']) ? $stockBadge('tab-badge') : '' ?>
   </a>
   <?php endforeach; ?>
+  <?php if ($hasMore): $moreActive = !in_array($active, array_column($tabItems, 'key'), true); ?>
+  <button type="button" class="tab-item tab-more<?= $moreActive ? ' active' : '' ?>" onclick="toggleSidebar()" aria-label="More pages" aria-haspopup="true">
+    <span class="tab-icon"><?= adminIcon('more', 22) ?></span>
+    <span class="tab-label">More</span>
+  </button>
+  <?php endif; ?>
 </nav>
     <?php
 }

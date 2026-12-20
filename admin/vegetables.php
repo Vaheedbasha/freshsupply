@@ -7,6 +7,7 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once BASEPATH . '/includes/stock.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -15,6 +16,8 @@ requireAdminLogin('full_admin');
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
 $admin = currentAdmin();
+fs_ensure_stock_columns();
+$lowDefault = fs_low_stock_default();
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
@@ -43,6 +46,16 @@ $admin = currentAdmin();
     .veg-table input, .veg-table select { padding: 6px 10px; border: 1.5px solid var(--fs-line); border-radius: 7px; font-family: inherit; font-size: 13px; outline: none; background: var(--fs-surface); transition: border-color 0.2s; min-height: 34px; }
     .veg-table input:focus, .veg-table select:focus { border-color: var(--fs-leaf); }
     
+    .stock-alerts { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--st-failed-bg); color: var(--st-failed-fg); font-size: 13px; }
+    .stock-alerts ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+    .stock-alerts li { display: flex; justify-content: space-between; gap: 10px; }
+    .stock-alerts li.low { color: var(--st-pending-fg); }
+    .vt-stock { min-width: 96px; }
+    .vt-stock-in { width: 100%; height: 32px; padding: 0 8px; margin-bottom: 4px; border: 1.5px solid var(--fs-line-strong); border-radius: 8px; font: inherit; font-size: 12.5px; background: var(--fs-surface); color: var(--fs-ink); }
+    .vt-stock-in.alert { height: 28px; font-size: 11.5px; color: var(--fs-ink-3); }
+    .vt-stock-in.out { border-color: var(--fs-danger); } .vt-stock-in.low { border-color: #C77A1E; }
+    .stock-note { display: inline-block; font-size: 11.5px; font-weight: 800; }
+    .stock-note.out { color: var(--fs-danger); } .stock-note.low { color: #B4650F; }
     .veg-cards { display: none; }
     .veg-card { background: var(--fs-surface); border-radius: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--fs-surface-2); }
     .veg-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
@@ -120,6 +133,8 @@ $admin = currentAdmin();
       </div>
     </div>
 
+    <div class="stock-alerts" id="stockAlerts" role="status" hidden></div>
+
     <!-- Desktop Table -->
     <div class="scroll-x veg-table-wrap">
       <table class="veg-table">
@@ -131,13 +146,14 @@ $admin = currentAdmin();
             <th style="width:80px;">Price</th>
             <th style="width:70px;">Unit</th>
             <th style="width:64px;" title="The most a customer can order of this vegetable in one order">Max</th>
+            <th style="width:96px;" title="Leave empty if you do not count this vegetable. The second box is the level that raises the low-stock alert.">Stock</th>
             <th style="width:60px;">Status</th>
             <th style="width:180px;">Image URL</th>
             <th style="width:100px;">Actions</th>
           </tr>
         </thead>
         <tbody id="vegTableBody">
-          <tr><td colspan="9" style="text-align:center;padding:30px;color:var(--fs-ink-3);">Loading...</td></tr>
+          <tr><td colspan="10" style="text-align:center;padding:30px;color:var(--fs-ink-3);">Loading...</td></tr>
         </tbody>
       </table>
     </div>
@@ -190,10 +206,11 @@ async function loadInventory() {
     const data = await res.json();
     if (!data.success) throw new Error(data.message);
     vegData = data.vegetables;
+    renderStockAlerts();
     renderTable();
     renderCards();
   } catch(e) {
-    document.getElementById('vegTableBody').innerHTML = `<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--fs-danger);">${e.message}</td></tr>`;
+    document.getElementById('vegTableBody').innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;color:var(--fs-danger);">${e.message}</td></tr>`;
     document.getElementById('vegCardsContainer').innerHTML = `<div style="text-align:center;padding:20px;color:var(--fs-danger);">${e.message}</div>`;
   }
 }
@@ -217,12 +234,31 @@ function vegThumb(v) {
 const UNITS = ['Kg', 'Bunch', 'Piece', 'Gram', 'Dozen', '250g'];
 const ICON_UPLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 20h16"/></svg>';
 const ICON_TRASH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>';
+const LOW_DEFAULT = <?= json_encode($lowDefault) ?>;
+function stockState(v) {
+  if (v.stock_qty === null || v.stock_qty === undefined || v.stock_qty === '') return '';
+  const q = parseFloat(v.stock_qty), line = (v.low_stock_at === null || v.low_stock_at === undefined || v.low_stock_at === '') ? LOW_DEFAULT : parseFloat(v.low_stock_at);
+  return q <= 0 ? 'out' : (q <= line ? 'low' : 'ok');
+}
+function stockNote(v) { const s = stockState(v); return s === 'out' ? '<div class="stock-note out">Out of stock. Switched off until you add stock.</div>' : (s === 'low' ? '<div class="stock-note low">Running low</div>' : ''); }
+function stockCell(v, p) {
+  const s = stockState(v);
+  return '<input type="number" inputmode="decimal" min="0" step="0.25" id="' + p + 'stock-' + v.id + '" class="vt-stock-in ' + s + '" placeholder="Not counted" aria-label="Stock count" value="' + (v.stock_qty === null || v.stock_qty === undefined ? '' : v.stock_qty) + '">'
+    + '<input type="number" inputmode="decimal" min="0" step="0.25" id="' + p + 'alert-' + v.id + '" class="vt-stock-in alert" placeholder="Alert ' + LOW_DEFAULT + '" aria-label="Alert when stock reaches" value="' + (v.low_stock_at === null || v.low_stock_at === undefined ? '' : v.low_stock_at) + '">'
+    + (s === 'out' ? '<span class="stock-note out">Out</span>' : (s === 'low' ? '<span class="stock-note low">Low</span>' : ''));
+}
+function renderStockAlerts() {
+  const box = document.getElementById('stockAlerts'); if (!box) return;
+  const rows = vegData.filter(v => stockState(v) === 'out' || stockState(v) === 'low').sort((a, b) => parseFloat(a.stock_qty) - parseFloat(b.stock_qty));
+  box.hidden = !rows.length;
+  box.innerHTML = rows.length ? '<strong>Stock alerts (' + rows.length + ')</strong><ul>' + rows.map(v => '<li class="' + stockState(v) + '"><span>' + esc(v.name) + '</span><b>' + (stockState(v) === 'out' ? 'Out of stock' : v.stock_qty + ' ' + esc(v.unit).toLowerCase() + ' left') + '</b></li>').join('') + '</ul>' : '';
+}
 function maxOf(v) { const n = parseInt(v.max_qty, 10); return n > 0 ? n : 10; }
 function unitOptions(sel) { return UNITS.map(u => '<option value="' + u + '"' + (sel === u ? ' selected' : '') + '>' + u + '</option>').join(''); }
 
 function renderTable() {
   const tbody = document.getElementById('vegTableBody');
-  if (!vegData.length) { tbody.innerHTML = '<tr><td colspan="9" class="veg-empty">No vegetables yet.</td></tr>'; return; }
+  if (!vegData.length) { tbody.innerHTML = '<tr><td colspan="10" class="veg-empty">No vegetables yet.</td></tr>'; return; }
   tbody.innerHTML = vegData.map((v, i) => `<tr id="vrow-${v.id}" class="${v.is_available ? '' : 'is-off'}">
     <td class="vt-num">${i + 1}</td>
     <td>${vegThumb(v)}</td>
@@ -230,6 +266,7 @@ function renderTable() {
     <td><input type="number" value="${v.price}" id="vprice-${v.id}" min="0" step="0.5" class="vt-price" aria-label="Price in rupees"></td>
     <td><select id="vunit-${v.id}" class="vt-unit" aria-label="Unit">${unitOptions(v.unit)}</select></td>
     <td><input type="number" value="${maxOf(v)}" id="vmax-${v.id}" min="1" max="100" step="1" class="vt-max" aria-label="Most a customer can order at once"></td>
+    <td class="vt-stock">${stockCell(v, 'v')}</td>
     <td><button type="button" onclick="toggleVeg(${v.id})" id="vtoggle-${v.id}" class="badge ${v.is_available ? 'status-confirmed' : 'status-failed'}" aria-label="${v.is_available ? 'Active, tap to turn off' : 'Off, tap to turn on'}">${v.is_available ? 'Active' : 'Off'}</button></td>
     <td>
       <div class="vt-img">
@@ -263,6 +300,11 @@ function renderCards() {
       <div class="veg-card-field"><label for="cunit-${v.id}">Unit</label><select id="cunit-${v.id}">${unitOptions(v.unit)}</select></div>
     </div>
     <div class="veg-card-field"><label for="cmax-${v.id}">Max per order (${esc(v.unit)})</label><input type="number" value="${maxOf(v)}" id="cmax-${v.id}" min="1" max="100" step="1"></div>
+    <div class="veg-card-two">
+      <div class="veg-card-field"><label for="cstock-${v.id}">Stock (${esc(v.unit)})</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${v.stock_qty === null || v.stock_qty === undefined ? '' : v.stock_qty}" id="cstock-${v.id}" placeholder="Not counted"></div>
+      <div class="veg-card-field"><label for="calert-${v.id}">Alert at</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${v.low_stock_at === null || v.low_stock_at === undefined ? '' : v.low_stock_at}" id="calert-${v.id}" placeholder="${LOW_DEFAULT}"></div>
+    </div>
+    ${stockNote(v)}
     <div class="veg-card-field"><label for="cimg-${v.id}">Image URL</label>
       <div class="vt-img">
         <input type="text" value="${esc(v.image_url || '')}" id="cimg-${v.id}" placeholder="Image URL">
@@ -343,8 +385,9 @@ async function saveVeg(id) {
   const n=document.getElementById('vname-'+id).value.trim(); const p=parseFloat(document.getElementById('vprice-'+id).value);
   const u=document.getElementById('vunit-'+id).value; const i=document.getElementById('vimg-'+id).value.trim();
   const mx=parseInt(document.getElementById('vmax-'+id).value,10); const s=document.getElementById('vsave-'+id);
+  const stockEl=document.getElementById('vstock-'+id), alertEl=document.getElementById('valert-'+id);
   if(!(mx>=1&&mx<=100)){s.style.color='var(--fs-danger)';s.textContent='Max per order must be 1 to 100.';return;}
-  try { const r=await fetch('../api/vegetables.php?action=update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,name:n,price:p,unit:u,image_url:i,max_qty:mx})}); const d=await r.json();
+  try { const r=await fetch('../api/vegetables.php?action=update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,name:n,price:p,unit:u,image_url:i,max_qty:mx,stock_qty:stockEl?stockEl.value:'',low_stock_at:alertEl?alertEl.value:''})}); const d=await r.json();
     if(d.success){s.textContent='Saved';setTimeout(()=>{s.textContent='';},2000);loadInventory();}else{s.style.color='var(--fs-danger)';s.textContent=d.message;} }catch(e){s.style.color='var(--fs-danger)';s.textContent='Error';}
 }
 
@@ -355,6 +398,8 @@ async function saveCardVeg(id) {
   document.getElementById('vunit-'+id).value=document.getElementById('cunit-'+id).value;
   document.getElementById('vmax-'+id).value=document.getElementById('cmax-'+id).value;
   document.getElementById('vimg-'+id).value=document.getElementById('cimg-'+id).value;
+  document.getElementById('vstock-'+id).value=document.getElementById('cstock-'+id).value;
+  document.getElementById('valert-'+id).value=document.getElementById('calert-'+id).value;
   await saveVeg(id);
   setTimeout(()=>{const vsave=document.getElementById('vsave-'+id);if(vsave)csave.textContent=vsave.textContent;},50);
 }

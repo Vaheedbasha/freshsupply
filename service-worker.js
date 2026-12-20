@@ -5,7 +5,7 @@
  * Images and fonts are cache-first (they rarely change).
  */
 
-const CACHE_NAME = 'freshsupply-v36';
+const CACHE_NAME = 'freshsupply-v37';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/cart.js',
@@ -81,4 +81,38 @@ self.addEventListener('fetch', (event) => {
       return cached || fetchPromise;
     })
   );
+});
+
+// Push: a notification from the shop (order update, offer, announcement).
+// If the shop is open and on screen, the page plays a chime and shows a toast instead of a system notification.
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    wins.forEach((c) => c.postMessage({ type: 'fs-push', data: d }));
+    if (wins.some((c) => c.visibilityState === 'visible')) return;
+    await self.registration.showNotification(d.title || 'FreshSupply', {
+      body: d.body || '',
+      icon: './assets/images/icons/icon-192.png?v=4',
+      badge: './assets/images/icons/icon-192.png?v=4',
+      tag: d.tag || undefined,
+      renotify: !!d.tag,
+      vibrate: [140, 70, 140],
+      silent: false,
+      data: { url: d.url || 'index.php' },
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || 'index.php', self.registration.scope).href;
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of wins) {
+      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { await c.focus(); if ('navigate' in c) { try { await c.navigate(target); } catch (e) {} } return; }
+    }
+    await self.clients.openWindow(target);
+  })());
 });

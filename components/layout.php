@@ -65,6 +65,11 @@ $styleCss = assetUrl('assets/css/style.css', true);
     <p class="fs-sp-tag">Skip the market rush</p>
   </div>
   <!-- Shown only while the phone has no internet -->
+  <div class="fs-pushcard" id="fsPushCard" role="dialog" aria-label="Notifications" hidden>
+    <span class="fs-pushcard-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+    <div class="fs-pushcard-text"><strong>Know when your order is on its way</strong><span>Get order updates, offers and announcements.</span></div>
+    <div class="fs-pushcard-btns"><button type="button" class="fs-pushcard-yes" data-push-yes>Turn on</button><button type="button" class="fs-pushcard-no" data-push-no>Not now</button></div>
+  </div>
   <div id="fsOffline" class="fs-offline" role="status" aria-live="polite" hidden><span id="fsOfflineText">You are offline. You can look around, but ordering needs internet.</span></div>
   <!-- Skip to main content link for keyboard users -->
   <a href="#main-content" class="skip-to-content" id="skipLink">
@@ -130,6 +135,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
   <script src="<?= htmlspecialchars(assetUrl('assets/js/i18n.js', true)) ?>"></script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/header-menus.js', true)) ?>"></script>
   <script src="<?= htmlspecialchars(assetUrl('assets/js/cart.js', true)) ?>"></script>
+  <script src="<?= htmlspecialchars(assetUrl('assets/js/push.js', true)) ?>" defer></script>
   <?php foreach (($pageScripts ?? []) as $src): ?>
     <script src="<?= htmlspecialchars(assetUrl($src, true)) ?>"></script>
   <?php endforeach; ?>

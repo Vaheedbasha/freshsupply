@@ -185,6 +185,28 @@ function isFullAdmin(): bool {
     return adminRole() === 'full_admin';
 }
 
+/** A delivery person: sees the route list and can start and confirm deliveries, nothing else. */
+function isDeliveryStaff(): bool {
+    return adminRole() === 'delivery';
+}
+
+/** Make sure the admins table knows the 'delivery' role (older databases only had two). */
+function fs_ensure_admin_roles(): bool {
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    try {
+        require_once BASEPATH . '/includes/db.php';
+        $c = db()->query("SHOW COLUMNS FROM admins LIKE 'role'")->fetch();
+        if ($c && strpos((string)$c['Type'], "'delivery'") === false) {
+            db()->exec("ALTER TABLE admins MODIFY role ENUM('order_manager','full_admin','delivery') NOT NULL DEFAULT 'order_manager'");
+        }
+        return $ok = true;
+    } catch (Throwable $e) {
+        error_log('[FreshSupply] admin roles update failed: ' . $e->getMessage());
+        return $ok = false;
+    }
+}
+
 /** Check if the current admin has at least order_manager access. */
 function isOrderManager(): bool {
     $role = adminRole();
@@ -254,7 +276,7 @@ function logoutAdmin(): void {
 
 /**
  * Require admin login. Redirects to admin/login.php if not authenticated.
- * @param string $minimumRole 'order_manager' or 'full_admin'
+ * @param string $minimumRole 'delivery' (any signed-in staff), 'order_manager' or 'full_admin'
  */
 function requireAdminLogin(string $minimumRole = 'order_manager'): void {
     if (!isAdminLoggedIn()) {
@@ -264,6 +286,11 @@ function requireAdminLogin(string $minimumRole = 'order_manager'): void {
     if ($minimumRole === 'full_admin' && !isFullAdmin()) {
         http_response_code(403);
         die('Access denied. Full admin privileges required.');
+    }
+    if ($minimumRole === 'order_manager' && !isOrderManager()) {
+        if (isDeliveryStaff()) { header('Location: delivery.php'); exit; }   // delivery people live on the route list
+        http_response_code(403);
+        die('Access denied.');
     }
 }
 

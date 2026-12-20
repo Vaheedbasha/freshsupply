@@ -7,6 +7,8 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once BASEPATH . '/includes/audit.php';
+require_once BASEPATH . '/includes/customer_notes.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -36,6 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $u = db()->prepare('UPDATE public_users SET is_active = ? WHERE id = ?');
             $u->execute([$to, $id]);
             $r = db()->prepare('SELECT name FROM public_users WHERE id = ?'); $r->execute([$id]);
+            fs_audit($to ? 'customer.on' : 'customer.off', (string)($r->fetchColumn() ?: 'Customer #' . $id), $to ? 'Switched on.' : 'Switched off.');
+            $r->execute([$id]);
             $_SESSION['cust_flash'] = ['ok', ($r->fetchColumn() ?: 'Customer') . ($to ? ' is switched on again.' : ' is switched off. They are signed out and cannot sign in.')];
         } catch (Throwable $e) {
             error_log('[FreshSupply] customer switch failed: ' . $e->getMessage());
@@ -145,6 +149,7 @@ $tabs  = ['all' => 'All', 'active' => 'Active', 'unverified' => 'Not verified', 
       <?php endforeach; ?>
     </nav>
   </div>
+  <?php $noteCounts = fs_customer_note_counts(array_column($rows, 'id')); ?>
   <?php if (!$rows && !$dbError): ?>
     <div class="cust-empty"><?= ($q !== '' || $filter !== 'all') ? 'No customers match that.' : 'No customers have signed up yet.' ?></div>
   <?php else: ?>
@@ -160,6 +165,7 @@ $tabs  = ['all' => 'All', 'active' => 'Active', 'unverified' => 'Not verified', 
       <div class="cust-main">
         <div class="cust-name"><a class="nm cust-link" href="customer.php?id=<?= (int)$r['id'] ?>"><?= $h($r['name']) ?></a>
           <?php if (!$on): ?><span class="pill off">Switched off</span><?php elseif (!$ver): ?><span class="pill wait">Not verified</span><?php else: ?><span class="pill ok">Active</span><?php endif; ?>
+          <?php if (!empty($noteCounts[(int)$r['id']])): ?><a class="pill wait" href="customer.php?id=<?= (int)$r['id'] ?>#notes" style="text-decoration:none">Note</a><?php endif; ?>
         </div>
         <div class="cust-sub"><?= $h($r['email']) ?><?= $r['phone'] !== '' ? ' &middot; ' . $h($r['phone']) : '' ?></div>
         <div class="cust-meta">Joined <?= $h($joined) ?> &middot; <?= $n ?> order<?= $n === 1 ? '' : 's' ?> &middot; <a class="cust-link" style="color:var(--fs-leaf);font-weight:700" href="customer.php?id=<?= (int)$r['id'] ?>">View details</a></div>

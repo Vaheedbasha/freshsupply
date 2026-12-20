@@ -39,6 +39,7 @@ ob_start();
 ?>
 
 <?php include __DIR__ . '/components/store-closed.php'; ?>
+<?php include __DIR__ . '/components/announcement.php'; ?>
 
 
 
@@ -52,11 +53,12 @@ ob_start();
   <div class="fs-offers-track" id="fsOffersTrack">
     <?php foreach ($offers as $i => $o): $price = fs_offer_price_text($o['price']); ?>
     <div class="fs-offer" role="group" aria-roledescription="slide" aria-label="<?= $i + 1 ?> / <?= count($offers) ?>">
-      <span class="fs-offer-glyph" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+      <?php if (!empty($o['photo'])): ?><span class="fs-offer-photo" aria-hidden="true"><img src="<?= htmlspecialchars($o['photo']) ?>" alt="" loading="lazy" width="56" height="56" onerror="this.parentElement.classList.add('no-photo');this.remove()"></span>
+      <?php else: ?><span class="fs-offer-glyph" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/></svg></span><?php endif; ?>
       <div class="fs-offer-main">
-        <span class="fs-offer-tag">Today's offer</span>
+        <span class="fs-offer-tagrow"><span class="fs-offer-tag">Today's offer</span><?php if (!empty($o['left'])): ?><span class="fs-offer-left"><?= htmlspecialchars($o['left']) ?></span><?php endif; ?></span>
         <span class="fs-offer-title"><?= htmlspecialchars($o['title']) ?></span>
-        <?php if ($price !== ''): ?><span class="fs-offer-price"><?= htmlspecialchars($price) ?><?= $o['unit'] !== '' ? '/' . htmlspecialchars($o['unit']) : '' ?></span><?php endif; ?>
+        <?php if ($price !== ''): ?><span class="fs-offer-priceline"><span class="fs-offer-price"><?= htmlspecialchars($price) ?><?= $o['unit'] !== '' ? '/' . htmlspecialchars($o['unit']) : '' ?></span><?php if (!empty($o['save'])): ?><span class="fs-offer-was">Was <s><?= htmlspecialchars(fs_offer_price_text($o['was_price'])) ?></s></span><span class="fs-offer-save">Save <?= (int)$o['save'] ?>%</span><?php endif; ?></span><?php endif; ?>
       </div>
       <?php if (!empty($o['veg_id'])): ?><button type="button" class="fs-offer-add" data-veg="<?= htmlspecialchars($o['veg_id']) ?>" aria-label="Add <?= htmlspecialchars($o['title']) ?> to cart"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fs-offer-add-t">Add</span></button><?php endif; ?>
     </div>

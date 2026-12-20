@@ -13,6 +13,10 @@ require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/order_events.php';
 require_once BASEPATH . '/includes/delivery.php';
+require_once BASEPATH . '/includes/audit.php';
+require_once BASEPATH . '/includes/stock.php';
+require_once BASEPATH . '/includes/push.php';
+require_once BASEPATH . '/includes/refunds.php';
 
 // Admin session check
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -25,6 +29,13 @@ if (!isAdminLoggedIn()) {
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? '';
+// A delivery person can only start a delivery and confirm it (with how it was paid). Nothing else here is theirs.
+if (adminRole() === 'delivery' && !($method === 'POST' && $action === 'status')) {
+    ob_clean();
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'Not allowed for this account.']);
+    exit;
+}
 $utc    = new DateTimeZone('UTC');
 $ist    = new DateTimeZone('Asia/Kolkata');
 
@@ -155,6 +166,12 @@ if ($method === 'POST' && $action === 'update') {
             jsonOut(['success' => false, 'message' => 'Order not found.']);
         }
 
+        $oldStatus = (string)$order['status'];
+        $newStatus = ($status && in_array($status, ['pending','confirmed','cancelled'])) ? $status : $oldStatus;
+        $dead = fn($s) => in_array($s, ['cancelled', 'failed'], true);
+        $oldLines = fs_stock_lines(json_decode((string)$order['items'], true) ?: []);
+        $newLines = fs_stock_lines(is_array($items) ? $items : []);
+
         // Build update
         $sets   = ['items = ?', 'items_text = ?', 'subtotal = ?', 'transport = ?',
                    'total = ?', 'instructions = ?', 'delivery_date = ?', 'edited = 1'];
@@ -171,7 +188,27 @@ if ($method === 'POST' && $action === 'update') {
         $stmt   = db()->prepare('UPDATE orders SET ' . implode(', ', $sets) . ' WHERE order_id = ?');
         $stmt->execute($vals);
 
-        fs_after_response(function () use ($orderId) { fs_push_order($orderId, 'update'); });   // the sheet row follows the edit
+        // keep the stock counts right: a cancelled order gives its quantities back, an edit moves only the difference
+        if (!$dead($oldStatus) && $dead($newStatus)) fs_stock_give($oldLines);
+        elseif ($dead($oldStatus) && !$dead($newStatus)) fs_stock_take($newLines);
+        elseif (!$dead($oldStatus)) {
+            $by = function (array $ls) { $m = []; foreach ($ls as $l) { $m[$l['veg_id']] = ($m[$l['veg_id']] ?? ['qty' => 0] ) ; $m[$l['veg_id']] = ['veg_id' => $l['veg_id'], 'name' => $l['name'], 'unit' => $l['unit'], 'qty' => ($m[$l['veg_id']]['qty'] ?? 0) + $l['qty']]; } return $m; };
+            $o = $by($oldLines); $n = $by($newLines); $more = []; $less = [];
+            foreach ($n + $o as $id => $_) {
+                $d = round(($n[$id]['qty'] ?? 0) - ($o[$id]['qty'] ?? 0), 3);
+                $row = $n[$id] ?? $o[$id];
+                if ($d > 0) $more[] = ['veg_id' => $id, 'name' => $row['name'], 'unit' => $row['unit'], 'qty' => $d];
+                if ($d < 0) $less[] = ['veg_id' => $id, 'name' => $row['name'], 'unit' => $row['unit'], 'qty' => -$d];
+            }
+            if ($more) fs_stock_take($more);
+            if ($less) fs_stock_give($less);
+        }
+        fs_audit('order.edit', $orderId, 'Order edited' . ($newStatus !== $oldStatus ? ': ' . $oldStatus . ' to ' . $newStatus : '') . '. Total now ' . fs_money($total) . '.');
+
+        fs_after_response(function () use ($orderId, $oldStatus, $newStatus) {
+            fs_push_order($orderId, 'update');   // the sheet row follows the edit
+            if ($newStatus !== $oldStatus) fs_push_order_update($orderId, $newStatus);
+        });
 
         jsonOut(['success' => true]);
     } catch (Exception $e) {
@@ -199,6 +236,17 @@ if ($method === 'POST' && $action === 'status') {
         exit;
     }
 
+    if (adminRole() === 'delivery' && !in_array($status, ['out_for_delivery', 'delivered'], true)) {
+        jsonOut(['success' => false, 'message' => 'Not allowed for this account.'], 403);
+    }
+    $before = db()->prepare('SELECT status, items FROM orders WHERE order_id = ?');
+    $before->execute([$orderId]);
+    $prev = $before->fetch();
+    if (!$prev) jsonOut(['success' => false, 'message' => 'Order not found.']);
+    if (adminRole() === 'delivery' && $status === 'out_for_delivery' && !in_array($prev['status'], ['pending', 'confirmed', 'processing'], true)) {
+        jsonOut(['success' => false, 'message' => 'This order cannot be started now.']);
+    }
+
     if ($status === 'delivered') {
         try {
             [$done, $note] = fs_confirm_delivery($orderId, trim((string)($data['pay_mode'] ?? '')), (string)($data['pay_ref'] ?? ''),
@@ -207,19 +255,37 @@ if ($method === 'POST' && $action === 'status') {
             error_log('[FreshSupply] delivery confirm failed: ' . $e->getMessage());
             jsonOut(['success' => false, 'message' => 'Could not save the delivery. Please try again.']);
         }
-        if ($done) fs_after_response(function () use ($orderId) { fs_push_order($orderId, 'status'); });
+        if ($done) {
+            fs_audit('order.delivered', $orderId, 'Delivered. Paid by ' . strtolower((string)($data['pay_mode'] ?? '')) . (trim((string)($data['pay_ref'] ?? '')) !== '' ? ', ref ' . trim((string)$data['pay_ref']) : '') . '.');
+            fs_after_response(function () use ($orderId) { fs_push_order($orderId, 'status'); fs_push_order_update($orderId, 'delivered'); });
+        }
         jsonOut(['success' => $done, 'message' => $note]);
     }
 
     try {
         $stmt = db()->prepare("UPDATE orders SET status = ?, failure_reason = ? WHERE order_id = ?");
         $stmt->execute([$status, $failureReason ?: null, $orderId]);
-        fs_after_response(function () use ($orderId) { fs_push_order($orderId, 'status'); });   // the Status column follows
+        fs_stock_on_status($prev, (string)$prev['status'], $status);
+        fs_audit('order.status', $orderId, ucfirst(str_replace('_', ' ', (string)$prev['status'])) . ' to ' . str_replace('_', ' ', $status) . ($failureReason ? '. Reason: ' . $failureReason : ''));
+        fs_after_response(function () use ($orderId, $status) {
+            fs_push_order($orderId, 'status');   // the Status column follows
+            fs_push_order_update($orderId, $status);
+        });
         jsonOut(['success' => true]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     }
     exit;
+}
+
+// ── REFUND (a delivered order; gives a numbered credit note) ──
+if ($method === 'POST' && $action === 'refund') {
+    $data = json_decode(file_get_contents('php://input'), true) ?: [];
+    $orderId = trim((string)($data['order_id'] ?? ''));
+    [$ok, $res] = fs_refund_create($orderId, $data['amount'] ?? 0, (string)($data['reason'] ?? ''), (string)($data['method'] ?? ''), (string)($data['ref'] ?? ''), (string)($_SESSION['admin_username'] ?? 'admin'));
+    if (!$ok) jsonOut(['success' => false, 'message' => $res]);
+    fs_audit('refund.create', $orderId, $res['credit_no'] . ': ' . fs_money($res['amount']) . ' by ' . $res['method'] . '. ' . $res['reason']);
+    jsonOut(['success' => true, 'credit_no' => $res['credit_no'], 'amount' => (float)$res['amount'], 'left' => round((float)db()->query("SELECT total FROM orders WHERE order_id = " . db()->quote($orderId))->fetchColumn() - fs_refund_total($orderId), 2)]);
 }
 
 echo json_encode(['success' => false, 'message' => 'Invalid request.']);

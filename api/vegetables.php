@@ -16,21 +16,32 @@ require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/veg_photos.php';
 require_once BASEPATH . '/includes/veg_limits.php';
+require_once BASEPATH . '/includes/stock.php';
+require_once BASEPATH . '/includes/audit.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? '';
-$isAdmin = isAdminLoggedIn();
+$isAdmin = isAdminLoggedIn() && isFullAdmin();   // only a full admin changes the catalogue (the list below is public)
 
 // ── PUBLIC: Fetch vegetables for ordering page ─────────────────
 if ($method === 'GET' && in_array($action, ['list', 'active', ''])) {
     try {
         fs_ensure_veg_limit_column();
         $sql = 'SELECT * FROM vegetables ORDER BY sort_order ASC, id ASC';
+        fs_ensure_stock_columns();
         $vegetables = db()->query($sql)->fetchAll();
         if ($action === 'active') {
             $vegetables = array_values(array_filter($vegetables, fn($v) => (int)$v['is_available'] === 1));
+        }
+        if (!$isAdmin) {
+            // Customers never see the counts. A counted vegetable can only be ordered up to what is left.
+            foreach ($vegetables as &$v) {
+                if (isset($v['stock_qty']) && $v['stock_qty'] !== null) $v['max_qty'] = (string)max(0, min((float)$v['max_qty'], (float)$v['stock_qty']));
+                unset($v['stock_qty'], $v['low_stock_at'], $v['stock_off']);
+            }
+            unset($v);
         }
         echo json_encode(['success' => true, 'vegetables' => $vegetables]);
     } catch (Exception $e) {
@@ -89,7 +100,10 @@ if ($method === 'POST' && $action === 'add') {
         );
         $stmt->execute([$vegId, $name, $price, $unit, $imageUrl, (int)$maxSort + 1, $available, $maxQty]);
 
-        echo json_encode(['success' => true, 'veg_id' => $vegId, 'id' => db()->lastInsertId()]);
+        $newId = db()->lastInsertId();
+        if (array_key_exists('stock_qty', $data) && $data['stock_qty'] !== '') fs_stock_set($vegId, $data['stock_qty'], $data['low_stock_at'] ?? '');
+        fs_audit('veg.add', $name, 'Added at ' . fs_money($price) . ' per ' . $unit . '.');
+        echo json_encode(['success' => true, 'veg_id' => $vegId, 'id' => $newId]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     }
@@ -114,12 +128,28 @@ if ($method === 'POST' && $action === 'update') {
 
     try {
         fs_ensure_veg_limit_column();
+        fs_ensure_stock_columns();
+        $oldQ = db()->prepare('SELECT veg_id, name, price, unit, max_qty, stock_qty, low_stock_at FROM vegetables WHERE id = ?'); $oldQ->execute([$id]);
+        $old = $oldQ->fetch();
         $stmt = db()->prepare(
             'UPDATE vegetables SET name=?, price=?, unit=?, image_url=? WHERE id=?'
         );
         $stmt->execute([$name, $price, $unit, $imageUrl, $id]);
         if (array_key_exists('max_qty', $data)) {   // older screens do not send it; leave the limit alone then
             db()->prepare('UPDATE vegetables SET max_qty=? WHERE id=?')->execute([fs_clean_max_qty($data['max_qty']), $id]);
+        }
+        if ($old && array_key_exists('stock_qty', $data)) {   // the count and the alert line; blank = not counted
+            $newStock = fs_stock_set((string)$old['veg_id'], $data['stock_qty'], $data['low_stock_at'] ?? '');
+            $was = $old['stock_qty'] === null ? null : (float)$old['stock_qty'];
+            if ($was !== $newStock) fs_audit('stock.set', $name, 'Stock ' . ($was === null ? 'not counted' : fs_stock_text($was, $unit)) . ' to ' . ($newStock === null ? 'not counted' : fs_stock_text($newStock, $unit)) . '.');
+        }
+        if ($old) {
+            $chg = [];
+            if ((float)$old['price'] !== $price) $chg[] = 'price ' . fs_money($old['price']) . ' to ' . fs_money($price);
+            if ($old['name'] !== $name) $chg[] = 'name "' . $old['name'] . '" to "' . $name . '"';
+            if ($old['unit'] !== $unit) $chg[] = 'unit ' . $old['unit'] . ' to ' . $unit;
+            if (array_key_exists('max_qty', $data) && (int)$old['max_qty'] !== fs_clean_max_qty($data['max_qty'])) $chg[] = 'max per order ' . (int)$old['max_qty'] . ' to ' . fs_clean_max_qty($data['max_qty']);
+            if ($chg) fs_audit('veg.update', $name, ucfirst(implode('; ', $chg)) . '.');
         }
         echo json_encode(['success' => true]);
     } catch (Exception $e) {
@@ -147,6 +177,9 @@ if ($method === 'POST' && $action === 'toggle') {
         $new = db()->prepare('SELECT is_available FROM vegetables WHERE id = ?');
         $new->execute([$id]);
         $val = $new->fetchColumn();
+        $nm = db()->prepare('SELECT name FROM vegetables WHERE id = ?'); $nm->execute([$id]);
+        db()->prepare('UPDATE vegetables SET stock_off = 0 WHERE id = ?')->execute([$id]);   // switched by hand: the count no longer decides
+        fs_audit('veg.toggle', (string)$nm->fetchColumn(), (int)$val ? 'Switched on.' : 'Switched off.');
         echo json_encode(['success' => true, 'is_available' => (int)$val]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);
@@ -230,7 +263,10 @@ if ($method === 'POST' && $action === 'delete') {
     }
 
     try {
+        $nm = db()->prepare('SELECT name FROM vegetables WHERE id = ?'); $nm->execute([$id]);
+        $gone = (string)$nm->fetchColumn();
         db()->prepare('DELETE FROM vegetables WHERE id = ?')->execute([$id]);
+        fs_audit('veg.delete', $gone, 'Deleted.');
         echo json_encode(['success' => true]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);

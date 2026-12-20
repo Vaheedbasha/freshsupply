@@ -10,6 +10,9 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once BASEPATH . '/includes/order_events.php';
 require_once BASEPATH . '/includes/delivery.php';
 require_once BASEPATH . '/includes/format.php';
+require_once BASEPATH . '/includes/audit.php';
+require_once BASEPATH . '/includes/customer_notes.php';
+require_once BASEPATH . '/includes/refunds.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -27,11 +30,33 @@ $statusClass = ['pending' => 'pending', 'confirmed' => 'confirmed', 'processing'
 $when = fn($t) => $t ? date('j M Y, g:i A', strtotime(fs_local_time((string)$t))) : '';
 
 // Switch on or off (the security token is checked for every POST in bootstrap.php)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id > 0 && in_array($_POST['do'] ?? '', ['note_add', 'note_delete'], true)) {
+    try {
+        $who = db()->prepare('SELECT name FROM public_users WHERE id = ?'); $who->execute([$id]);
+        $cname = (string)$who->fetchColumn();
+        if ($_POST['do'] === 'note_add') {
+            if (fs_customer_note_add($id, (string)($_POST['note'] ?? ''), (string)($_SESSION['admin_username'] ?? 'admin'))) {
+                fs_audit('customer.note', $cname, 'Added a note.');
+                $_SESSION['cust_flash'] = ['ok', 'Note saved.'];
+            } else $_SESSION['cust_flash'] = ['err', 'Write something first.'];
+        } elseif (fs_customer_note_delete($id, (int)($_POST['note_id'] ?? 0))) {
+            fs_audit('customer.note_delete', $cname, 'Deleted a note.');
+            $_SESSION['cust_flash'] = ['ok', 'Note deleted.'];
+        }
+    } catch (Throwable $e) {
+        error_log('[FreshSupply] customer note failed: ' . $e->getMessage());
+        $_SESSION['cust_flash'] = ['err', 'That did not work. Please try again.'];
+    }
+    header('Location: customer.php?id=' . $id . '#notes');
+    exit;
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id > 0) {
     $to = ($_POST['to'] ?? '') === 'on' ? 1 : (($_POST['to'] ?? '') === 'off' ? 0 : null);
     if ($to !== null) {
         try {
             db()->prepare('UPDATE public_users SET is_active = ? WHERE id = ?')->execute([$to, $id]);
+            $nmQ = db()->prepare('SELECT name FROM public_users WHERE id = ?'); $nmQ->execute([$id]);
+            fs_audit($to ? 'customer.on' : 'customer.off', (string)$nmQ->fetchColumn(), $to ? 'Switched on.' : 'Switched off.');
             $_SESSION['cust_flash'] = ['ok', $to ? 'Customer is switched on again.' : 'Customer is switched off. They are signed out and cannot sign in.'];
         } catch (Throwable $e) {
             error_log('[FreshSupply] customer switch failed: ' . $e->getMessage());
@@ -43,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id > 0) {
 }
 $flash = $_SESSION['cust_flash'] ?? null; unset($_SESSION['cust_flash']);
 
-$user = null; $addresses = []; $orders = []; $guestOrders = []; $stats = null; $top = []; $dbError = false;
+$notes = []; $refundsBy = []; $user = null; $addresses = []; $orders = []; $guestOrders = []; $stats = null; $top = []; $dbError = false;
 $page = max(1, (int)($_GET['page'] ?? 1)); $per = 15; $totalOrders = 0;
 try {
     $s = db()->prepare('SELECT id, name, email, phone, is_active, email_verified, created_at FROM public_users WHERE id = ?');
@@ -82,9 +107,11 @@ try {
         uasort($top, fn($x, $y) => $y['times'] <=> $x['times'] ?: $y['qty'] <=> $x['qty']);
         $top = array_slice($top, 0, 5, true);
 
+        $notes = fs_customer_notes((int)$user['id']);
         $p = db()->prepare('SELECT * FROM orders WHERE hotel_id = ? ORDER BY created_at DESC LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per));
         $p->execute([$key]);
         $orders = $p->fetchAll();
+        foreach ($orders as $o) { if ($o['status'] === 'delivered') $refundsBy[$o['order_id']] = fs_order_refunds((string)$o['order_id']); }
 
         if ((string)$user['phone'] !== '') {
             $g = db()->prepare("SELECT order_id, status, total, created_at FROM orders WHERE contact = ? AND hotel_id LIKE 'GUEST%' ORDER BY created_at DESC LIMIT 10");
@@ -161,6 +188,20 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
 .cd-empty{padding:18px 4px;color:var(--fs-ink-3);font-size:14px}
 .cd-pager{display:flex;justify-content:center;align-items:center;gap:14px;margin:14px 0 2px;font-size:14px;color:var(--fs-ink-2)}
 .cd-pager a{font-weight:700;color:var(--fs-leaf);text-decoration:none;padding:8px 12px}
+.cd-note{padding:10px 12px;border:1px solid var(--fs-line);border-radius:12px;background:var(--fs-surface-2);font-size:14px;line-height:1.45;color:var(--fs-ink);overflow-wrap:anywhere;white-space:pre-wrap}
+.cd-note-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--fs-ink-3);white-space:normal}
+.cd-note-meta button{min-height:36px;padding:0 10px;border:0;background:none;color:var(--fs-danger);font:inherit;font-weight:700;cursor:pointer}
+.cd-notes{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.cd-noteform textarea{width:100%;min-height:84px;padding:10px 12px;border:1.5px solid var(--fs-line-strong);border-radius:12px;font:inherit;font-size:16px;background:var(--fs-surface);color:var(--fs-ink);resize:vertical}
+.cd-noteform button{margin-top:8px}
+.cd-refund{margin-top:8px;border-top:1px dashed var(--fs-line);padding-top:6px}
+.cd-refund summary{cursor:pointer;min-height:38px;display:flex;align-items:center;font-size:13px;font-weight:700;color:var(--fs-ink-2)}
+.cd-refund-form{display:grid;gap:8px;padding:6px 0 4px}
+.cd-refund-form label{font-size:12px;font-weight:700;color:var(--fs-ink-3)}
+.cd-refund-form input,.cd-refund-form select{width:100%;min-height:44px;padding:0 12px;border:1.5px solid var(--fs-line-strong);border-radius:10px;font:inherit;font-size:16px;background:var(--fs-surface);color:var(--fs-ink)}
+.cd-refund-form .msg{font-size:13px;font-weight:700}
+.cd-refund-list{margin:4px 0 0;padding:0;list-style:none;font-size:13px;color:var(--fs-ink-2);display:grid;gap:4px}
+.cd-refund-list a{color:var(--fs-leaf);font-weight:700;text-decoration:none}
 .cd-guest summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:700;font-size:14px;color:var(--fs-ink-2)}
 .cd-guest a{color:var(--fs-leaf);font-weight:700;text-decoration:none}
 @media (min-width:768px){.cd-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.cd-av{flex-basis:60px;width:60px;height:60px}.cd-name{font-size:22px}}
@@ -223,6 +264,23 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
   <?php endif; ?>
 </div>
 
+<div class="card" id="notes">
+  <h2>Notes <span style="font-weight:600;color:var(--fs-ink-3);font-size:14px;">(<?= count($notes) ?>, only staff see these)</span></h2>
+  <form method="post" action="customer.php?id=<?= (int)$user['id'] ?>" class="cd-noteform">
+    <input type="hidden" name="id" value="<?= (int)$user['id'] ?>"><input type="hidden" name="do" value="note_add">
+    <label for="cdNote" class="visually-hidden" style="position:absolute;left:-9999px">Add a note</label>
+    <textarea id="cdNote" name="note" maxlength="1000" placeholder="For example: gate code 4321, call before delivery, prefers small onions"></textarea>
+    <button type="submit" class="btn-green">Save note</button>
+  </form>
+  <?php if ($notes): ?><ul class="cd-notes">
+    <?php foreach ($notes as $n): ?>
+    <li><div class="cd-note"><?= $h($n['note']) ?></div>
+      <div class="cd-note-meta"><span><?= $h($n['admin_name']) ?> &middot; <?= $h($when($n['created_at'])) ?></span>
+        <form method="post" action="customer.php?id=<?= (int)$user['id'] ?>" onsubmit="return confirm('Delete this note?')"><input type="hidden" name="id" value="<?= (int)$user['id'] ?>"><input type="hidden" name="do" value="note_delete"><input type="hidden" name="note_id" value="<?= (int)$n['id'] ?>"><button type="submit">Delete</button></form></div></li>
+    <?php endforeach; ?>
+  </ul><?php endif; ?>
+</div>
+
 <div class="card">
   <h2>Saved addresses <span style="font-weight:600;color:var(--fs-ink-3);font-size:14px;">(<?= count($addresses) ?>)</span></h2>
   <?php if (!$addresses): ?><div class="cd-empty">No saved addresses. Their orders still carry the address they typed.</div>
@@ -260,6 +318,27 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
         <span><span class="cd-o-total">&#8377;<?= $h(fs_money($o['total'])) ?></span><?php if ($payLine !== ''): ?> <span class="cd-o-pay">&middot; <?= $h($payLine) ?></span><?php endif; ?></span>
         <?php if ($st === 'delivered'): ?><a class="inv" href="../invoice.php?order=<?= rawurlencode($o['order_id']) ?>" download>Download invoice</a><?php endif; ?>
       </div>
+      <?php if ($st === 'delivered'):
+          $rf = $refundsBy[$o['order_id']] ?? []; $refunded = 0.0; foreach ($rf as $x) $refunded += (float)$x['amount'];
+          $left = round((float)$o['total'] - $refunded, 2);
+      ?>
+      <details class="cd-refund">
+        <summary>Refund<?= $refunded > 0 ? ' (&#8377;' . $h(fs_money($refunded)) . ' given back)' : '' ?></summary>
+        <?php if ($rf): ?><ul class="cd-refund-list"><?php foreach ($rf as $x): ?>
+          <li><a href="../credit-note.php?id=<?= $h($x['credit_no']) ?>" download><?= $h($x['credit_no']) ?></a> &middot; &#8377;<?= $h(fs_money($x['amount'])) ?> by <?= $h(strtolower(FS_REFUND_METHODS[$x['method']] ?? $x['method'])) ?> &middot; <?= $h($x['reason']) ?></li>
+        <?php endforeach; ?></ul><?php endif; ?>
+        <?php if ($left > 0): ?>
+        <div class="cd-refund-form" data-order="<?= $h($o['order_id']) ?>">
+          <label>Amount (up to &#8377;<?= $h(fs_money($left)) ?>)<input type="number" inputmode="decimal" min="1" max="<?= $h($left) ?>" step="0.01" data-f="amount" value="<?= $h($left) ?>"></label>
+          <label>Why<select data-f="reason"><?php foreach (FS_REFUND_REASONS as $rs): ?><option><?= $h($rs) ?></option><?php endforeach; ?></select></label>
+          <label>Given back by<select data-f="method"><?php foreach (FS_REFUND_METHODS as $k => $lbl): ?><option value="<?= $h($k) ?>"><?= $h($lbl) ?></option><?php endforeach; ?></select></label>
+          <label>UPI reference (optional)<input type="text" maxlength="60" data-f="ref" autocomplete="off"></label>
+          <button type="button" class="btn-green" data-refund-go>Give refund and make credit note</button>
+          <div class="msg" role="status"></div>
+        </div>
+        <?php else: ?><div class="cd-o-meta">Fully refunded.</div><?php endif; ?>
+      </details>
+      <?php endif; ?>
     </li>
     <?php endforeach; ?>
   </ul>
@@ -286,5 +365,22 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
 </div>
 <?php endif; ?>
 </div>
+<script>
+document.querySelectorAll('[data-refund-go]').forEach(function (btn) {
+  btn.addEventListener('click', async function () {
+    var box = btn.closest('.cd-refund-form'), msg = box.querySelector('.msg'), f = function (k) { return box.querySelector('[data-f="' + k + '"]').value; };
+    var amount = parseFloat(f('amount'));
+    if (!(amount > 0)) { msg.style.color = 'var(--fs-danger)'; msg.textContent = 'Enter the amount.'; return; }
+    if (!confirm('Give back \u20B9' + amount.toFixed(2) + ' for ' + box.dataset.order + '? This makes a credit note and cannot be undone.')) return;
+    btn.disabled = true; msg.style.color = 'var(--fs-ink-2)'; msg.textContent = 'Saving...';
+    try {
+      var r = await fetch('../api/admin-orders.php?action=refund', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: box.dataset.order, amount: amount, reason: f('reason'), method: f('method'), ref: f('ref') }) });
+      var d = await r.json();
+      if (d.success) { msg.style.color = 'var(--fs-leaf)'; msg.textContent = 'Done. Credit note ' + d.credit_no + '.'; setTimeout(function () { location.reload(); }, 900); }
+      else { msg.style.color = 'var(--fs-danger)'; msg.textContent = d.message || 'Could not save.'; btn.disabled = false; }
+    } catch (e) { msg.style.color = 'var(--fs-danger)'; msg.textContent = 'Network problem. Try again.'; btn.disabled = false; }
+  });
+});
+</script>
 <?php adminThemeScript(); ?>
 </body></html>

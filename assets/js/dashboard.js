@@ -284,6 +284,12 @@ function orderCard(order) {
          Download invoice
        </a>`;
 
+  // ── Refunds: money given back, each with its credit note ──
+  const refundHtml = (order.refunds && order.refunds.length)
+    ? `<div class="dash-refunds">${order.refunds.map(r =>
+        `<a href="${fsUrl('credit-note.php?id=' + encodeURIComponent(r.credit_no))}" download><span>Refunded</span> ${fsMoney(r.amount)} &middot; <span>Credit note</span> ${esc(r.credit_no)}</a>`).join('')}</div>`
+    : '';
+
   return `
     <div class="dash-order-card ${isCancelled ? 'dash-order-cancelled' : ''} ${isFailed ? 'dash-order-failed' : ''}"
          id="card-${esc(order.order_id)}" data-order-id="${esc(order.order_id)}" data-status="${esc(order.status)}">
@@ -326,6 +332,7 @@ function orderCard(order) {
         ${cancelBtn}
       </div>
       <div class="dash-order-actions">${rateBtn}${reorderBtn}${invoiceBtn}</div>
+      ${refundHtml}
     </div>`;
 }
 

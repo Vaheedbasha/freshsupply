@@ -1,0 +1,65 @@
+<?php
+/**
+ * FreshSupply - api/push.php
+ * Lets a browser turn notifications on or off.
+ *   GET  ?action=key          the public key the browser needs to subscribe
+ *   POST ?action=subscribe    {endpoint, keys:{p256dh, auth}}  (linked to the customer when signed in)
+ *   POST ?action=unsubscribe  {endpoint}
+ * The endpoint is a web address WE will post to later, so only the known browser push services are accepted.
+ */
+header('Content-Type: application/json');
+require_once dirname(__DIR__) . '/includes/bootstrap.php';
+require_once BASEPATH . '/includes/db.php';
+require_once BASEPATH . '/includes/auth.php';
+require_once BASEPATH . '/includes/store.php';
+require_once BASEPATH . '/includes/push.php';
+
+function fs_push_reply(array $d, int $code = 200): void { http_response_code($code); echo json_encode($d); exit; }
+
+/** Only the push services of the major browsers. */
+function fs_push_endpoint_ok(string $e): bool {
+    if (strlen($e) > 700 || !preg_match('#^https://#', $e)) return false;
+    $host = strtolower((string)parse_url($e, PHP_URL_HOST));
+    if ($host === '' || filter_var($host, FILTER_VALIDATE_IP)) return false;
+    foreach (['fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com', 'push.microsoft.com'] as $ok) {
+        if ($host === $ok || substr($host, -strlen('.' . $ok)) === '.' . $ok) return true;
+    }
+    return false;
+}
+
+$method = $_SERVER['REQUEST_METHOD'];
+$action = $_GET['action'] ?? '';
+
+if ($method === 'GET' && $action === 'key') {
+    $k = fs_vapid_keys();
+    if (!$k) fs_push_reply(['success' => false, 'message' => 'Notifications are not available.'], 503);
+    fs_push_reply(['success' => true, 'key' => $k['public']]);
+}
+
+if ($method === 'POST' && in_array($action, ['subscribe', 'unsubscribe'], true)) {
+    if (!fs_rate_limit('push', fs_client_ip(), 30, 900)) fs_too_many(900);
+    $d = json_decode(file_get_contents('php://input'), true) ?: [];
+    $endpoint = (string)($d['endpoint'] ?? '');
+    if (!fs_push_endpoint_ok($endpoint)) fs_push_reply(['success' => false, 'message' => 'That browser cannot be used for notifications.'], 400);
+    if (!fs_ensure_push()) fs_push_reply(['success' => false, 'message' => 'Notifications are not available.'], 503);
+    $hash = hash('sha256', $endpoint);
+    try {
+        if ($action === 'unsubscribe') {
+            db()->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash = ?')->execute([$hash]);
+            fs_push_reply(['success' => true]);
+        }
+        $p256 = (string)($d['keys']['p256dh'] ?? ''); $auth = (string)($d['keys']['auth'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9_\-]{80,120}$/', $p256) || !preg_match('/^[A-Za-z0-9_\-]{16,40}$/', $auth) || strlen(fs_b64u_dec($p256)) !== 65) {
+            fs_push_reply(['success' => false, 'message' => 'The notification keys are not valid.'], 400);
+        }
+        $uid = isPublicLoggedIn() ? (int)currentPublicUser()['id'] : null;
+        db()->prepare('INSERT INTO push_subscriptions (endpoint_hash, endpoint, p256dh, auth, user_id) VALUES (?,?,?,?,?)
+                       ON DUPLICATE KEY UPDATE endpoint = VALUES(endpoint), p256dh = VALUES(p256dh), auth = VALUES(auth), user_id = COALESCE(VALUES(user_id), user_id)')
+            ->execute([$hash, $endpoint, $p256, $auth, $uid]);
+        fs_push_reply(['success' => true]);
+    } catch (Throwable $e) {
+        error_log('[FreshSupply] push subscribe failed: ' . $e->getMessage());
+        fs_push_reply(['success' => false, 'message' => 'Could not save that. Please try again.'], 500);
+    }
+}
+fs_push_reply(['success' => false, 'message' => 'Invalid request.'], 400);
