@@ -9,6 +9,7 @@
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/store.php';
 require_once __DIR__ . '/veg_limits.php';
+require_once __DIR__ . '/offers.php';
 
 const FS_MAX_LINES    = 60;
 const FS_MAX_QTY      = FS_ABSOLUTE_MAX_QTY;   // the hard ceiling; each vegetable also has its own max_qty
@@ -45,6 +46,7 @@ function fs_price_cart(array $items): array {
     $lines = [];
     $subtotal = 0.0;
     fs_ensure_veg_limit_column();
+    $offerPrices = fs_offer_price_map();   // a live offer on a vegetable lowers its price here, the one place money is worked out
     $find = db()->prepare('SELECT id, veg_id, name, price, unit, is_available, max_qty FROM vegetables WHERE id = ? OR veg_id = ? LIMIT 1');
     foreach ($wanted as $key => $qty) {
         $key = (string)$key; // PHP turns numeric array keys into ints
@@ -63,12 +65,13 @@ function fs_price_cart(array $items): array {
         if ($qty > $limit) {
             return ['ok' => false, 'error' => 'The most you can order of ' . $veg['name'] . ' is ' . fs_qty_text((float)$limit, (string)$veg['unit']) . ' per order. Please reduce it, or call us for a larger order.'];
         }
-        $price = (float)$veg['price'];
+        $listPrice = (float)$veg['price'];
+        $price = isset($offerPrices[$veg['veg_id']]) ? min($listPrice, $offerPrices[$veg['veg_id']]['price']) : $listPrice;
         $lineTotal = round($price * $qty, 2);
         $subtotal += $lineTotal;
         $lines[] = [
             'id' => (int)$veg['id'], 'veg_id' => $veg['veg_id'], 'name' => $veg['name'],
-            'unit' => $veg['unit'], 'qty' => $qty, 'price' => $price, 'line_total' => $lineTotal,
+            'unit' => $veg['unit'], 'qty' => $qty, 'price' => $price, 'list_price' => $listPrice, 'line_total' => $lineTotal,
         ];
     }
     $subtotal = round($subtotal, 2);

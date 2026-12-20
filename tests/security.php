@@ -2130,7 +2130,7 @@ t('offers: old price with a Save % tag, a countdown from the last day, soonest-e
     $today = $ist->format('Y-m-d'); $tom = (clone $ist)->modify('+1 day')->format('Y-m-d'); $in4 = (clone $ist)->modify('+4 days')->format('Y-m-d'); $in20 = (clone $ist)->modify('+20 days')->format('Y-m-d');
     $post(['do' => 'add', 'title' => 'Open ended', 'price' => '10', 'unit' => 'kg']);
     $post(['do' => 'add', 'title' => 'Far offer', 'price' => '10', 'unit' => 'kg', 'ends_on' => $in20]);
-    $post(['do' => 'add', 'title' => 'Tonight offer', 'price' => '12', 'was_price' => '15', 'unit' => 'pc', 'veg_id' => $GLOBALS['tomato']['veg_id'], 'ends_on' => $today]);
+    $post(['do' => 'add', 'title' => 'Tonight offer', 'price' => '12', 'was_price' => '15', 'unit' => 'kg', 'veg_id' => $GLOBALS['tomato']['veg_id'], 'ends_on' => $today]);
     $post(['do' => 'add', 'title' => 'Tomorrow offer', 'price' => '10', 'unit' => 'kg', 'ends_on' => $tom]);
     $post(['do' => 'add', 'title' => 'Four days', 'price' => '10', 'unit' => 'kg', 'ends_on' => $in4]);
     $post(['do' => 'add', 'title' => 'Wrong was', 'price' => '10', 'was_price' => '8', 'unit' => 'kg']);
@@ -2206,6 +2206,69 @@ t('signed-in menus: Orders opens My Orders inside My Account (not a redirect tha
     [, , , $acc] = $u->req('GET', '/my-account.php');
     ok(strpos($acc, 'data-nav="orders"') !== false && strpos($acc, "location.hash === '#acc-orders'") !== false, 'My Account does not light up Orders for #acc-orders');
     $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['navorders_u@example.test']);
+});
+t('offer price applies: a live offer on a vegetable is its price in the list, the cart total and the order; unusable offers change nothing', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'offp_admin', 'OffP#Test-12345');
+    $pdo->exec('DELETE FROM offers');
+    $a = adminLogin($BASE, 'offp_admin', 'OffP#Test-12345');
+    $post = fn(array $f) => $a->req('POST', '/admin/offers.php', http_build_query($f), ['Content-Type: application/x-www-form-urlencoded'], false);
+    $vid = $GLOBALS['tomato']['veg_id'];
+    $veg = function (?Client $c = null, string $q = '') use ($BASE, $vid) {
+        [, , $j] = ($c ?: new Client($BASE))->req('GET', '/api/vegetables.php?action=list' . $q);
+        foreach ($j['vegetables'] ?? [] as $v) if ($v['veg_id'] === $vid) return $v;
+        return [];
+    };
+    $regular = (float)$veg(null)['price'];
+    ok($regular > 24, 'test needs Tomato above 24, got ' . $regular);
+
+    // refused when added: unit differs from the vegetable, or the price is not below the usual price
+    $post(['do' => 'add', 'title' => 'Wrong unit', 'price' => '10', 'unit' => 'pc', 'veg_id' => $vid]);
+    $post(['do' => 'add', 'title' => 'Too dear', 'price' => (string)($regular + 5), 'unit' => 'kg', 'veg_id' => $vid]);
+    ok((int)$pdo->query("SELECT COUNT(*) FROM offers WHERE title IN ('Wrong unit','Too dear')")->fetchColumn() === 0, 'an offer the cart could not honour was accepted');
+    ok($veg(null)['price'] == $regular, 'price changed without an offer');
+
+    // a good offer, with no unit typed: the vegetable's own unit is used
+    $post(['do' => 'add', 'title' => 'Tomato special', 'price' => '24', 'was_price' => '30', 'veg_id' => $vid]);
+    $row = $pdo->query("SELECT unit FROM offers WHERE title='Tomato special'")->fetch();
+    ok($row && $row['unit'] === 'kg', 'unit was not taken from the vegetable');
+    $g = $veg(null);
+    ok((float)$g['price'] === 24.0 && (float)$g['list_price'] === $regular, 'guest list does not show the offer price with the usual price: ' . json_encode([$g['price'] ?? null, $g['list_price'] ?? null]));
+    ok((float)$veg(null, '&raw=1')['price'] === 24.0, 'a visitor asking for raw prices got them');
+    ok((float)$veg($a, '&raw=1')['price'] === $regular, 'the admin pages must get the usual price to edit');
+
+    // the order is charged the offer price whatever the browser says
+    $o = order(['items' => [['id' => $vid, 'name' => 'Tomato', 'qty' => 5, 'unit' => 'Kg', 'price' => $regular]]]);
+    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', $o);
+    ok(!empty($j['success']) && (float)$j['subtotal'] === 120.0, 'order was not charged the offer price: ' . json_encode($j));
+    $items = json_decode((string)$pdo->query("SELECT items FROM orders WHERE order_id='" . $j['order_id'] . "'")->fetchColumn(), true);
+    ok((float)$items[0]['price'] === 24.0, 'the stored line price is not the offer price');
+
+    // lowest of several live offers wins
+    $pdo->prepare("INSERT INTO offers (title, price, unit, veg_id) VALUES ('Cheaper still', 20, 'kg', ?)")->execute([$vid]);
+    ok((float)$veg(null)['price'] === 20.0, 'the lowest live offer does not win');
+    $pdo->exec("DELETE FROM offers WHERE title='Cheaper still'");
+
+    // offers that must not apply: ended, switched off, wrong unit saved earlier, price not below usual
+    $y = date('Y-m-d', strtotime('-2 days'));
+    $pdo->exec('DELETE FROM offers');
+    $ins = $pdo->prepare('INSERT INTO offers (title, price, unit, veg_id, ends_on, is_active) VALUES (?,?,?,?,?,?)');
+    $ins->execute(['Ended', 10, 'kg', $vid, $y, 1]);
+    $ins->execute(['Off', 10, 'kg', $vid, null, 0]);
+    $ins->execute(['Legacy unit', 10, 'pc', $vid, null, 1]);
+    $ins->execute(['Not below', $regular, 'kg', $vid, null, 1]);
+    $ins->execute(['Notice only', 10, 'kg', null, null, 1]);
+    $g = $veg(null);
+    ok((float)$g['price'] === $regular && !isset($g['list_price']), 'an offer that should not apply changed the price: ' . json_encode($g['price']));
+    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', $o);
+    ok(!empty($j['success']) && (float)$j['subtotal'] === round($regular * 5, 2), 'order used an offer price that should not apply: ' . json_encode($j));
+
+    // the offers list in admin says when the cart is not charging the offer
+    $pdo->exec('DELETE FROM offers');
+    $ins->execute(['Legacy unit', 10, 'pc', $vid, null, 1]);
+    [, , , $page] = $a->req('GET', '/admin/offers.php');
+    ok(strpos($page, 'Cart charges the usual price') !== false, 'admin is not told that an offer is not applied');
+    $pdo->exec('DELETE FROM offers');
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['offp_admin']);
 });
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }

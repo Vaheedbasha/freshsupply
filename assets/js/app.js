@@ -120,6 +120,7 @@ async function loadVegetables() {
       if (data.success && Array.isArray(data.vegetables)) {
         VEGETABLES = data.vegetables;
         catalogueDemo = !!data.demo;
+        Cart.applyPrices(VEGETABLES);   // an offer that started or ended since the cart was filled
         return true;
       }
       throw new Error('Unexpected answer');
@@ -332,16 +333,20 @@ function priceHtml(veg) {
   const total = fsMoney(fsLineTotal(unitPrice, qty));
   // In the cart the quantity bar already says how much (2kg, 750g, 3 pc), so the line is just the total.
   if (Cart.qty(veg.veg_id) > 0) return '<strong>' + total + '</strong>';
+  // An offer is on: the usual price shows struck through beside the offer price
+  const listPrice = parseFloat(veg.list_price) || 0;
+  const was = listPrice > unitPrice ? '<s class="veggie-was">' + fsMoney(listPrice) + '</s> ' : '';
+  const cls = was ? 'veggie-perkg veggie-offer' : 'veggie-perkg';
   if (isWeightBased(veg.unit)) {
     const odd = QUICK_WEIGHTS.indexOf(qty) === -1;   // e.g. 1.5kg in the cart: say which quantity this is
     return '<strong>' + total + '</strong>'
       + (odd ? '<span class="veggie-for">' + escHtml(weightLabel(qty)) + '</span>' : '')
-      + '<span class="veggie-perkg">' + fsMoney(unitPrice) + '/kg</span>';
+      + '<span class="' + cls + '">' + was + fsMoney(unitPrice) + '/kg</span>';
   }
   return '<strong>' + total + '</strong>'
-    + (qty === 1
+    + (qty === 1 && !was
         ? '<span class="veggie-unit">/ ' + escHtml(unit) + '</span>'
-        : '<span class="veggie-perkg">' + fsMoney(unitPrice) + '/' + escHtml(unit) + ' &times; ' + qty + '</span>');
+        : '<span class="' + cls + '">' + was + fsMoney(unitPrice) + '/' + escHtml(unit) + (qty === 1 ? '' : ' &times; ' + qty) + '</span>');
 }
 
 /** The pack size on the photo: one small pill. Weight items: tap to step 250g, 500g, 1kg. Pieces and bunches: "1 pc" (fixed). */

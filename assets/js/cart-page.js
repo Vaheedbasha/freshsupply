@@ -580,15 +580,19 @@ async function syncLimits() {
   try {
     const res  = await fetch(fsUrl('api/vegetables.php?action=list'));
     const data = await res.json();
-    if (!data.success || !Array.isArray(data.vegetables)) return;
+    if (!data.success || !Array.isArray(data.vegetables)) return null;
     const cut = Cart.applyLimits(data.vegetables);
+    const repriced = Cart.applyPrices(data.vegetables);   // an offer started or ended, or a price changed
     renderCart();
     updateBadges();
     updateStickyBar();
     if (cut.length) {
       showFsDialog('Quantity reduced', cut.join(', ') + (cut.length > 1 ? ' were' : ' was') + ' over the most we can deliver in one order, so the amount was reduced. Please call us if you need more.', null, 'ok');
+    } else if (repriced.length) {
+      showFsDialog('Prices updated', 'The price of ' + repriced.join(', ') + ' changed since you added ' + (repriced.length > 1 ? 'them' : 'it') + '. Your total below is up to date.', null, 'ok');
     }
-  } catch (e) { /* offline: the server still checks the limit when the order is placed */ }
+    return { stop: cut.length > 0 || repriced.length > 0 };
+  } catch (e) { return null; /* offline: the server still checks the limit and the prices when the order is placed */ }
 }
 
 function patchRow(id, qty, price) {
@@ -751,6 +755,10 @@ function updateStickyBar() {
 async function submitOrder() {
   const items = Cart.get();
   if (!items.length) { showFsDialog('Empty Cart', 'Your cart is empty.'); return; }
+
+  // ── Latest prices and limits first (an offer may have ended since the cart was filled) ──
+  const fresh = await syncLimits();
+  if (fresh && fresh.stop) return;
 
   // ── Min order check ────────────────────────────────────────
   const subtotal = Cart.subtotal();

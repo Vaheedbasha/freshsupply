@@ -313,7 +313,7 @@ function updateStat(id, value) {
 
 async function fetchVegCount() {
   try {
-    const res = await fetch('../api/vegetables.php?action=list');
+    const res = await fetch('../api/vegetables.php?action=list&raw=1');
     const data = await res.json();
     if (data.success && Array.isArray(data.vegetables)) {
       const activeCount = data.vegetables.filter(v => v.is_available == 1).length;

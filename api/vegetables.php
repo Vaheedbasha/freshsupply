@@ -18,6 +18,7 @@ require_once BASEPATH . '/includes/veg_photos.php';
 require_once BASEPATH . '/includes/veg_limits.php';
 require_once BASEPATH . '/includes/stock.php';
 require_once BASEPATH . '/includes/audit.php';
+require_once BASEPATH . '/includes/offers.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 
@@ -34,6 +35,20 @@ if ($method === 'GET' && in_array($action, ['list', 'active', ''])) {
         $vegetables = db()->query($sql)->fetchAll();
         if ($action === 'active') {
             $vegetables = array_values(array_filter($vegetables, fn($v) => (int)$v['is_available'] === 1));
+        }
+        // A live offer on a vegetable is its price in the shop and the cart; the usual price stays in list_price.
+        // The admin pages ask for ?raw=1 to get the usual prices they edit (anyone else asking is ignored).
+        if (!($isAdmin && ($_GET['raw'] ?? '') === '1')) {
+            $offerPrices = fs_offer_price_map();
+            foreach ($vegetables as &$v) {
+                $o = $offerPrices[$v['veg_id'] ?? ''] ?? null;
+                if ($o && $o['price'] < (float)$v['price']) {
+                    $v['list_price'] = $v['price'];
+                    $v['price'] = number_format($o['price'], 2, '.', '');
+                    $v['offer_ends'] = $o['ends_on'];
+                }
+            }
+            unset($v);
         }
         if (!$isAdmin) {
             // Customers never see the counts. A counted vegetable can only be ordered up to what is left.

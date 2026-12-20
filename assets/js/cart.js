@@ -96,6 +96,22 @@ const Cart = {
     return cut;
   },
 
+  /**
+   * Bring the saved cart's prices in line with the shop's current ones (an offer starting or ending, or a
+   * price change). `list` is the vegetable list from the API. Returns the names whose price changed.
+   */
+  applyPrices(list) {
+    const items = this.get();
+    const changed = [];
+    items.forEach(it => {
+      const veg = list.find(v => v.veg_id === it.id);
+      const now = veg ? parseFloat(veg.price) : NaN;
+      if (now > 0 && Math.abs(now - it.price) > 0.004) { it.price = now; changed.push(it.name); }
+    });
+    if (changed.length) this._save(items);
+    return changed;
+  },
+
   /** Remove an item by id */
   remove(id) {
     this._save(this.get().filter(i => i.id !== id));

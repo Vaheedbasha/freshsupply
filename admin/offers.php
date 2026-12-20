@@ -44,11 +44,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (mb_strlen($title) < 2 || mb_strlen($title) > 80) throw new InvalidArgumentException('Write the offer, for example "Sweet corn" (2 to 80 letters).');
             $vegId = trim((string)($_POST['veg_id'] ?? ''));
             if ($vegId !== '') {
-                $chk = db()->prepare('SELECT COUNT(*) FROM vegetables WHERE veg_id = ?'); $chk->execute([$vegId]);
-                if (!(int)$chk->fetchColumn()) throw new InvalidArgumentException('Pick a vegetable from the list, or leave it empty.');
-            } else { $vegId = null; }
+                $chk = db()->prepare('SELECT name, price, unit FROM vegetables WHERE veg_id = ?'); $chk->execute([$vegId]);
+                $linked = $chk->fetch();
+                if (!$linked) throw new InvalidArgumentException('Pick a vegetable from the list, or leave it empty.');
+            } else { $vegId = null; $linked = null; }
             if (!in_array($unit, FS_OFFER_UNITS, true)) $unit = '';
             if ($price === null) $unit = '';
+            if ($linked && $price !== null) {
+                // The cart charges this price for the vegetable, so it must make sense for it
+                $fit = fs_offer_unit_for_veg_unit((string)$linked['unit']);
+                if ($unit === '' && $fit !== '') $unit = $fit;
+                $problem = fs_offer_price_problem($price, $unit, $linked);
+                if ($problem !== '') throw new InvalidArgumentException('The cart would charge this price for ' . $linked['name'] . ', but ' . $problem . '.');
+            }
             $endsOn = null;
             if ($ends !== '') {
                 $d = DateTime::createFromFormat('Y-m-d', $ends);
@@ -91,7 +99,9 @@ try {
     $vegs = db()->query('SELECT veg_id, name, price, unit FROM vegetables WHERE is_available = 1 ORDER BY sort_order, name')->fetchAll();
     $vegById = [];
     foreach (db()->query('SELECT veg_id, name, price FROM vegetables')->fetchAll() as $v) $vegById[$v['veg_id']] = $v;
-    foreach ($rows as &$r) { $v = $vegById[$r['veg_id'] ?? ''] ?? null; $r['veg_name'] = $v['name'] ?? null; $r['veg_price'] = $v['price'] ?? null; }
+    $vegFull = [];
+    foreach (db()->query('SELECT veg_id, name, price, unit FROM vegetables')->fetchAll() as $v) $vegFull[$v['veg_id']] = $v;
+    foreach ($rows as &$r) { $v = $vegById[$r['veg_id'] ?? ''] ?? null; $r['veg_name'] = $v['name'] ?? null; $r['veg_price'] = $v['price'] ?? null; $r['problem'] = fs_offer_price_problem($r['price'], (string)$r['unit'], $vegFull[$r['veg_id'] ?? ''] ?? null); }
     unset($r);
 } catch (Throwable $e) {
     error_log('[FreshSupply] offers list failed: ' . $e->getMessage());
@@ -157,7 +167,7 @@ $today = date('Y-m-d');
         <option value="">None (just show the offer)</option>
         <?php foreach ($vegs as $v): ?><option value="<?= $h($v['veg_id']) ?>" data-name="<?= $h($v['name']) ?>" data-price="<?= $h(rtrim(rtrim(number_format((float)$v['price'], 2, '.', ''), '0'), '.')) ?>" data-unit="<?= $h(['kg'=>'kg','piece'=>'pc','bunch'=>'bunch','dozen'=>'dozen'][strtolower($v['unit'])] ?? '') ?>"><?= $h($v['name']) ?> (&#8377;<?= $h(rtrim(rtrim(number_format((float)$v['price'], 2, '.', ''), '0'), '.')) ?>/<?= $h(strtolower($v['unit'])) ?>)</option><?php endforeach; ?>
       </select>
-      <div class="hint" id="offVegHint">Pick one and customers get a small + button on the offer that adds it to their cart. The cart charges the vegetable's own price from the Vegetables page.</div>
+      <div class="hint" id="offVegHint">Pick one and customers get a small + button on the offer that adds it to their cart. If you also give an offer price, the cart and the order charge that price for this vegetable until the last day (it must be below the vegetable's usual price, which stays on the Vegetables page). With no vegetable picked, the offer is only a notice.</div>
     </div>
     <div class="full">
       <label for="offTitle">Offer</label>
@@ -205,8 +215,7 @@ $today = date('Y-m-d');
           <?php if ($past): ?><span class="pill wait">Ended</span><?php elseif ($on): ?><span class="pill ok">Live</span><?php else: ?><span class="pill off">Off</span><?php endif; ?>
         </div>
         <div class="off-meta"><?php if ($r['veg_id'] && $r['veg_name']): ?>+ button adds <?= $h($r['veg_name']) ?><?php
-            $vp = round((float)$r['veg_price'], 2);
-            if ($r['price'] !== null && abs($vp - (float)$r['price']) > 0.001): ?> <span class="pill wait">Cart charges &#8377;<?= $h(rtrim(rtrim(number_format($vp, 2, '.', ''), '0'), '.')) ?></span><?php endif; ?> &middot; <?php endif; ?><?= $r['ends_on'] ? 'Last day ' . $h(date('j M Y', strtotime($r['ends_on']))) : 'No end date' ?></div>
+            if ($r['price'] !== null && $on && !$past): ?> <?php if ($r['problem'] === ''): ?><span class="pill ok">Cart charges &#8377;<?= $h(rtrim(rtrim(number_format((float)$r['price'], 2, '.', ''), '0'), '.')) ?> now</span><?php else: ?><span class="pill wait">Cart charges the usual price: <?= $h($r['problem']) ?></span><?php endif; ?><?php endif; ?> &middot; <?php endif; ?><?= $r['ends_on'] ? 'Last day ' . $h(date('j M Y', strtotime($r['ends_on']))) : 'No end date' ?></div>
       </div>
       <div class="off-acts">
         <form method="post" action="offers.php">

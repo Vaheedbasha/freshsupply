@@ -22,6 +22,8 @@ $items = is_array($data['items'] ?? null) ? array_slice($data['items'], 0, FS_MA
 
 try {
     fs_ensure_saved_carts_table();
+    require_once BASEPATH . '/includes/offers.php';
+    $offerPrices = fs_offer_price_map();
     $find = db()->prepare('SELECT veg_id, name, price, unit FROM vegetables WHERE veg_id = ? AND is_available = 1 LIMIT 1');
     $lines = []; $subtotal = 0.0;
     foreach ($items as $it) {
@@ -30,9 +32,10 @@ try {
         $v = $find->fetch();
         $qty = (float)$it['qty'];
         if (!$v || !fs_valid_qty($qty, (string)$v['unit'])) continue;
-        $line = round((float)$v['price'] * $qty, 2);
+        $each = isset($offerPrices[$v['veg_id']]) ? min((float)$v['price'], $offerPrices[$v['veg_id']]['price']) : (float)$v['price'];
+        $line = round($each * $qty, 2);
         $subtotal += $line;
-        $lines[] = ['id' => $v['veg_id'], 'name' => $v['name'], 'qty' => $qty, 'unit' => $v['unit'], 'price' => (float)$v['price']];
+        $lines[] = ['id' => $v['veg_id'], 'name' => $v['name'], 'qty' => $qty, 'unit' => $v['unit'], 'price' => $each];
     }
     if (!$lines) {
         fs_forget_saved_cart($userId);

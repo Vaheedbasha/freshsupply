@@ -202,7 +202,7 @@ loadInventory();
 
 async function loadInventory() {
   try {
-    const res  = await fetch('../api/vegetables.php?action=list');
+    const res  = await fetch('../api/vegetables.php?action=list&raw=1');
     const data = await res.json();
     if (!data.success) throw new Error(data.message);
     vegData = data.vegetables;

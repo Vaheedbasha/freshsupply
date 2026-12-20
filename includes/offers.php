@@ -69,6 +69,59 @@ function fs_offer_price_text($price): string {
     return "\u{20B9}" . $n;
 }
 
+/** The offer unit that matches a vegetable's unit ('' when none does, e.g. Gram or 250g). */
+function fs_offer_unit_for_veg_unit(string $vegUnit): string {
+    return ['kg' => 'kg', 'piece' => 'pc', 'bunch' => 'bunch', 'dozen' => 'dozen'][strtolower(trim($vegUnit))] ?? '';
+}
+
+/**
+ * Why an offer price cannot be charged in the cart, or '' when it can. Used when an offer is added
+ * and when the admin lists offers.
+ */
+function fs_offer_price_problem($offerPrice, string $offerUnit, ?array $veg): string {
+    if ($offerPrice === null || $offerPrice === '' || !$veg) return '';
+    $vegUnit = fs_offer_unit_for_veg_unit((string)$veg['unit']);
+    if ($vegUnit === '') return 'its unit (' . $veg['unit'] . ') cannot be used for an offer price';
+    if ($offerUnit !== '' && $offerUnit !== $vegUnit) return 'the offer is per ' . $offerUnit . ' but ' . $veg['name'] . ' is sold per ' . $vegUnit;
+    if ((float)$offerPrice >= (float)$veg['price']) return 'the offer price must be below the usual price of ' . fs_offer_price_text($veg['price']);
+    return '';
+}
+
+/**
+ * The live offer prices the cart really charges: veg_id => ['price' => float, 'title' => string, 'ends_on' => ?string].
+ * Only an offer that is switched on, not past its last day, linked to a vegetable that is on sale, with a price
+ * below the vegetable's usual price and in the same unit. If several qualify, the lowest wins.
+ * (Two queries, not a JOIN: the two tables can use different text collations.)
+ */
+function fs_offer_price_map(): array {
+    $map = [];
+    try {
+        require_once BASEPATH . '/includes/db.php';
+        $today = (new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
+        $q = db()->prepare('SELECT title, price, unit, veg_id, ends_on FROM offers WHERE is_active = 1 AND price IS NOT NULL AND veg_id IS NOT NULL AND (ends_on IS NULL OR ends_on >= ?)');
+        $q->execute([$today]);
+        $rows = $q->fetchAll();
+        if (!$rows) return [];
+        $ids = array_values(array_unique(array_column($rows, 'veg_id')));
+        $vq = db()->prepare('SELECT veg_id, name, price, unit, is_available FROM vegetables WHERE veg_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+        $vq->execute($ids);
+        $vegs = [];
+        foreach ($vq->fetchAll() as $v) $vegs[$v['veg_id']] = $v;
+        foreach ($rows as $r) {
+            $v = $vegs[$r['veg_id']] ?? null;
+            if (!$v || !(int)$v['is_available']) continue;
+            if (fs_offer_price_problem($r['price'], (string)$r['unit'], $v) !== '') continue;
+            $p = round((float)$r['price'], 2);
+            if (!isset($map[$r['veg_id']]) || $p < $map[$r['veg_id']]['price']) {
+                $map[$r['veg_id']] = ['price' => $p, 'title' => $r['title'], 'ends_on' => $r['ends_on']];
+            }
+        }
+    } catch (Throwable $e) {
+        return [];   // no table yet, or no database: no offer prices apply
+    }
+    return $map;
+}
+
 /** The offers customers should see now: switched on and not past their last day, the ones ending soonest first. */
 function fs_active_offers(int $limit = 8): array {
     $today = (new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d');
