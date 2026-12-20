@@ -262,9 +262,10 @@ body.dark-mode .fs-dialog-confirm { color: #1A1914 !important; }
 @media (max-width: 768px){ .stat-card:last-child:nth-child(odd){grid-column:1/-1} }
 @media (max-width: 1023px){ .sidebar-drawer{ bottom: calc(var(--nav-height, 64px) + env(safe-area-inset-bottom, 0px)); } }
 
-/* phones and tablets: the bottom tab bar is the navigation, so no side menu or menu button */
+/* phones and tablets: the bottom tab bar's More button opens this side menu above the bar (it was hidden here, so More did nothing) */
 @media (max-width: 1023px) {
-  .sidebar-drawer, .sidebar-overlay { display: none !important; }
+  .sidebar-drawer { z-index: 1001; width: min(86vw, 320px); }
+  .sidebar-overlay { z-index: 1000; bottom: calc(var(--nav-height, 64px) + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Chips and pills carry a border in their own text colour so they never melt into the card. */

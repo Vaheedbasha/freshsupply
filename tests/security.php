@@ -2290,6 +2290,12 @@ t('notification test button: a test goes to one known phone only, is shown even 
     ok(preg_match('/window\.FS_PUSH_USER = [1-9]\d*;/', $h2) === 1, 'a signed-in page should carry the customer id for linking the phone');
     $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['pushlink_u@example.test']);
 });
+t('admin More button: the side menu it opens is not hidden on phones and tablets', function () {
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-admin.css');
+    ok(!preg_match('/@media\s*\(max-width:\s*1023px\)\s*\{[^}]*\.sidebar-drawer[^}]*display:\s*none/s', $css), 'the admin side menu is hidden below 1024px, so the More button opens nothing');
+    $chrome = file_get_contents(BASEPATH_T . '/admin/chrome.php');
+    ok(strpos($chrome, 'tab-more') !== false && strpos($chrome, 'onclick="toggleSidebar()"') !== false, 'the More button no longer opens the side menu');
+});
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);
