@@ -14,8 +14,8 @@ if (!isset($hasOffers)) { // the header already worked it out on most pages
     $hasOffers = false;
     try { require_once BASEPATH . '/includes/offers.php'; $hasOffers = count(fs_active_offers(1)) > 0; } catch (Throwable $e) {}
 }
-$ordersHref = $publicUser ? 'public-dashboard.php' : 'track-order.php';
-$inOrders   = in_array($currentPage, ['public-dashboard', 'track-order', 'order-success'], true);
+$ordersHref = $publicUser ? 'my-account.php#acc-orders' : 'track-order.php'; // members see their orders inside My Account
+$inOrders   = in_array($currentPage, ['track-order', 'order-success'], true);
 ?>
 
 <!-- ── Mobile Bottom Navigation ── -->
@@ -52,7 +52,7 @@ $inOrders   = in_array($currentPage, ['public-dashboard', 'track-order', 'order-
   </a>
 
   <!-- Orders -->
-  <a href="<?= $ordersHref ?>"
+  <a href="<?= $ordersHref ?>" data-nav="orders"
      class="bottom-nav-item <?= $inOrders ? 'active' : '' ?>"
      <?= $inOrders ? 'aria-current="page"' : '' ?>
      aria-label="<?= $publicUser ? 'My orders' : 'Track an order' ?>">
@@ -85,7 +85,7 @@ $inOrders   = in_array($currentPage, ['public-dashboard', 'track-order', 'order-
 
   <!-- Account: guests and members; the help and policy pages live inside it -->
   <?php $inAccount = in_array($currentPage, ['my-account', 'customer-support', 'about', 'faq', 'privacy-policy', 'terms', 'refund-policy'], true); ?>
-  <a href="my-account.php"
+  <a href="my-account.php" data-nav="account"
      class="bottom-nav-item <?= $inAccount ? 'active' : '' ?>"
      <?= $currentPage === 'my-account' ? 'aria-current="page"' : '' ?>
      aria-label="Account, help and policies">
@@ -99,6 +99,29 @@ $inOrders   = in_array($currentPage, ['public-dashboard', 'track-order', 'order-
   </a>
 
 </nav>
+<?php if ($publicUser && $currentPage === 'my-account'): ?>
+<script>
+// My Orders is a page inside My Account (#acc-orders): light up Orders instead of Account while it is open
+(function () {
+  function sync() {
+    var onOrders = location.hash === '#acc-orders';
+    var o = document.querySelectorAll('[data-nav="orders"]'), a = document.querySelector('.bottom-nav [data-nav="account"]');
+    for (var i = 0; i < o.length; i++) {
+      o[i].classList.toggle('active', onOrders);
+      if (onOrders) o[i].setAttribute('aria-current', 'page'); else o[i].removeAttribute('aria-current');
+    }
+    if (a) a.classList.toggle('active', !onOrders);
+  }
+  var orig = window.accNav;
+  if (typeof orig === 'function') window.accNav = function () { var r = orig.apply(this, arguments); sync(); return r; };
+  window.addEventListener('hashchange', function () {
+    if (typeof orig === 'function') { if (location.hash === '#acc-orders') orig('orders'); else if (location.hash === '') orig('hub'); }
+    sync();
+  });
+  sync();
+})();
+</script>
+<?php endif; ?>
 
 <!-- Back to top -->
 <button class="back-to-top" id="backToTop"

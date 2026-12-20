@@ -1439,7 +1439,7 @@ t('invoice: the buttons are there and the settings can hold the business details
 echo "\nQuantity picker and live price\n";
 t('quantity picker: the page rounds a line exactly like the server, and every card uses the product data', function () use ($BASE) {
     $cart = file_get_contents(__DIR__ . '/../assets/js/cart.js');
-    ok(preg_match('/function fsLineTotal\(.*?\n}\n/s', $cart, $m) === 1, 'fsLineTotal is missing from cart.js');
+    ok(preg_match('/function fsLineTotal\(.*?\r?\n}\r?\n/s', $cart, $m) === 1, 'fsLineTotal is missing from cart.js');
     $prices = [7.5, 8.75, 33.33, 8.35, 17.45, 0.1, 29.99, 40, 30, 35, 12.5, 18.18];
     $qtys   = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 10];
     $js = $m[0] . "\nconst out = [];\nfor (const p of " . json_encode($prices) . ") for (const q of " . json_encode($qtys) . ") out.push(fsLineTotal(p, q));\nconsole.log(JSON.stringify(out));\n";
@@ -2194,6 +2194,18 @@ t('desktop top menu: Shop, Offers, Track order (guest), Help; the current page i
     $pdo->exec('DELETE FROM offers');
     $i18n = file_get_contents(BASEPATH_T . '/assets/js/i18n.js');
     foreach (['My orders', 'Track order', 'Help'] as $line) ok(strpos($i18n, "'" . $line . "': [") !== false, "no Hindi/Telugu for $line");
+});
+t('signed-in menus: Orders opens My Orders inside My Account (not a redirect that lights up Account), on the phone bar and the top menu', function () use ($BASE, $pdo) {
+    publicUser($pdo, 'navorders_u@example.test', 'NavOrders#Pass1');
+    $u = (new Client($BASE))->withCsrf();
+    $u->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => 'navorders_u@example.test', 'password' => 'NavOrders#Pass1']), ['Content-Type: application/x-www-form-urlencoded'], false);
+    [, , , $home] = $u->req('GET', '/index.php');
+    ok(substr_count($home, 'href="my-account.php#acc-orders"') >= 2, 'both menus should send a member to my-account.php#acc-orders');
+    ok(strpos($home, 'public-dashboard.php') === false, 'a menu still points at the old public-dashboard.php redirect');
+    ok(strpos($home, '>My orders<') !== false, 'the top menu does not say My orders for a signed-in customer');
+    [, , , $acc] = $u->req('GET', '/my-account.php');
+    ok(strpos($acc, 'data-nav="orders"') !== false && strpos($acc, "location.hash === '#acc-orders'") !== false, 'My Account does not light up Orders for #acc-orders');
+    $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['navorders_u@example.test']);
 });
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
