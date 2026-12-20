@@ -8,23 +8,60 @@ require_once BASEPATH . '/includes/auth.php';
 $currentPage = basename($_SERVER['PHP_SELF'], '.php');
 $publicUser  = currentPublicUser();
 $anyUser     = $publicUser;
+
+// The Offers tab shows a small dot while an offer is live; the Orders tab opens My Orders, or Track order for a guest
+$hasOffers = false;
+try { require_once BASEPATH . '/includes/offers.php'; $hasOffers = count(fs_active_offers(1)) > 0; } catch (Throwable $e) {}
+$ordersHref = $publicUser ? 'public-dashboard.php' : 'track-order.php';
+$inOrders   = in_array($currentPage, ['public-dashboard', 'track-order', 'order-success'], true);
 ?>
 
 <!-- ── Mobile Bottom Navigation ── -->
 <nav class="bottom-nav" id="bottomNav">
 
-  <!-- Order -->
+  <!-- Shop -->
   <a href="index.php"
      class="bottom-nav-item <?= $currentPage === 'index' ? 'active' : '' ?>"
      <?= $currentPage === 'index' ? 'aria-current="page"' : '' ?>
-     aria-label="Order vegetables">
+     aria-label="Shop vegetables">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
          stroke="currentColor" stroke-width="1.8"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
       <polyline points="9 22 9 12 15 12 15 22"/>
     </svg>
-    <span>Order</span>
+    <span>Shop</span>
+  </a>
+
+  <!-- Offers -->
+  <a href="offers.php"
+     class="bottom-nav-item <?= $currentPage === 'offers' ? 'active' : '' ?>"
+     style="position:relative;"
+     <?= $currentPage === 'offers' ? 'aria-current="page"' : '' ?>
+     aria-label="<?= $hasOffers ? 'Offers, new offers today' : 'Offers' ?>">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/>
+      <circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/>
+    </svg>
+    <span>Offers</span>
+    <?php if ($hasOffers): ?><i class="bottom-nav-dot" aria-hidden="true"></i><?php endif; ?>
+  </a>
+
+  <!-- Orders -->
+  <a href="<?= $ordersHref ?>"
+     class="bottom-nav-item <?= $inOrders ? 'active' : '' ?>"
+     <?= $inOrders ? 'aria-current="page"' : '' ?>
+     aria-label="<?= $publicUser ? 'My orders' : 'Track an order' ?>">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1z"/>
+      <path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+      <path d="M8 12h8M8 16h5"/>
+    </svg>
+    <span>Orders</span>
   </a>
 
   <!-- Cart -->
@@ -45,7 +82,7 @@ $anyUser     = $publicUser;
   </a>
 
   <!-- Account: guests and members; the help and policy pages live inside it -->
-  <?php $inAccount = in_array($currentPage, ['my-account', 'track-order', 'customer-support', 'about', 'faq', 'privacy-policy', 'terms', 'refund-policy'], true); ?>
+  <?php $inAccount = in_array($currentPage, ['my-account', 'customer-support', 'about', 'faq', 'privacy-policy', 'terms', 'refund-policy'], true); ?>
   <a href="my-account.php"
      class="bottom-nav-item <?= $inAccount ? 'active' : '' ?>"
      <?= $currentPage === 'my-account' ? 'aria-current="page"' : '' ?>

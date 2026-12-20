@@ -2156,6 +2156,26 @@ t('menu: staff pages and menus are role-aware, the phone bar ends in More, and n
     $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['menu_admin']);
 });
 
+t('customer bottom bar: Shop, Offers, Orders, Cart, Account; the Offers dot shows only while an offer is live; the offers page lists them', function () use ($BASE, $pdo) {
+    $pdo->exec('DELETE FROM offers');
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    $nav = substr($home, strpos($home, 'id="bottomNav"'));
+    $nav = substr($nav, 0, strpos($nav, '</nav>'));
+    preg_match_all('#<span>(Shop|Offers|Orders|Cart|Account)</span>#', $nav, $m);
+    ok($m[1] === ['Shop', 'Offers', 'Orders', 'Cart', 'Account'], 'bottom bar order is wrong: ' . implode(',', $m[1]));
+    ok(strpos($nav, 'href="track-order.php"') !== false, 'a guest should be sent to Track order from the Orders tab');
+    ok(strpos($nav, 'bottom-nav-dot') === false, 'the Offers dot shows with no live offer');
+    [, , , $empty] = (new Client($BASE))->req('GET', '/offers.php');
+    ok(strpos($empty, 'There are no offers right now') !== false, 'empty offers page has no message');
+    $pdo->prepare('INSERT INTO offers (title, price, was_price, unit, ends_on) VALUES (?,?,?,?,?)')->execute(['Navtest offer', 10, 15, 'kg', date('Y-m-d', strtotime('+3 days'))]);
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'bottom-nav-dot') !== false, 'the Offers dot is missing while an offer is live');
+    [$code, , , $page] = (new Client($BASE))->req('GET', '/offers.php');
+    ok($code === 200 && strpos($page, 'Navtest offer') !== false && strpos($page, 'Save 33%') !== false, 'offers page does not list the live offer with its saving');
+    $pdo->exec('DELETE FROM offers');
+    $i18n = file_get_contents(BASEPATH_T . '/assets/js/i18n.js');
+    foreach (['Shop', 'Offers', 'Orders', 'Offers today'] as $line) ok(strpos($i18n, "'" . $line . "': [") !== false, "no Hindi/Telugu for $line");
+});
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);
