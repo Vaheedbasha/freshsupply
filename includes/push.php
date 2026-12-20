@@ -186,9 +186,20 @@ function fs_push_order_update(string $orderId, string $status, ?array $custom = 
         if (!$msg) return;
         $q = db()->prepare('SELECT hotel_id FROM orders WHERE order_id = ?'); $q->execute([$orderId]);
         $hid = (string)$q->fetchColumn();
-        if (!preg_match('/^PUB(\d+)$/', $hid, $m)) return;
-        fs_push_notify($msg, [(int)$m[1]]);
+        // The result is written to Admin > Activity so "no notification came" can be traced to its reason
+        if (!preg_match('/^PUB(\d+)$/', $hid, $m)) { fs_push_note($orderId, $msg, 'not sent: a guest order has no account to notify'); return; }
+        $n = fs_ensure_push() ? (int)db()->query('SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ' . (int)$m[1])->fetchColumn() : 0;
+        if ($n === 0) { fs_push_note($orderId, $msg, 'not sent: the customer has no phone with notifications on that is linked to the account'); return; }
+        [$sent, $failed] = fs_push_notify($msg, [(int)$m[1]]);
+        fs_push_note($orderId, $msg, 'sent to ' . $sent . ' phone' . ($sent === 1 ? '' : 's') . ($failed ? ', ' . $failed . ' refused or gone' : ''));
     } catch (Throwable $e) {
         error_log('[FreshSupply] order push failed: ' . $e->getMessage());
     }
+}
+
+/** One line in the activity log about a customer notification. */
+function fs_push_note(string $orderId, array $msg, string $result): void {
+    if (!is_file(__DIR__ . '/audit.php')) return;
+    require_once __DIR__ . '/audit.php';
+    fs_audit('push.order', $orderId, '"' . ($msg['title'] ?? '') . '" ' . $result, 'system');
 }

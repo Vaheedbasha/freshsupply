@@ -19,7 +19,7 @@ if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit
 $admin = currentAdmin();
 $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 $groups = ['order' => 'Orders', 'veg' => 'Vegetables', 'stock' => 'Stock', 'offer' => 'Offers', 'customer' => 'Customers', 'settings' => 'Settings',
-           'refund' => 'Refunds', 'staff' => 'Team', 'admin' => 'Sign-ins', 'broadcast' => 'Messages'];
+           'refund' => 'Refunds', 'staff' => 'Team', 'admin' => 'Sign-ins', 'broadcast' => 'Messages', 'push' => 'Notifications'];
 $g    = array_key_exists($_GET['g'] ?? '', $groups) ? (string)$_GET['g'] : '';
 $who  = trim((string)($_GET['who'] ?? ''));
 $page = max(1, (int)($_GET['page'] ?? 1));

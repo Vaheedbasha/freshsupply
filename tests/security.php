@@ -2362,6 +2362,16 @@ t('order notifications: the customer is notified at every stage (placed, confirm
         $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => 'pending']);
         usleep(1500000);
         ok($hits() === $before, 'moving an order back to pending should not notify');
+        $log = $pdo->prepare("SELECT detail FROM audit_log WHERE action='push.order' AND target=? ORDER BY id"); $log->execute([$oid]);
+        $lines = $log->fetchAll(PDO::FETCH_COLUMN);
+        ok(count($lines) >= 5 && strpos($lines[0], 'sent to 1 phone') !== false, 'the activity log does not say the notification was sent: ' . json_encode($lines));
+        // a guest order says why nobody was notified
+        [, , $g] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000096']));
+        usleep(1500000);
+        $gl = $pdo->prepare("SELECT detail FROM audit_log WHERE action='push.order' AND target=?"); $gl->execute([$g['order_id'] ?? '']);
+        ok(strpos((string)$gl->fetchColumn(), 'guest order') !== false, 'a guest order should log why no notification went out');
+        $ap = file_get_contents(BASEPATH_T . '/api/push.php');
+        ok(strpos($ap, 'UPDATE push_subscriptions SET user_id') !== false && strpos($ap, "'signed_in' => $signedIn") !== false, 'the test button does not link the phone to the signed-in customer or say when nobody is signed in');
     } finally {
         $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint LIKE ?')->execute(["http://localhost:$port/%"]);
         $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['stages_u@example.test']);

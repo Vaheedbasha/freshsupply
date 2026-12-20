@@ -49,5 +49,5 @@ function fs_audit(string $action, string $target = '', string $detail = '', ?str
 function fs_audit_group(string $action): string {
     $g = explode('.', $action)[0];
     return ['order' => 'Orders', 'veg' => 'Vegetables', 'stock' => 'Stock', 'offer' => 'Offers', 'customer' => 'Customers', 'settings' => 'Settings',
-            'refund' => 'Refunds', 'staff' => 'Team', 'admin' => 'Sign-ins', 'broadcast' => 'Messages'][$g] ?? ucfirst($g);
+            'refund' => 'Refunds', 'staff' => 'Team', 'admin' => 'Sign-ins', 'broadcast' => 'Messages', 'push' => 'Notifications'][$g] ?? ucfirst($g);
 }

@@ -50,9 +50,11 @@ if ($method === 'POST' && in_array($action, ['subscribe', 'unsubscribe', 'test']
             $q = db()->prepare('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE endpoint_hash = ?'); $q->execute([$hash]);
             $sub = $q->fetch();
             if (!$sub) fs_push_reply(['success' => false, 'message' => 'This phone is not signed up for notifications on our server yet. Turn notifications off and on again.']);
+            $signedIn = isPublicLoggedIn();
+            if ($signedIn) db()->prepare('UPDATE push_subscriptions SET user_id = ? WHERE id = ?')->execute([(int)currentPublicUser()['id'], $sub['id']]);   // link this phone to the customer now
             $code = fs_webpush_send($sub, ['title' => 'Test notification', 'body' => 'If you can see and hear this, order updates will reach you.', 'url' => 'my-account.php', 'tag' => 'test', 'kind' => 'test', 'force' => true], 300);
             if ($code === 404 || $code === 410) { db()->prepare('DELETE FROM push_subscriptions WHERE id = ?')->execute([$sub['id']]); fs_push_reply(['success' => false, 'message' => 'This phone is no longer registered. Turn notifications off and on again.']); }
-            if ($code >= 200 && $code < 300) fs_push_reply(['success' => true]);
+            if ($code >= 200 && $code < 300) fs_push_reply(['success' => true, 'signed_in' => $signedIn]);
             fs_push_reply(['success' => false, 'message' => 'The phone company\'s notification service did not accept the message (code ' . $code . '). Try again in a minute.']);
         } catch (Throwable $e) {
             error_log('[FreshSupply] push test failed: ' . $e->getMessage());

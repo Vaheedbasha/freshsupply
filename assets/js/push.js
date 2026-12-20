@@ -60,7 +60,9 @@
     var last = 0, who = ''; try { last = Number(localStorage.getItem(KEY_SYNC) || 0); who = localStorage.getItem('fs_push_user') || ''; } catch (e) {}
     var now = String(window.FS_PUSH_USER || 0);
     // a different person signed in since the last sync: link at once, not tomorrow
-    if (Date.now() - last < DAY && who === now) return;
+    var p = location.pathname.replace(/^.*\//, '');
+    var always = ['my-account.php', 'order-success.php', 'track-order.php', 'public-dashboard.php'].indexOf(p) >= 0;
+    if (!always && Date.now() - last < 30 * 60000 && who === now) return;
     try { localStorage.setItem('fs_push_user', now); } catch (e) {}
     current().then(function (s) { if (s) post('subscribe', s.toJSON()).then(function () { try { localStorage.setItem(KEY_SYNC, String(Date.now())); } catch (e) {} }); });
   }
@@ -109,7 +111,9 @@
     current().then(function (s) {
       if (!s) { toast('Notifications are off on this phone. Turn them on first.'); return; }
       return post('test', { endpoint: s.endpoint }).then(function (d) {
-        toast(d.success ? 'Test sent. Lock your phone or switch apps: it appears in a few seconds, and the sound is your phone\'s own.' : (d.message || 'The test could not be sent.'));
+        if (!d.success) { toast(d.message || 'The test could not be sent.'); return; }
+        toast(d.signed_in ? 'Test sent. Lock your phone or switch apps: it appears in a few seconds, and the sound is your phone\'s own. Order updates will reach this phone.'
+                          : 'Test sent. But you are not signed in, so order updates cannot reach this phone. Please log in first.');
       });
     }).catch(function () { toast('The test could not be sent. Check your connection.'); }).then(function () { b.disabled = false; });
   });
