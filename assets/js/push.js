@@ -3,7 +3,7 @@
  * Order updates, offers and announcements as notifications.
  *  - a small card asks once (after the page has settled, never on first sight of an unsupported browser)
  *  - Account has a switch to turn them on or off
- *  - while the shop is open on screen a short chime plays and a toast shows, instead of a system notification
+ *  - the notification always shows as a system banner, with the phone's own sound, even while the shop is open
  * The tone of a notification when the app is closed is the phone's own: a web page cannot choose it.
  */
 (function () {
@@ -112,17 +112,16 @@
       if (!s) { toast('Notifications are off on this phone. Turn them on first.'); return; }
       return post('test', { endpoint: s.endpoint }).then(function (d) {
         if (!d.success) { toast(d.message || 'The test could not be sent.'); return; }
-        toast(d.signed_in ? 'Test sent. Lock your phone or switch apps: it appears in a few seconds, and the sound is your phone\'s own. Order updates will reach this phone.'
+        toast(d.signed_in ? 'Test sent. A banner appears in a few seconds with your phone\'s own sound. Order updates will reach this phone.'
                           : 'Test sent. But you are not signed in, so order updates cannot reach this phone. Please log in first.');
       });
     }).catch(function () { toast('The test could not be sent. Check your connection.'); }).then(function () { b.disabled = false; });
   });
 
-  // ── a message arrives while the shop is open: chime + toast ──
+  // ── a message arrives while the shop is open: refresh My Orders ──
   navigator.serviceWorker.addEventListener('message', function (e) {
     var m = e.data; if (!m || m.type !== 'fs-push') return;
-    try { var a = new Audio(base('assets/audio/chime.wav')); a.volume = 0.7; a.play().catch(function () {}); } catch (x) {}
-    if (m.data) toast((m.data.title ? m.data.title + ': ' : '') + (m.data.body || ''));
+    // the system banner and sound come from the notification itself; the open page only refreshes its orders
     if (m.data && m.data.kind === 'order' && typeof window.loadOrders === 'function') { try { window.loadOrders(); } catch (x) {} }
   });
 

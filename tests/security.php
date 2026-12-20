@@ -2278,7 +2278,8 @@ t('notification test button: a test goes to one known phone only, is shown even 
     [$s2, , $j2] = $c->req('POST', '/api/push.php?action=test', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/not-registered-' . bin2hex(random_bytes(4))]);
     ok($s2 === 200 && empty($j2['success']) && strpos((string)($j2['message'] ?? ''), 'not signed up') !== false, 'an unknown phone should be told to turn notifications off and on: ' . json_encode($j2));
     $sw = file_get_contents(BASEPATH_T . '/service-worker.js');
-    ok(strpos($sw, 'd.force') !== false, 'the service worker does not show a test notification when the shop is open');
+    ok(strpos($sw, "visibilityState === 'visible'") === false && strpos($sw, 'showNotification') !== false, 'the service worker still hides the notification banner when the shop is open');
+    ok(strpos(file_get_contents(BASEPATH_T . '/assets/js/push.js'), 'chime.wav') === false, 'the open page still plays its own chime instead of letting the notification make the sound');
     $acc = file_get_contents(BASEPATH_T . '/components/account-links.php');
     ok(strpos($acc, 'data-push-test') !== false, 'Account has no test button');
     [, , , $home] = $c->req('GET', '/index.php');

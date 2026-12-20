@@ -5,7 +5,7 @@
  * Images and fonts are cache-first (they rarely change).
  */
 
-const CACHE_NAME = 'freshsupply-v44';
+const CACHE_NAME = 'freshsupply-v45';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/cart.js',
@@ -84,14 +84,13 @@ self.addEventListener('fetch', (event) => {
 });
 
 // Push: a notification from the shop (order update, offer, announcement).
-// If the shop is open and on screen, the page plays a chime and shows a toast instead of a system notification.
+// The system notification always shows (banner + the phone's own sound), even when the shop is open; an open page just refreshes its orders.
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (!d.force) wins.forEach((c) => c.postMessage({ type: 'fs-push', data: d }));
-    if (!d.force && wins.some((c) => c.visibilityState === 'visible')) return;
     await self.registration.showNotification(d.title || 'FreshSupply', {
       body: d.body || '',
       icon: './assets/images/icons/icon-192.png?v=4',
