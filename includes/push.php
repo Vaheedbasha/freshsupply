@@ -161,20 +161,28 @@ function fs_push_notify(array $message, ?array $userIds = null, int $limit = 200
 
 /** The words for an order update. Returns null for statuses customers are not told about. */
 function fs_push_order_message(string $orderId, string $status): ?array {
+    if ($status === 'processing') $status = 'confirmed';   // one stage
     $text = [
+        'placed'           => ['Order received', 'We have received order ' . $orderId . '. We will confirm it shortly.'],
         'confirmed'        => ['Order confirmed', 'We have confirmed order ' . $orderId . ' and will start packing it.'],
         'out_for_delivery' => ['Out for delivery', 'Order ' . $orderId . ' is on its way to you.'],
         'delivered'        => ['Delivered', 'Order ' . $orderId . ' has been delivered. Thank you!'],
         'cancelled'        => ['Order cancelled', 'Order ' . $orderId . ' was cancelled.'],
+        'failed'           => ['Order not completed', 'We could not complete order ' . $orderId . '. Please contact us for help.'],
     ][$status] ?? null;
     if (!$text) return null;
     return ['title' => $text[0], 'body' => $text[1], 'url' => 'my-account.php#acc-orders', 'tag' => 'order-' . $orderId, 'kind' => 'order'];
 }
 
+/** The words for a refund on an order. */
+function fs_push_refund_message(string $orderId, float $amount): array {
+    return ['title' => 'Refund issued', 'body' => 'A refund of Rs ' . rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.') . ' for order ' . $orderId . ' has been issued.', 'url' => 'my-account.php#acc-orders', 'tag' => 'refund-' . $orderId, 'kind' => 'order'];
+}
+
 /** Tell the customer who owns this order (signed-in customers who allowed notifications). Safe to call after the response. */
-function fs_push_order_update(string $orderId, string $status): void {
+function fs_push_order_update(string $orderId, string $status, ?array $custom = null): void {
     try {
-        $msg = fs_push_order_message($orderId, $status);
+        $msg = $custom ?: fs_push_order_message($orderId, $status);
         if (!$msg) return;
         $q = db()->prepare('SELECT hotel_id FROM orders WHERE order_id = ?'); $q->execute([$orderId]);
         $hid = (string)$q->fetchColumn();

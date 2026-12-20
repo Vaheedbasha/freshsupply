@@ -2318,6 +2318,59 @@ t('push: the VAPID signature a push service checks is valid (Google answered 403
     $claims = json_decode(fs_b64u_dec(explode('.', explode('t=', (string)fs_vapid_header('https://fcm.googleapis.com/fcm/send/abc', $keys))[1])[1]), true);
     ok(($claims['aud'] ?? '') === 'https://fcm.googleapis.com' && ($claims['exp'] ?? 0) > time() && ($claims['exp'] ?? 0) <= time() + 86400 && preg_match('#^(https://|mailto:)#', (string)($claims['sub'] ?? '')) === 1, 'the signed claims (audience, expiry, contact) are wrong');
 });
+t('order notifications: the customer is notified at every stage (placed, confirmed, out for delivery, delivered, refund, cancelled)', function () use ($BASE, $pdo) {
+    require_once BASEPATH_T . '/includes/push.php';
+    // a stand-in "phone company" that records every message it is sent
+    $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fssink' . bin2hex(random_bytes(3)); mkdir($dir);
+    $log = $dir . DIRECTORY_SEPARATOR . 'hits.log';
+    file_put_contents($dir . DIRECTORY_SEPARATOR . 'router.php', '<?php file_put_contents(' . var_export($log, true) . ', "hit\n", FILE_APPEND); http_response_code(201);');
+    $port = 8093;
+    $proc = proc_open([PHP_BINARY, '-S', "localhost:$port", $dir . DIRECTORY_SEPARATOR . 'router.php'], [0 => ['pipe', 'r'], 1 => ['file', $dir . DIRECTORY_SEPARATOR . 'o.txt', 'w'], 2 => ['file', $dir . DIRECTORY_SEPARATOR . 'e.txt', 'w']], $pipes);
+    usleep(1200000);
+    $hits = fn() => is_file($log) ? substr_count((string)file_get_contents($log), "hit") : 0;
+    $waitFor = function (int $n) use ($hits) { for ($i = 0; $i < 40 && $hits() < $n; $i++) usleep(250000); return $hits(); };
+    try {
+        $uid = publicUser($pdo, 'stages_u@example.test', 'Stages#Pass1');
+        $k = fs_ec_new(); $raw = fs_ec_raw($k);
+        $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint LIKE ?')->execute(["http://localhost:$port/%"]);
+        fs_ensure_push();
+        $pdo->prepare('INSERT INTO push_subscriptions (endpoint_hash, endpoint, p256dh, auth, user_id) VALUES (?,?,?,?,?)')
+            ->execute([hash('sha256', "http://localhost:$port/phone"), "http://localhost:$port/phone", fs_b64u($raw['pub']), fs_b64u(random_bytes(16)), $uid]);
+        ensureAdmin($pdo, 'stagepush_admin', 'StageP#Test-12345');
+        $admin = adminLogin($BASE, 'stagepush_admin', 'StageP#Test-12345');
+        $u = (new Client($BASE))->withCsrf();
+        $u->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => 'stages_u@example.test', 'password' => 'Stages#Pass1']), ['Content-Type: application/x-www-form-urlencoded'], false);
+        [, , $j] = $u->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000097']));
+        ok(!empty($j['success']), 'setup order failed: ' . json_encode($j));
+        $oid = $j['order_id'];
+        ok($waitFor(1) === 1, 'placing an order did not notify the customer (' . $hits() . ' messages)');
+        $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => 'confirmed']);
+        ok($waitFor(2) === 2, 'confirming did not notify the customer (' . $hits() . ')');
+        $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => 'out_for_delivery']);
+        ok($waitFor(3) === 3, 'out for delivery did not notify the customer (' . $hits() . ')');
+        [, , $d] = deliver($admin, $oid, ['pay_mode' => 'cash']);
+        ok(!empty($d['success']) && $waitFor(4) === 4, 'delivery did not notify the customer (' . $hits() . ')');
+        $admin->req('POST', '/api/admin-orders.php?action=refund', ['order_id' => $oid, 'amount' => 5, 'reason' => 'Quality problem', 'method' => 'cash']);
+        ok($waitFor(5) === 5, 'a refund did not notify the customer (' . $hits() . ')');
+        [, , $j2] = $u->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000097']));
+        ok($waitFor(6) === 6, 'the second order was not announced (' . $hits() . ')');
+        $pdo->prepare('UPDATE orders SET created_at = UTC_TIMESTAMP() WHERE order_id = ?')->execute([$j2['order_id']]);   // the host's database clock is UTC; a local one may not be
+        [, , $cj] = $u->req('POST', '/api/orders.php?action=cancel', ['order_id' => $j2['order_id']]);
+        ok($waitFor(7) === 7, 'cancelling did not notify the customer (' . $hits() . ') ' . json_encode($cj));
+        // someone else's phone is not told
+        $before = $hits();
+        $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => 'pending']);
+        usleep(1500000);
+        ok($hits() === $before, 'moving an order back to pending should not notify');
+    } finally {
+        $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint LIKE ?')->execute(["http://localhost:$port/%"]);
+        $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['stages_u@example.test']);
+        if (is_resource($proc)) { $st = proc_get_status($proc); if (!empty($st['pid'])) { @proc_terminate($proc); } proc_close($proc); }
+    }
+    $m = fs_push_order_message('ORD-9', 'processing');
+    ok($m && $m['title'] === 'Order confirmed', 'an older processing order should read as confirmed');
+    ok(fs_push_order_message('ORD-9', 'failed') !== null && fs_push_order_message('ORD-9', 'placed') !== null, 'placed or failed message missing');
+});
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

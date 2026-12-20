@@ -140,6 +140,8 @@ if ($method === 'POST' && $action === 'cancel') {
         fs_after_response(function () use ($orderId) {
             fs_push_order($orderId, 'cancel');
             fs_notify_owners($orderId, 'cancelled');
+            require_once BASEPATH . '/includes/push.php';
+            fs_push_order_update($orderId, 'cancelled');
         });
 
         echo json_encode(['success' => true, 'order_id' => $orderId]);

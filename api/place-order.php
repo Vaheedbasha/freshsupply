@@ -164,6 +164,8 @@ try {
     fs_after_response(function () use ($orderId) {
         fs_push_order($orderId, 'new');
         fs_notify_owners($orderId, 'new');
+        require_once BASEPATH . '/includes/push.php';
+        fs_push_order_update($orderId, 'placed');   // "Order received" on the customer's phone
     });
 
     echo json_encode([

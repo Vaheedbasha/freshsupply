@@ -285,6 +285,8 @@ if ($method === 'POST' && $action === 'refund') {
     [$ok, $res] = fs_refund_create($orderId, $data['amount'] ?? 0, (string)($data['reason'] ?? ''), (string)($data['method'] ?? ''), (string)($data['ref'] ?? ''), (string)($_SESSION['admin_username'] ?? 'admin'));
     if (!$ok) jsonOut(['success' => false, 'message' => $res]);
     fs_audit('refund.create', $orderId, $res['credit_no'] . ': ' . fs_money($res['amount']) . ' by ' . $res['method'] . '. ' . $res['reason']);
+    $refundAmount = (float)$res['amount'];
+    fs_after_response(function () use ($orderId, $refundAmount) { require_once BASEPATH . '/includes/push.php'; fs_push_order_update($orderId, 'refund', fs_push_refund_message($orderId, $refundAmount)); });
     jsonOut(['success' => true, 'credit_no' => $res['credit_no'], 'amount' => (float)$res['amount'], 'left' => round((float)db()->query("SELECT total FROM orders WHERE order_id = " . db()->quote($orderId))->fetchColumn() - fs_refund_total($orderId), 2)]);
 }
 
