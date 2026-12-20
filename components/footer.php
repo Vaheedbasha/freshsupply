@@ -10,8 +10,10 @@ $publicUser  = currentPublicUser();
 $anyUser     = $publicUser;
 
 // The Offers tab shows a small dot while an offer is live; the Orders tab opens My Orders, or Track order for a guest
-$hasOffers = false;
-try { require_once BASEPATH . '/includes/offers.php'; $hasOffers = count(fs_active_offers(1)) > 0; } catch (Throwable $e) {}
+if (!isset($hasOffers)) { // the header already worked it out on most pages
+    $hasOffers = false;
+    try { require_once BASEPATH . '/includes/offers.php'; $hasOffers = count(fs_active_offers(1)) > 0; } catch (Throwable $e) {}
+}
 $ordersHref = $publicUser ? 'public-dashboard.php' : 'track-order.php';
 $inOrders   = in_array($currentPage, ['public-dashboard', 'track-order', 'order-success'], true);
 ?>

@@ -2176,6 +2176,25 @@ t('customer bottom bar: Shop, Offers, Orders, Cart, Account; the Offers dot show
     $i18n = file_get_contents(BASEPATH_T . '/assets/js/i18n.js');
     foreach (['Shop', 'Offers', 'Orders', 'Offers today'] as $line) ok(strpos($i18n, "'" . $line . "': [") !== false, "no Hindi/Telugu for $line");
 });
+t('desktop top menu: Shop, Offers, Track order (guest), Help; the current page is marked; the Offers dot follows live offers', function () use ($BASE, $pdo) {
+    $pdo->exec('DELETE FROM offers');
+    $menu = function (string $path) use ($BASE) {
+        [, , , $h] = (new Client($BASE))->req('GET', $path);
+        $m = substr($h, strpos($h, 'class="header-nav"'));
+        return substr($m, 0, strpos($m, '</nav>'));
+    };
+    $m = $menu('/index.php');
+    preg_match_all('#class="header-nav-link[^"]*"[^>]*>([A-Za-z ]+)#', $m, $l);
+    ok($l[1] === ['Shop', 'Offers', 'Track order', 'Help'], 'top menu links wrong: ' . implode(',', $l[1]));
+    ok(preg_match('#header-nav-link active" aria-current="page">Shop#', $m) === 1, 'Shop is not marked as the current page on the home page');
+    ok(strpos($m, 'header-nav-dot') === false, 'Offers dot shows with no live offer');
+    ok(preg_match('#header-nav-link active" aria-current="page">Help#', $menu('/faq.php')) === 1, 'Help is not marked on the FAQ page');
+    $pdo->prepare('INSERT INTO offers (title, price, unit) VALUES (?,?,?)')->execute(['Topmenu offer', 10, 'kg']);
+    ok(strpos($menu('/offers.php'), 'header-nav-dot') !== false, 'Offers dot missing while an offer is live');
+    $pdo->exec('DELETE FROM offers');
+    $i18n = file_get_contents(BASEPATH_T . '/assets/js/i18n.js');
+    foreach (['My orders', 'Track order', 'Help'] as $line) ok(strpos($i18n, "'" . $line . "': [") !== false, "no Hindi/Telugu for $line");
+});
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

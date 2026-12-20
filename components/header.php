@@ -11,6 +11,17 @@ $publicUser       = currentPublicUser();
 $anyUser          = $publicUser;
 $supplierPhone    = SUPPLIER_PHONE;
 $supplierWhatsapp = SUPPLIER_WHATSAPP;
+
+// Top menu on larger screens (phones use the bottom bar). The Offers dot shows while an offer is live.
+$hasOffers = false;
+try { require_once BASEPATH . '/includes/offers.php'; $hasOffers = count(fs_active_offers(1)) > 0; } catch (Throwable $e) {}
+$navOrdersHref = $publicUser ? 'public-dashboard.php' : 'track-order.php';
+$navItems = [
+    ['index.php',        'Shop',                        ['index']],
+    ['offers.php',       'Offers',                      ['offers']],
+    [$navOrdersHref,     $publicUser ? 'My orders' : 'Track order', ['public-dashboard', 'track-order', 'order-success']],
+    ['customer-support.php', 'Help',                    ['customer-support', 'faq', 'about', 'privacy-policy', 'terms', 'refund-policy']],
+];
 ?>
 <?php $hasSearch = !empty($headerSearch); $logoSrc = htmlspecialchars(assetUrl('assets/images/brand/logo-full.png', true)); ?>
 <header class="app-header<?= $hasSearch ? ' has-search' : '' ?>">
@@ -20,6 +31,11 @@ $supplierWhatsapp = SUPPLIER_WHATSAPP;
       <img class="brand-wordmark" src="<?= $logoSrc ?>" alt="FreshSupply" width="135" height="34">
     </a>
     <span class="header-logo d-md-none"><img class="brand-wordmark" src="<?= $logoSrc ?>" alt="FreshSupply" width="135" height="34"></span>
+    <nav class="header-nav" aria-label="Main menu">
+      <?php foreach ($navItems as [$href, $label, $pages]): $on = in_array($currentPage, $pages, true); ?>
+      <a href="<?= $href ?>" class="header-nav-link<?= $on ? ' active' : '' ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= $label ?><?php if ($href === 'offers.php' && $hasOffers): ?><i class="header-nav-dot" aria-hidden="true"></i><span class="visually-hidden"> (new offers today)</span><?php endif; ?></a>
+      <?php endforeach; ?>
+    </nav>
     <span class="header-title d-none d-md-block" role="heading" aria-level="1"><?= htmlspecialchars($pageTitle) ?></span>
     <?php if ($hasSearch): ?>
     <div class="header-search veg-search-wrap">

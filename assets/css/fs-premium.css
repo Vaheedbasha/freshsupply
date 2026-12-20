@@ -1576,3 +1576,25 @@ button.veg-size::after { content: none !important; }
 .ofp-left { font-size: 12.5px; font-weight: 800; color: #B4650F; }
 .ofp-empty { padding: 36px 16px; text-align: center; color: var(--fs-ink-2); font-size: 15px; line-height: 1.5; }
 .ofp-cta { display: flex; margin: 16px 0 4px; min-height: 50px; align-items: center; justify-content: center; border-radius: var(--fs-r-pill); background: var(--fs-leaf); color: #fff; font-weight: 800; font-size: 15px; text-decoration: none; }
+
+/* ======== Top menu (desktop): Shop, Offers, My orders / Track order, Help ======== */
+.header-nav { display: none; }
+@media (min-width: 992px) {
+  .header-nav { display: flex; align-items: center; gap: 2px; margin-left: 18px; flex-shrink: 0; }
+  .header-nav-link { position: relative; display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border-radius: var(--fs-r-pill); color: rgba(255,255,255,.86); font-size: 14.5px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .2s, color .2s; }
+  .header-nav-link:hover { background: rgba(255,255,255,.12); color: #fff; }
+  .header-nav-link.active { background: rgba(255,255,255,.2); color: #fff; }
+  .header-nav-link:focus-visible { outline: 2px solid #FFE07A; outline-offset: 2px; }
+  .app-header .header-logo { flex-shrink: 0; }
+  .app-header .header-actions { flex-shrink: 0; }
+  .app-header .header-login-btn, .app-header .header-user-pill { white-space: nowrap; }
+  .app-header.has-search .header-search { margin: 0 12px; min-width: 150px; }
+  .header-nav-dot { width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #FFE07A; flex: none; }
+  /* the page name is now shown by the active menu item; keep it for screen readers */
+  .app-header .header-title { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; left: auto; transform: none; }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .header-nav { margin-left: 8px; }
+  .header-nav-link { padding: 0 10px; font-size: 14px; }
+  .hdr-contact-btn .hdr-btn-text, .hdr-contact-btn .hdr-caret { display: none !important; }
+}

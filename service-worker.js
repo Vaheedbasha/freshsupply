@@ -5,7 +5,7 @@
  * Images and fonts are cache-first (they rarely change).
  */
 
-const CACHE_NAME = 'freshsupply-v38';
+const CACHE_NAME = 'freshsupply-v39';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/cart.js',
