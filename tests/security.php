@@ -2296,6 +2296,28 @@ t('admin More button: the side menu it opens is not hidden on phones and tablets
     $chrome = file_get_contents(BASEPATH_T . '/admin/chrome.php');
     ok(strpos($chrome, 'tab-more') !== false && strpos($chrome, 'onclick="toggleSidebar()"') !== false, 'the More button no longer opens the side menu');
 });
+t('push: the VAPID signature a push service checks is valid (Google answered 403 when it was not)', function () {
+    require_once BASEPATH_T . '/includes/push.php';
+    $k = fs_ec_new(); ok($k !== null && $k !== false, 'could not make a test key');
+    $raw = fs_ec_raw($k);
+    $keys = ['public' => fs_b64u($raw['pub']), 'private' => fs_b64u($raw['priv'])];
+    $pub = fs_ec_public_from_raw($raw['pub']);
+    $bad = 0;
+    for ($i = 0; $i < 120; $i++) {   // signature lengths vary, so try many
+        $h = fs_vapid_header('https://fcm.googleapis.com/fcm/send/abc', $keys);
+        ok(preg_match('/^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(\S+)$/', (string)$h, $m) === 1, 'the Authorization header is malformed');
+        $sig = fs_b64u_dec($m[3]);
+        if (strlen($sig) !== 64) { $bad++; continue; }
+        $r = ltrim(substr($sig, 0, 32), "\0"); $s2 = ltrim(substr($sig, 32), "\0");
+        if (ord($r[0]) & 0x80) $r = "\0" . $r;
+        if (ord($s2[0]) & 0x80) $s2 = "\0" . $s2;
+        $der = "\x30" . chr(strlen($r) + strlen($s2) + 4) . "\x02" . chr(strlen($r)) . $r . "\x02" . chr(strlen($s2)) . $s2;
+        if (openssl_verify($m[1] . '.' . $m[2], $der, $pub, OPENSSL_ALGO_SHA256) !== 1) $bad++;
+    }
+    ok($bad === 0, $bad . ' of 120 push signatures would be refused by the push service');
+    $claims = json_decode(fs_b64u_dec(explode('.', explode('t=', (string)fs_vapid_header('https://fcm.googleapis.com/fcm/send/abc', $keys))[1])[1]), true);
+    ok(($claims['aud'] ?? '') === 'https://fcm.googleapis.com' && ($claims['exp'] ?? 0) > time() && ($claims['exp'] ?? 0) <= time() + 86400 && preg_match('#^(https://|mailto:)#', (string)($claims['sub'] ?? '')) === 1, 'the signed claims (audience, expiry, contact) are wrong');
+});
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

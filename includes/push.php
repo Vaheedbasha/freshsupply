@@ -78,9 +78,10 @@ function fs_vapid_keys(): ?array {
 
 /** DER ECDSA signature to the raw 64 bytes JWT wants. */
 function fs_ecdsa_der_to_raw(string $der): string {
-    $o = 3; if (ord($der[1]) & 0x80) $o += ord($der[1]) & 0x7f;
-    $rl = ord($der[$o]); $r = substr($der, $o + 1, $rl); $o += $rl + 2;
-    $sl = ord($der[$o - 1]); $s = substr($der, $o, $sl);
+    // SEQUENCE { INTEGER r, INTEGER s }: 0x30 len 0x02 rlen r 0x02 slen s (len may take two bytes)
+    $o = 2; if (ord($der[1]) & 0x80) $o += ord($der[1]) & 0x7f;
+    $rl = ord($der[$o + 1]); $r = substr($der, $o + 2, $rl); $o += 2 + $rl;
+    $sl = ord($der[$o + 1]); $s = substr($der, $o + 2, $sl);
     return str_pad(ltrim($r, "\0"), 32, "\0", STR_PAD_LEFT) . str_pad(ltrim($s, "\0"), 32, "\0", STR_PAD_LEFT);
 }
 
