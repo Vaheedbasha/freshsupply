@@ -2120,6 +2120,7 @@ t('push: the key is served, only real browser push services are accepted, the me
     $msg = fs_push_order_message('ORD-1', 'out_for_delivery');
     ok($msg && stripos($msg['title'], 'out for delivery') !== false, 'the out-for-delivery message is missing');
     ok(fs_push_order_message('ORD-1', 'pending') === null, 'customers are told about statuses they should not be');
+    ok($msg['url'] === 'my-account.php#acc-orders', 'tapping an order notification must open My Orders, not a redirect page');
 });
 t('offers: old price with a Save % tag, a countdown from the last day, soonest-ending first, and the linked vegetable lends its photo', function () use ($BASE, $pdo) {
     ensureAdmin($pdo, 'offx_admin', 'OffX#Test-12345');

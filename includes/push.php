@@ -167,7 +167,7 @@ function fs_push_order_message(string $orderId, string $status): ?array {
         'cancelled'        => ['Order cancelled', 'Order ' . $orderId . ' was cancelled.'],
     ][$status] ?? null;
     if (!$text) return null;
-    return ['title' => $text[0], 'body' => $text[1], 'url' => 'public-dashboard.php', 'tag' => 'order-' . $orderId, 'kind' => 'order'];
+    return ['title' => $text[0], 'body' => $text[1], 'url' => 'my-account.php#acc-orders', 'tag' => 'order-' . $orderId, 'kind' => 'order'];
 }
 
 /** Tell the customer who owns this order (signed-in customers who allowed notifications). Safe to call after the response. */
