@@ -180,18 +180,16 @@ function fs_notify_owners(string $orderId, string $event = 'new'): void {
         $lines[] = ''; $lines[] = 'Open in admin: ' . $admin;
         $text = implode("\n", $lines);
 
-        $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
-        $li = ''; foreach ($items as $i) $li .= '<li>' . $e($i) . '</li>';
-        $html = '<div style="font-family:Arial,sans-serif;font-size:15px;color:#1b1b1b;max-width:520px">'
-            . '<h2 style="margin:0 0 4px;color:' . ($event === 'cancelled' ? '#B42318' : '#0E7A3A') . '">' . $e($head) . '</h2>'
-            . '<p style="margin:0 0 12px;color:#555">' . $e($orderId) . '</p>'
-            . '<p style="margin:0 0 8px"><b>' . $e($o['hotel_name']) . '</b><br><a href="tel:' . $e($o['contact']) . '">' . $e($o['contact']) . '</a></p>'
-            . '<p style="margin:0 0 8px"><b>Deliver:</b> ' . $e($day) . '<br><b>Address:</b> ' . $e($o['delivery_address'])
-            . ($map ? '<br><a href="' . $e($map) . '">Open map pin</a>' : '') . '</p>'
-            . '<ul style="margin:8px 0;padding-left:20px">' . $li . '</ul>'
-            . '<p style="margin:8px 0"><b>Total Rs ' . $e($total) . '</b> (delivery Rs ' . $e(number_format((float)$o['transport'], 2)) . ')<br>' . $e($pay) . '</p>'
-            . ($note !== '' ? '<p style="margin:8px 0"><b>Customer note:</b> ' . nl2br($e($note)) . '</p>' : '')
-            . '<p style="margin:14px 0 0"><a href="' . $e($admin) . '" style="background:#0E7A3A;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Open in admin</a></p></div>';
+        require_once __DIR__ . '/mailer.php';
+        $html = fs_email_html($head . ' ' . $orderId, $o['hotel_name'] . ' | Rs ' . $total, array_values(array_filter([
+            ['rows' => array_values(array_filter([
+                ['Customer', (string)$o['hotel_name']], ['Phone', (string)$o['contact'], 'tel:' . preg_replace('/[^0-9+]/', '', (string)$o['contact'])],
+                ['Deliver', $day], ['Address', (string)$o['delivery_address']], $map ? ['Map pin', 'Open in Maps', $map] : null,
+            ]))],
+            ['title' => 'Items', 'list' => $items],
+            ['title' => 'Bill', 'rows' => [['Subtotal', 'Rs ' . number_format((float)$o['subtotal'], 2)], ['Delivery', (float)$o['transport'] > 0 ? 'Rs ' . number_format((float)$o['transport'], 2) : 'Free'], ['Total', 'Rs ' . $total], ['Payment', $pay]]],
+            $note !== '' ? ['title' => 'Customer note', 'text' => $note] : null,
+        ])), ['Open in admin', $admin]);
 
         $subject = ($event === 'cancelled' ? 'Cancelled: ' : 'New order: ') . $orderId . ' | Rs ' . $total . ' | ' . $o['hotel_name'];
         foreach ($to as $addr) sendSmtpMail($addr, $subject, $text, $html, APP_NAME . ' Orders');

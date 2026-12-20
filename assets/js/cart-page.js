@@ -983,6 +983,16 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId, server)
 // ═══════════════════════════════════════════════════════════════
 let fsGeo = null;   // { lat, lng, acc } while a pin is set
 
+/** The location button is a small icon in the address box: its words are for screen readers and the tooltip, its colour shows the state. */
+function setLocBtnLabel(text, busy) {
+  const btn = document.getElementById('locBtn'), t = document.getElementById('locBtnText');
+  if (t) t.textContent = text;
+  if (!btn) return;
+  btn.title = text;
+  btn.classList.toggle('is-busy', !!busy);
+  btn.classList.toggle('is-pinned', text === 'Update location');
+}
+
 function setLocStatus(text, kind, withRemove, undoFn) {
   const box = document.getElementById('locStatus');
   if (!box) return;
@@ -1013,8 +1023,7 @@ function clearLocationPin() {
   if (!fsGeo) return;
   fsGeo = null;
   setLocStatus('');
-  const t = document.getElementById('locBtnText');
-  if (t) t.textContent = 'Use my current location';
+  setLocBtnLabel('Use my current location');
   saveDraftSoon();
 }
 
@@ -1078,8 +1087,7 @@ function addressIsEmpty() {
 async function pinAt(c, auto) {
   fsGeo = { lat: Math.round(c.lat * 1e6) / 1e6, lng: Math.round(c.lng * 1e6) / 1e6, acc: Math.round(c.acc || 0), t: Date.now() };
   setLocStatus(pinText(fsGeo), fsGeo.acc > 300 ? 'warn' : 'ok', true);
-  const t = document.getElementById('locBtnText');
-  if (t) t.textContent = 'Update location';
+  setLocBtnLabel('Update location');
   saveDraftSoon();
   const ctl = new AbortController(), cut = setTimeout(function () { ctl.abort(); }, 15000);   // a dropped connection must not hold the button
   try {
@@ -1109,10 +1117,10 @@ function useCurrentLocation(auto) {
     if (!auto) setLocStatus('This browser cannot share your location here. Please type your address.', 'warn');
     return;
   }
-  btn.disabled = true; label.textContent = 'Finding you\u2026';
+  btn.disabled = true; setLocBtnLabel('Finding you\u2026', true);
   if (!auto) setLocStatus('');
   try { localStorage.setItem(window.FS_LOC_ASKED || 'fs_loc_asked', '1'); } catch (e) {}
-  const done = function () { btn.disabled = false; label.textContent = fsGeo ? 'Update location' : 'Use my current location'; };
+  const done = function () { btn.disabled = false; setLocBtnLabel(fsGeo ? 'Update location' : 'Use my current location'); };
 
   window.fsGetPosition(auto ? { precise: false, wait: 6000, maxAge: 60000 } : { precise: true })
     .then(async function (c) {
@@ -1297,8 +1305,7 @@ function applyDraft(d) {
   if (geo && !usedSaved) {
     fsGeo = geo;
     setLocStatus(pinText(geo), geo.acc > 300 ? 'warn' : 'ok', true);
-    const t = document.getElementById('locBtnText');
-    if (t) t.textContent = 'Update location';
+    setLocBtnLabel('Update location');
   }
 }
 

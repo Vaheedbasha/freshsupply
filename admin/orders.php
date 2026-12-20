@@ -328,7 +328,7 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
                   Customer & Order Info
                 </div>
                 <div class="detail-info-grid">
-                  <div class="detail-info-item"><div class="detail-info-label">Customer</div><div class="detail-info-value"><?= htmlspecialchars($customerName) ?></div></div>
+                  <div class="detail-info-item"><div class="detail-info-label">Customer</div><div class="detail-info-value"><?php if ($isFull && preg_match('/^PUB(\d+)$/', (string)($o['hotel_id'] ?? ''), $cm)): ?><a href="customer.php?id=<?= (int)$cm[1] ?>" style="color:var(--fs-leaf);font-weight:700;text-decoration:none"><?= htmlspecialchars($customerName) ?> &rarr;</a><?php else: ?><?= htmlspecialchars($customerName) ?><?php endif; ?></div></div>
                   <div class="detail-info-item"><div class="detail-info-label">Phone</div><div class="detail-info-value"><?php if ($phone && $phone !== '-'): ?><a href="tel:<?= htmlspecialchars($phone) ?>" style="color:var(--md-primary);text-decoration:none;"><?= htmlspecialchars($phone) ?></a><?php else: ?>-<?php endif; ?></div></div>
                   <div class="detail-info-item" style="grid-column:1/-1;"><div class="detail-info-label">Delivery Address</div><div class="detail-info-value"><?= htmlspecialchars($o['delivery_address'] ?? 'Not provided') ?>
                     <?php if (isset($o['geo_lat']) && $o['geo_lat'] !== null && $o['geo_lng'] !== null): ?>

@@ -187,12 +187,12 @@ function updateShopTerms() {
   document.querySelectorAll('.js-shop-terms').forEach(el => { if (el.textContent !== line) el.textContent = line; });
 }
 
-/** The line under the item count in the floating cart bar. */
-function cartBarNote(subtotal) {
+/** The small strip above the floating cart bar: what is left to reach the minimum order, then free delivery, with how far along the customer is. */
+function cartBarNudge(subtotal) {
   const minOrder = window.MIN_ORDER || 100, free = window.FREE_DELIVERY_MIN || 500;
-  if (subtotal < minOrder) return `Add ${fsMoney(minOrder - subtotal)} more`;
-  if (subtotal < free) return `Add ${fsMoney(free - subtotal)} more for free delivery`;
-  return 'Free delivery';
+  if (subtotal < minOrder) return { text: `Add ${fsMoney(minOrder - subtotal)} more (min. ${fsMoney(minOrder)} order)`, pct: subtotal / minOrder * 100, state: 'min' };
+  if (subtotal < free) return { text: `Add ${fsMoney(free - subtotal)} more for free delivery`, pct: subtotal / free * 100, state: 'free' };
+  return { text: 'Free delivery', pct: 100, state: 'done' };
 }
 
 /** Nothing to show: the list would not load, or the shop has nothing on sale. Either way there is a button to try again. */
@@ -353,7 +353,8 @@ function pickHtml(veg) {
     return '<button type="button" class="veg-size" data-w="' + cur + '"'
       + ' aria-label="Pack size ' + weightLabel(cur) + '. Tap to change"'
       + (unavail ? ' disabled' : '')
-      + ' onclick="nextPack(\'' + id + '\')"><span class="veg-size-text">' + weightLabel(cur) + '</span></button>';
+      + ' onclick="nextPack(\'' + id + '\')"><span class="veg-size-text">' + weightLabel(cur) + '</span>'
+      + '<svg class="veg-size-chev" width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
   }
   return '<span class="veg-size veg-note">1 ' + escHtml(unitShort(veg.unit)) + '</span>';
 }
@@ -797,9 +798,14 @@ function updateCartUI() {
     const countEl = bar.querySelector('.cart-bar-count');
     const totalEl = bar.querySelector('.cart-bar-total');
     if (countEl) countEl.textContent =
-      `${uniqueCount} ${uniqueCount === 1 ? 'Item' : 'Items'}`;
+      `${uniqueCount} ${uniqueCount === 1 ? 'item' : 'items'}`;
+    const nudge = cartBarNudge(subtotal);
     const noteEl = bar.querySelector('.cart-bar-note');
-    if (noteEl) noteEl.textContent = cartBarNote(subtotal);
+    if (noteEl && noteEl.textContent !== nudge.text) noteEl.textContent = nudge.text;
+    const fill = bar.querySelector('.cart-bar-track b');
+    if (fill) fill.style.width = Math.max(4, Math.min(100, nudge.pct)) + '%';
+    const nudgeEl = bar.querySelector('.cart-bar-nudge');
+    if (nudgeEl) nudgeEl.dataset.state = nudge.state;
     if (totalEl) {
       const next = `${fsMoney(subtotal)}`;
       if (totalEl.textContent !== next) {

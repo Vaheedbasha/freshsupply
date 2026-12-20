@@ -1224,7 +1224,7 @@ t('appearance: dark mode is a setting in Account, set before first paint, and th
     [, , , $home] = $c->req('GET', '/index.php');
     ok(strpos($home, "getItem('fs_theme')") !== false && strpos($home, 'assets/js/theme.js') !== false, 'the theme is not applied from the head');
     ok(strpos($home, 'id="installBar"') === false && strpos($home, 'id="fsDeliveryText"') === false, 'the shop page still has the install bar or the delivery strip');
-    ok(strpos($home, 'js-shop-terms') !== false && strpos($home, 'cart-bar-sub') !== false, 'the terms line or the slim cart bar is missing');
+    ok(strpos($home, 'js-shop-terms') !== false && strpos($home, 'cart-bar-nudge') !== false, 'the terms line or the slim cart bar is missing');
     [, , , $acc] = $c->req('GET', '/my-account.php');
     ok(strpos($acc, 'data-theme-choice="auto"') !== false && strpos($acc, 'data-theme-choice="light"') !== false && strpos($acc, 'data-theme-choice="dark"') !== false, 'the Appearance choices are missing in Account');
     [$s, , , $js] = $c->req('GET', '/assets/js/theme.js');
@@ -1703,6 +1703,93 @@ t('admin orders page: filters, status counts, pick list and WhatsApp are safe wi
     ok(preg_match('/data-wa-phone="91\d{10}"/', $html) === 1 || strpos($html, 'No orders') !== false, 'WhatsApp numbers are not in international form');
     [$s3, , , $dash] = $a->req('GET', '/admin/index.php');
     ok($s3 === 200 && strpos($dash, 'To deliver tomorrow') !== false, 'dashboard to-do tiles missing');
+});
+
+echo "\nAdmin customer page, closed notice, light default, styled emails\n";
+t('admin customer page: full admins only, shows the customer and their orders, safe with odd ids', function () use ($BASE, $pdo) {
+    [$s, $hdr] = (new Client($BASE))->req('GET', '/admin/customer.php?id=1');
+    ok($s === 302 && stripos($hdr, 'login.php') !== false, "signed-out visitor got HTTP $s");
+    ensureAdmin($pdo, 'sectest_cd_m', 'Sec#CdM-12345');
+    $pdo->prepare("UPDATE admins SET role='order_manager' WHERE username=?")->execute(['sectest_cd_m']);
+    $m = adminLogin($BASE, 'sectest_cd_m', 'Sec#CdM-12345');
+    [$s2] = $m->req('GET', '/admin/customer.php?id=1');
+    ok($s2 === 403, "order manager got HTTP $s2");
+    ensureAdmin($pdo, 'sectest_cd_f', 'Sec#CdF-12345');
+    $pdo->prepare("UPDATE admins SET role='full_admin' WHERE username=?")->execute(['sectest_cd_f']);
+    $f = adminLogin($BASE, 'sectest_cd_f', 'Sec#CdF-12345');
+    $id = publicUser($pdo, 'cd_check@example.test', 'Cd#Check-12345');
+    $pdo->prepare('UPDATE public_users SET name=? WHERE id=?')->execute(['Cd <b>Check</b>', $id]);
+    $items = json_encode([['id' => 'v01', 'name' => 'Tomato', 'qty' => 2, 'unit' => 'Kg', 'price' => 40]]);
+    $ins = $pdo->prepare("INSERT INTO orders (order_id,hotel_id,hotel_name,contact,delivery_date,delivery_address,items,items_text,subtotal,transport,total,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
+    $ins->execute(['ORD-CDTEST01', 'PUB' . $id, 'Cd Check', '9000000777', date('Y-m-d'), 'Somewhere 1', $items, 'Tomato 2 Kg', 80, 39, 119, 'delivered']);
+    $ins->execute(['ORD-CDTEST02', 'PUB' . $id, 'Cd Check', '9000000777', date('Y-m-d'), 'Somewhere 1', $items, 'Tomato 2 Kg', 80, 39, 119, 'pending']);
+    [$s3, , , $html] = $f->req('GET', '/admin/customer.php?id=' . $id);
+    ok($s3 === 200 && strpos($html, 'ORD-CDTEST01') !== false && strpos($html, 'ORD-CDTEST02') !== false, 'the customer orders are not listed');
+    ok(strpos($html, 'Cd <b>Check</b>') === false && strpos($html, 'Cd &lt;b&gt;Check&lt;/b&gt;') !== false, 'the customer name is not escaped');
+    ok(strpos($html, 'invoice.php?order=ORD-CDTEST01') !== false && strpos($html, 'invoice.php?order=ORD-CDTEST02') === false, 'the invoice link is only for the delivered order');
+    ok(strpos($html, 'Orders placed') !== false && strpos($html, 'cd_check@example.test') !== false, 'stats or details missing');
+    foreach (['0', '999999999', '-5', 'abc', '[]'] as $bad) {
+        [$sb, , , $hb] = $f->req('GET', '/admin/customer.php?id=' . rawurlencode($bad));
+        ok($sb === 200 && strpos($hb, 'not found') !== false, "odd id '$bad' gave HTTP $sb");
+    }
+    [, , , $list] = $f->req('GET', '/admin/customers.php?q=cd_check');
+    ok(strpos($list, 'customer.php?id=' . $id) !== false, 'the customers list does not link to the customer page');
+    $off = $f->req('POST', '/admin/customer.php?id=' . $id, http_build_query(['id' => $id, 'to' => 'off']), ['Content-Type: application/x-www-form-urlencoded'], false);
+    ok(pubState($pdo, $id) === 0, 'switching the customer off from their page did not work');
+    $pdo->prepare("DELETE FROM orders WHERE order_id LIKE 'ORD-CDTEST%'")->execute();
+    $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$id]);
+    $pdo->prepare("DELETE FROM admins WHERE username IN ('sectest_cd_m','sectest_cd_f')")->execute();
+});
+t('closed notice: a proper card with the reason when closed, nothing when open', function () use ($BASE, $pdo) {
+    $set = function (string $k, string $v) use ($pdo) { $pdo->prepare('INSERT INTO admin_settings (setting_key,setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)')->execute([$k, $v]); };
+    $old = $pdo->query("SELECT setting_key,setting_value FROM admin_settings WHERE setting_key IN ('store_open','store_closed_reason','store_open_time')")->fetchAll(PDO::FETCH_KEY_PAIR);
+    try {
+        $set('store_open', '1');
+        [, , , $open] = (new Client($BASE))->req('GET', '/index.php');
+        ok(strpos($open, 'class="store-closed"') === false, 'the closed notice shows while the store is open');
+        $set('store_open', '0'); $set('store_closed_reason', 'Festival <script>alert(1)</script> break'); $set('store_open_time', '06:00');
+        [, , , $closed] = (new Client($BASE))->req('GET', '/index.php');
+        ok(strpos($closed, 'class="store-closed"') !== false && strpos($closed, 'We are closed right now') !== false, 'the closed notice is missing');
+        ok(strpos($closed, 'Opens at <strong>6:00 AM</strong>') !== false, 'the opening time is not written as 6:00 AM');
+        ok(strpos($closed, '<script>alert(1)</script>') === false && strpos($closed, 'Festival &lt;script&gt;') !== false, 'the reason is not escaped');
+        $set('store_closed_reason', '');
+        [, , , $noReason] = (new Client($BASE))->req('GET', '/index.php');
+        ok(strpos($noReason, 'class="sc-reason"') === false && strpos($noReason, 'We are closed right now') !== false, 'an empty reason still shows a reason line');
+        [, , , $cart] = (new Client($BASE))->req('GET', '/cart.php');
+        ok(strpos($cart, 'class="store-closed"') !== false, 'the cart page does not show the closed notice');
+    } finally {
+        foreach (['store_open', 'store_closed_reason', 'store_open_time'] as $k) {
+            if (array_key_exists($k, $old)) $set($k, $old[$k]); else $pdo->prepare('DELETE FROM admin_settings WHERE setting_key=?')->execute([$k]);
+        }
+    }
+});
+t('light is the default theme and a visitor on a computer cannot switch it', function () use ($BASE) {
+    $js = file_get_contents(BASEPATH_T . '/assets/js/theme.js');
+    ok(strpos($js, ": 'light'; } catch") !== false || strpos($js, "'light'; }") !== false, 'theme.js does not default to light');
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, '<html lang="en" data-guest="1">') !== false, 'a signed-out page is not marked as a visitor page');
+    ok(strpos($home, "fst === 'auto'") !== false && strpos($home, "fst !== 'light'") === false, 'the first-paint snippet still treats "nothing saved" as match-the-phone');
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-premium.css');
+    ok(strpos($css, 'html[data-guest] .acc-appearance') !== false, 'the Appearance control is not hidden for visitors on a computer');
+    $acc = file_get_contents(BASEPATH_T . '/components/account-links.php');
+    ok(strpos($acc, 'data-theme-choice="light"') !== false && strpos($acc, 'aria-checked="true" data-theme-choice="light"') !== false, 'Light is not the selected choice by default');
+});
+t('support and order emails are styled HTML with a plain version, and escape what customers type', function () {
+    require_once BASEPATH_T . '/includes/mailer.php';
+    $h = fs_email_html('New message', 'pre', [['rows' => [['Name', '<img src=x onerror=1>'], ['Email', 'a@b.co', 'mailto:a@b.co']]], ['title' => 'Message', 'text' => "line1\n<script>x</script>"]], ['Reply', 'mailto:a@b.co']);
+    ok(strpos($h, '<img src=x') === false && strpos($h, '<script>') === false, 'customer text is not escaped in the email');
+    ok(strpos($h, '&lt;img') !== false && strpos($h, 'line1<br') !== false, 'the email does not keep the customer text and line breaks');
+    ok(strpos($h, '#1F3A2A') !== false && strpos($h, '#0E7A3A') === false, 'the email is not in the brand colours');
+    $cs = file_get_contents(BASEPATH_T . '/customer-support.php');
+    ok(strpos($cs, 'fs_email_html(') !== false && strpos($cs, '$mail->AltBody') !== false, 'the support email is not HTML with a plain version');
+});
+t('cart bar, pack chip, address box and offers card use the new markup', function () use ($BASE) {
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'class="cart-bar-nudge"') !== false && strpos($home, 'cart-bar-track') !== false, 'the cart bar strip is missing');
+    $js = file_get_contents(BASEPATH_T . '/assets/js/app.js');
+    ok(strpos($js, 'veg-size-chev') !== false && strpos($js, 'function cartBarNudge') !== false, 'chevron or cart bar helper missing');
+    [, , , $cart] = (new Client($BASE))->req('GET', '/cart.php');
+    ok(strpos($cart, 'class="loc-icon"') !== false && strpos($cart, 'class="loc-btn"') === false && strpos($cart, 'near landmark') !== false, 'the location icon or the new address hint is missing');
 });
 
 echo "\n$passed passed, $failed failed\n";

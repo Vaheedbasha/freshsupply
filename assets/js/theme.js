@@ -9,8 +9,12 @@
   var KEY = 'fs_theme', BAR = { dark: '#17261D', light: '#1F3A2A' };
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-  function saved() { try { var v = localStorage.getItem(KEY); return v === 'dark' || v === 'light' ? v : 'auto'; } catch (e) { return 'auto'; } }
-  function isDark(mode) { return mode === 'dark' || (mode === 'auto' && !!mq && mq.matches); }
+  /* Light is the default. "auto" (match the phone) is only used when the customer picked it. */
+  function saved() { try { var v = localStorage.getItem(KEY); return v === 'dark' || v === 'auto' ? v : 'light'; } catch (e) { return 'light'; } }
+  /* A visitor who is not signed in, on a computer, always gets the light theme and has no way to change it. */
+  var wide = window.matchMedia ? window.matchMedia('(min-width: 768px)') : null;
+  function locked() { return document.documentElement.hasAttribute('data-guest') && !!wide && wide.matches; }
+  function isDark(mode) { return !locked() && (mode === 'dark' || (mode === 'auto' && !!mq && mq.matches)); }
 
   function mark(mode) {
     document.querySelectorAll('[data-theme-choice]').forEach(function (b) {
@@ -25,7 +29,8 @@
     mark(mode);
   }
   function set(mode) {
-    try { if (mode === 'light' || mode === 'dark') localStorage.setItem(KEY, mode); else localStorage.removeItem(KEY); } catch (e) {}
+    if (locked()) return;
+    try { localStorage.setItem(KEY, mode === 'dark' || mode === 'auto' ? mode : 'light'); } catch (e) {}
     apply();
   }
 
@@ -34,6 +39,7 @@
     if (b) set(b.getAttribute('data-theme-choice'));
   });
   if (mq) { if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply); }
+  if (wide) { if (wide.addEventListener) wide.addEventListener('change', apply); else if (wide.addListener) wide.addListener(apply); }
   window.addEventListener('storage', function (e) { if (e.key === KEY) apply(); });
   apply();
 })();

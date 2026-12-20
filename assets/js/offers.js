@@ -20,7 +20,10 @@
   function go(i) {
     current = (i + slides) % slides;
     track.scrollTo({ left: current * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+    dots();
   }
+  var dotEls = Array.prototype.slice.call(box.querySelectorAll('#fsOffersDots i'));
+  function dots() { dotEls.forEach(function (d, k) { d.classList.toggle('on', k === current); }); }
   function stop() { if (timer) { clearInterval(timer); timer = null; } }
   function play() {
     stop();
@@ -32,7 +35,7 @@
   var settle = null;
   track.addEventListener('scroll', function () {
     clearTimeout(settle);
-    settle = setTimeout(function () { current = Math.round(track.scrollLeft / (track.clientWidth || 1)); }, 90);
+    settle = setTimeout(function () { current = Math.round(track.scrollLeft / (track.clientWidth || 1)); dots(); }, 90);
   }, { passive: true });
 
   // Pause while a finger, pointer or keyboard focus is on it
@@ -65,6 +68,7 @@
       var inCart = typeof Cart !== 'undefined' && Cart.has(b.getAttribute('data-veg'));
       b.classList.toggle('is-in', inCart);
       b.setAttribute('aria-pressed', inCart ? 'true' : 'false');
+      var t = b.querySelector('.fs-offer-add-t'); if (t) t.textContent = inCart ? 'Added' : 'Add';
     });
   }
   adds.forEach(function (b) {

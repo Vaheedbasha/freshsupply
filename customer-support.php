@@ -51,7 +51,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_feedback'])) {
                 foreach (fs_order_notify_recipients() ?: [SMTP_USER] as $owner) $mail->addAddress($owner);
                 if (filter_var($email, FILTER_VALIDATE_EMAIL)) $mail->addReplyTo($email, $name);   // Reply goes to the customer
                 $mail->Subject = "Feedback: " . ($subject ?: "General Inquiry");
-                $mail->Body = "Name: $name\nEmail: $email\nPhone: $phone\nSubject: $subject\n\nMessage:\n$message";
+                require_once BASEPATH . '/includes/mailer.php';
+                $mail->isHTML(true);
+                $mail->CharSet = 'UTF-8';
+                $mail->Body = fs_email_html('New message from a customer', mb_substr($message, 0, 90), [
+                    ['rows' => array_values(array_filter([
+                        ['Name', $name], ['Email', $email, filter_var($email, FILTER_VALIDATE_EMAIL) ? 'mailto:' . $email : ''],
+                        $phone !== '' ? ['Phone', $phone, 'tel:' . preg_replace('/[^0-9+]/', '', $phone)] : null,
+                        $subject !== '' ? ['Subject', $subject] : null,
+                    ]))],
+                    ['title' => 'Message', 'text' => $message],
+                ], filter_var($email, FILTER_VALIDATE_EMAIL) ? ['Reply to ' . (explode(' ', trim($name))[0] ?: 'customer'), 'mailto:' . $email . '?subject=' . rawurlencode('Re: ' . ($subject ?: 'Your message to ' . APP_NAME))] : null,
+                'Sent from the Customer support form. Replying to this email goes to the customer.');
+                $mail->AltBody = "Name: $name\nEmail: $email\nPhone: $phone\nSubject: $subject\n\nMessage:\n$message";
                 $mail->send();
             } catch (Exception $e) {
                 // Email failed silently - feedback is still saved

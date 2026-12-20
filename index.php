@@ -38,21 +38,7 @@ $headerSearch = true;   // the search box lives in the sticky header on this pag
 ob_start();
 ?>
 
-<?php if (!$storeOpen): ?>
-<!-- Store closed banner -->
-<div class="store-banner visible" id="storeBanner">
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-       stroke="currentColor" stroke-width="2.2"
-       stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="10"/>
-    <polyline points="12 6 12 12 16 14"/>
-  </svg>
-  <span>We are currently <strong>closed</strong>.
-    We open at <strong><?= htmlspecialchars($openTime) ?></strong>.
-    You can browse and add items to cart.
-  </span>
-</div>
-<?php endif; ?>
+<?php include __DIR__ . '/components/store-closed.php'; ?>
 
 
 
@@ -66,13 +52,17 @@ ob_start();
   <div class="fs-offers-track" id="fsOffersTrack">
     <?php foreach ($offers as $i => $o): $price = fs_offer_price_text($o['price']); ?>
     <div class="fs-offer" role="group" aria-roledescription="slide" aria-label="<?= $i + 1 ?> / <?= count($offers) ?>">
-      <span class="fs-offer-tag">Offer</span>
-      <span class="fs-offer-title"><?= htmlspecialchars($o['title']) ?></span>
-      <?php if ($price !== ''): ?><span class="fs-offer-price"><?= htmlspecialchars($price) ?><?= $o['unit'] !== '' ? '/' . htmlspecialchars($o['unit']) : '' ?></span><?php endif; ?>
-      <?php if (!empty($o['veg_id'])): ?><button type="button" class="fs-offer-add" data-veg="<?= htmlspecialchars($o['veg_id']) ?>" aria-label="Add <?= htmlspecialchars($o['title']) ?> to cart"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><?php endif; ?>
+      <span class="fs-offer-glyph" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+      <div class="fs-offer-main">
+        <span class="fs-offer-tag">Today's offer</span>
+        <span class="fs-offer-title"><?= htmlspecialchars($o['title']) ?></span>
+        <?php if ($price !== ''): ?><span class="fs-offer-price"><?= htmlspecialchars($price) ?><?= $o['unit'] !== '' ? '/' . htmlspecialchars($o['unit']) : '' ?></span><?php endif; ?>
+      </div>
+      <?php if (!empty($o['veg_id'])): ?><button type="button" class="fs-offer-add" data-veg="<?= htmlspecialchars($o['veg_id']) ?>" aria-label="Add <?= htmlspecialchars($o['title']) ?> to cart"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fs-offer-add-t">Add</span></button><?php endif; ?>
     </div>
     <?php endforeach; ?>
   </div>
+  <?php if (count($offers) > 1): ?><div class="fs-offers-dots" id="fsOffersDots" aria-hidden="true"><?php foreach ($offers as $k => $_): ?><i<?= $k === 0 ? ' class="on"' : '' ?>></i><?php endforeach; ?></div><?php endif; ?>
   <button type="button" class="fs-offers-close" id="fsOffersClose" aria-label="Close offers">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
@@ -113,10 +103,14 @@ ob_start();
 
 <!-- Sticky cart bar (mobile) -->
 <div class="sticky-cart-bar d-md-none" id="stickyCartBar">
+  <div class="cart-bar-nudge" aria-live="polite">
+    <span class="cart-bar-note"></span>
+    <i class="cart-bar-track" aria-hidden="true"><b></b></i>
+  </div>
   <a href="cart.php" class="sticky-cart-btn">
     <span class="cart-bar-text">
       <span class="cart-bar-total">&#8377;0</span>
-      <span class="cart-bar-sub"><span class="cart-bar-count">0 Items</span><span class="cart-bar-note"></span></span>
+      <span class="cart-bar-count">0 Items</span>
     </span>
   </a>
 </div>

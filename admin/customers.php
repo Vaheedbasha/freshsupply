@@ -105,7 +105,9 @@ $tabs  = ['all' => 'All', 'active' => 'Active', 'unverified' => 'Not verified', 
 .cust.is-off .cust-av{background:var(--fs-danger-bg);color:var(--fs-danger)}
 .cust-main{flex:1;min-width:0;line-height:1.35}
 .cust-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;color:var(--fs-ink)}
-.cust-name span.nm{overflow-wrap:anywhere}
+.cust-name .nm{overflow-wrap:anywhere}
+.cust-link{color:var(--fs-ink);text-decoration:none}
+.cust-link:hover{color:var(--fs-leaf);text-decoration:underline}
 .cust-sub{font-size:13px;color:var(--fs-ink-2);overflow-wrap:anywhere}
 .cust-meta{font-size:12px;color:var(--fs-ink-3);margin-top:2px}
 .pill{display:inline-block;padding:2px 9px;border-radius:var(--fs-r-pill);font-size:11px;font-weight:800;border:1px solid currentColor;white-space:nowrap}
@@ -156,11 +158,11 @@ $tabs  = ['all' => 'All', 'active' => 'Active', 'unverified' => 'Not verified', 
     <li class="cust<?= $on ? '' : ' is-off' ?>">
       <div class="cust-av" aria-hidden="true"><?= $h($ini) ?></div>
       <div class="cust-main">
-        <div class="cust-name"><span class="nm"><?= $h($r['name']) ?></span>
+        <div class="cust-name"><a class="nm cust-link" href="customer.php?id=<?= (int)$r['id'] ?>"><?= $h($r['name']) ?></a>
           <?php if (!$on): ?><span class="pill off">Switched off</span><?php elseif (!$ver): ?><span class="pill wait">Not verified</span><?php else: ?><span class="pill ok">Active</span><?php endif; ?>
         </div>
         <div class="cust-sub"><?= $h($r['email']) ?><?= $r['phone'] !== '' ? ' &middot; ' . $h($r['phone']) : '' ?></div>
-        <div class="cust-meta">Joined <?= $h($joined) ?> &middot; <?= $n ?> order<?= $n === 1 ? '' : 's' ?></div>
+        <div class="cust-meta">Joined <?= $h($joined) ?> &middot; <?= $n ?> order<?= $n === 1 ? '' : 's' ?> &middot; <a class="cust-link" style="color:var(--fs-leaf);font-weight:700" href="customer.php?id=<?= (int)$r['id'] ?>">View details</a></div>
       </div>
       <form method="post" action="customers.php<?= $h($keep()) ?>" data-msg="<?= $h($on
           ? 'Switch off ' . $r['name'] . '? They will be signed out and cannot sign in until you switch them back on. Their orders are kept.'

@@ -20,10 +20,10 @@ $accLinks += [
   </button>
   <p class="acc-install-help" id="pwaInstallHelp" hidden>Tap the <strong>Share</strong> button in your browser, then <strong>Add to Home Screen</strong>.</p>
 </div>
-<h2 class="acc-section-title">Appearance</h2>
-<div class="acc-theme" role="radiogroup" aria-label="Appearance">
-  <button type="button" class="acc-theme-opt" role="radio" aria-checked="true" data-theme-choice="auto">Match my phone</button>
-  <button type="button" class="acc-theme-opt" role="radio" aria-checked="false" data-theme-choice="light">Light</button>
+<h2 class="acc-section-title acc-appearance">Appearance</h2>
+<div class="acc-theme acc-appearance" role="radiogroup" aria-label="Appearance">
+  <button type="button" class="acc-theme-opt" role="radio" aria-checked="false" data-theme-choice="auto">Match my phone</button>
+  <button type="button" class="acc-theme-opt" role="radio" aria-checked="true" data-theme-choice="light">Light</button>
   <button type="button" class="acc-theme-opt" role="radio" aria-checked="false" data-theme-choice="dark">Dark</button>
 </div>
 <h2 class="acc-section-title">Help and information</h2>

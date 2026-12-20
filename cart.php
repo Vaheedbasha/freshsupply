@@ -13,6 +13,9 @@ $isGuest     = !$pubLoggedIn;
 $pageTitle   = "Review Order";
 $pageScripts = ['assets/js/cart-page.js'];
 
+$locIconBtn = '<button type="button" class="loc-icon" id="locBtn" onclick="useCurrentLocation()" title="Use my current location">'
+    . '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.3" fill="currentColor"/><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
+    . '<span class="c3-sr" id="locBtnText">Use my current location</span></button>';
 ob_start();
 ?>
 
@@ -128,6 +131,7 @@ ob_start();
 
 <!-- ── Cart Content ── -->
 <main class="page-wrapper c3" id="main-content" tabindex="-1">
+<?php include __DIR__ . '/components/store-closed.php'; ?>
 
   <!-- Empty state -->
   <div class="empty-state" id="emptyCartState" style="display:none;">
@@ -340,9 +344,12 @@ ob_start();
           <!-- The address that will be used. Always visible outside the accordion. -->
           <div class="form-group" id="deliveryAddressWrap">
             <label class="form-label c3-sr" for="deliveryAddress">Delivery address</label>
-            <textarea class="form-control" id="deliveryAddress"
-                      placeholder="House / flat no., street, area, city, PIN"
-                      autocomplete="street-address" rows="3"></textarea>
+            <div class="addr-box">
+              <textarea class="form-control" id="deliveryAddress"
+                        placeholder="House / flat no., street, area, near landmark, city, PIN"
+                        autocomplete="street-address" rows="3"></textarea>
+              <?= $locIconBtn ?>
+            </div>
           </div>
 
           <?php else: ?>
@@ -358,19 +365,18 @@ ob_start();
           </div>
           <div class="form-group">
             <label class="form-label" for="guestAddress">Delivery address *</label>
-            <textarea class="form-control" id="guestAddress"
-                      placeholder="House / flat no., street, area, city, PIN"
-                      autocomplete="street-address" rows="3"></textarea>
+            <div class="addr-box">
+              <textarea class="form-control" id="guestAddress"
+                        placeholder="House / flat no., street, area, near landmark, city, PIN"
+                        autocomplete="street-address" rows="3"></textarea>
+              <?= $locIconBtn ?>
+            </div>
           </div>
           <input type="hidden" id="customerType"    value="guest">
           <input type="hidden" id="sessionVerified" value="1">
           <?php endif; ?>
 
           <div class="loc-row">
-            <button type="button" class="loc-btn" id="locBtn" onclick="useCurrentLocation()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-              <span id="locBtnText">Use my current location</span>
-            </button>
             <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
           </div>
 

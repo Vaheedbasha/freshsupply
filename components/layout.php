@@ -8,7 +8,7 @@ require_once BASEPATH . '/includes/auth.php';
 $styleCss = assetUrl('assets/css/style.css', true);
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"<?= isPublicLoggedIn() ? '' : ' data-guest="1"' ?>>
 <head>
   <meta charset="UTF-8">
   <script>
@@ -50,7 +50,7 @@ $styleCss = assetUrl('assets/css/style.css', true);
     /* the saved language is on the page before it is drawn, so Hindi and Telugu get their own fonts at once */
     try { var fsl = localStorage.getItem('fs_lang'); if (fsl === 'hi' || fsl === 'te') document.documentElement.lang = fsl; } catch (e) {}
     /* light or dark is on the page before it is drawn, so there is no white flash (theme.js keeps it right afterwards) */
-    try { var fst = localStorage.getItem('fs_theme'), fsd = fst === 'dark' || (fst !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.setAttribute('data-theme', fsd ? 'dark' : 'light'); var fsm = document.getElementById('metaThemeColor'); if (fsm) fsm.setAttribute('content', fsd ? '#17261D' : '#1F3A2A'); } catch (e) {}
+    try { var fst = localStorage.getItem('fs_theme'), fsg = document.documentElement.hasAttribute('data-guest') && window.matchMedia && window.matchMedia('(min-width: 768px)').matches, fsd = !fsg && (fst === 'dark' || (fst === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)); document.documentElement.setAttribute('data-theme', fsd ? 'dark' : 'light'); var fsm = document.getElementById('metaThemeColor'); if (fsm) fsm.setAttribute('content', fsd ? '#17261D' : '#1F3A2A'); } catch (e) {}
     window.APP_BASE = <?= json_encode(appBaseUrl()) ?>;
     window.fsUrl = function(path) {
       const base = (window.APP_BASE || '').replace(/\/$/, '');

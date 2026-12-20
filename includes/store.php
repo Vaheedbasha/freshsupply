@@ -20,6 +20,14 @@ function getStoreSetting(string $key, string $default=''): string {
     } catch (Exception $e) { return $default; }
 }
 function isStoreOpen(): bool    { return (bool)(int)getStoreSetting('store_open','1'); }
+/** The time the store opens, as people say it: "6:00 AM". Settings hold "06:00" or "06:00 AM". */
+function fs_store_open_text(): string {
+    $t = trim(getStoreOpenTime());
+    $ts = strtotime($t);
+    return $ts ? date('g:i A', $ts) : $t;
+}
+/** Why the store is closed, written by the owner in Admin > Settings. Empty when none. */
+function fs_store_closed_reason(): string { return trim(getStoreSetting('store_closed_reason', '')); }
 function getStoreOpenTime(): string { return getStoreSetting('store_open_time','06:00 AM'); }
 function getMinOrderValue(): int    { return (int)getStoreSetting('min_order_value','100'); }
 function getWhatsappNumber(): string { return getStoreSetting('supplier_whatsapp',SUPPLIER_WHATSAPP); }

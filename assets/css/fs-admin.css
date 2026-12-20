@@ -495,3 +495,14 @@ body.admin-login .ok-msg { margin-bottom: 14px; padding: 10px 14px; border-radiu
 .btn-inv-order { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--fs-forest, #1F3A2A); border-radius: var(--fs-r-ctl, 10px); background: transparent; color: var(--fs-forest, #1F3A2A); font-weight: 800; font-size: 14px; text-decoration: none; cursor: pointer; }
 .btn-inv-order:hover { background: var(--fs-forest, #1F3A2A); color: #fff; }
 @media (max-width: 560px) { .btn-inv-order { width: 100%; box-sizing: border-box; } }
+
+/* ======== Phone pass: finger-sized links, nothing wider than the screen ======== */
+.app-content a[href^="tel:"], .app-content a[href^="mailto:"] { display: inline-flex; align-items: center; min-height: 36px; }
+.app-content a[href*="proof.php"], .app-content .view-proof { display: inline-flex; align-items: center; min-height: 36px; }
+.app-content table { max-width: 100%; }
+.app-content img, .app-content video { max-width: 100%; height: auto; }
+.app-content .card { overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .app-content { padding-left: 10px; padding-right: 10px; }
+  .app-content .card { padding-left: 14px; padding-right: 14px; }
+}
