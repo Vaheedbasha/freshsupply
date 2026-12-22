@@ -339,6 +339,9 @@ $defaultTab = $_GET['tab']      ?? 'public';
 
 <div class="auth-card">
 
+  <!-- the logo is the visible title; screen readers get a heading -->
+  <h1 style="position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Login</h1>
+
   <!-- Logo -->
   <div class="auth-logo">
     <img class="brand-wordmark brand-on-light" src="<?= htmlspecialchars(assetUrl('assets/images/brand/logo-full-on-light.png', true)) ?>" alt="FreshSupply" width="223" height="56">
