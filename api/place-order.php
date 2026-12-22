@@ -121,18 +121,7 @@ $orderId = 'ORD-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
 $itemsJson = json_encode(array_map(function ($l) {
     return ['id' => $l['veg_id'], 'name' => $l['name'], 'qty' => $l['qty'], 'unit' => $l['unit'], 'price' => $l['price']];
 }, $priced['lines']));
-$itemsText = implode(', ', array_map(function ($l) {
-    $qty = $l['qty'];
-    if (strcasecmp($l['unit'], 'Kg') === 0) {
-        if ($qty == 0.25)      $qtyDisplay = '250g';
-        elseif ($qty == 0.5)   $qtyDisplay = '500g';
-        elseif ($qty == 0.75)  $qtyDisplay = '750g';
-        else                   $qtyDisplay = rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.') . 'kg';
-    } else {
-        $qtyDisplay = rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.') . ' ' . $l['unit'];
-    }
-    return $l['name'] . ' - ' . $qtyDisplay;
-}, $priced['lines']));
+$itemsText = fs_items_text($priced['lines']);
 
 $instructions = mb_substr(trim((string)($data['instructions'] ?? '')), 0, 1000);
 

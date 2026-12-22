@@ -2553,6 +2553,43 @@ t('UPI: offered only with a UPI ID, the link carries the server total, and "I ha
     $set('');
 });
 
+t('admin can change the vegetables on an order; money is worked out on the server', function () use ($BASE, $pdo) {
+    $g = (new Client($BASE))->withCsrf();
+    [, , $j] = $g->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000085']));
+    ok(!empty($j['success']), 'order refused: ' . json_encode($j));
+    $row = function () use ($pdo, $j) { $q = $pdo->prepare('SELECT items, items_text, subtotal, transport, total, edited, status FROM orders WHERE order_id=?'); $q->execute([$j['order_id']]); return $q->fetch(PDO::FETCH_ASSOC); };
+    $before = $row();
+    $line = json_decode($before['items'], true)[0];
+    $body = fn(array $items) => ['order_id' => $j['order_id'], 'items' => $items, 'total' => 1, 'subtotal' => 1];
+    [$code, , $anon] = $g->req('POST', '/api/admin-orders.php?action=change_items', $body([['id' => $line['id'], 'qty' => 1]]));
+    ok($code === 403 && $row()['items'] === $before['items'], 'a visitor could change an order');
+
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $admin = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345')->withCsrf();
+    $qty = (float)$line['qty'] + 2;
+    [, , $c] = $admin->req('POST', '/api/admin-orders.php?action=change_items', $body([['id' => $line['id'], 'qty' => $qty, 'price' => 0.01]]));
+    $after = $row();
+    $want = round((float)$line['price'] * $qty, 2);
+    ok(!empty($c['success']) && abs((float)$after['subtotal'] - $want) < 0.01 && abs((float)$after['total'] - $want - (float)$after['transport']) < 0.01 && (int)$after['edited'] === 1,
+       'wrong money after the change: ' . json_encode([$c, $after]));
+    ok(strpos($after['items_text'], $line['name']) === 0, 'items text not rewritten');
+
+    foreach ([[], [['id' => $line['id'], 'qty' => 0]], [['id' => $line['id'], 'qty' => 0.3]], [['id' => 'nope', 'qty' => 1]]] as $bad) {
+        [, , $b] = $admin->req('POST', '/api/admin-orders.php?action=change_items', $body($bad));
+        ok(empty($b['success']), 'accepted: ' . json_encode($bad));
+    }
+    ok($row()['items'] === $after['items'], 'a refused change altered the order');
+    [, , , $html] = $admin->req('GET', '/admin/orders.php?search=' . $j['order_id']);
+    ok(strpos($html, 'openChangeOrder(this)') !== false, 'no Change order button');
+
+    $pdo->prepare("UPDATE orders SET status = 'delivered' WHERE order_id=?")->execute([$j['order_id']]);
+    [, , $d] = $admin->req('POST', '/api/admin-orders.php?action=change_items', $body([['id' => $line['id'], 'qty' => 1]]));
+    ok(empty($d['success']), 'a delivered order was changed');
+    [, , , $faq] = $g->req('GET', '/faq.php');
+    ok(strpos($faq, 'You cannot change an order yourself') !== false, 'the FAQ still promises changes');
+    $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

@@ -17,6 +17,7 @@ require_once BASEPATH . '/includes/audit.php';
 require_once BASEPATH . '/includes/stock.php';
 require_once BASEPATH . '/includes/push.php';
 require_once BASEPATH . '/includes/refunds.php';
+require_once BASEPATH . '/includes/pricing.php';
 
 // Admin session check
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -139,6 +140,85 @@ if ($method === 'GET' && $action === 'list') {
 }
 
 // ── UPDATE ORDER (admin — no time window) ────────────────────
+// ── CHANGE THE VEGETABLES ON AN ORDER (the customer asked by phone or WhatsApp) ──
+// Only quantities come from the browser. Vegetables already on the order keep the price the customer was
+// given; added ones are priced from the list. All money is worked out here.
+if ($method === 'POST' && $action === 'change_items') {
+    $data    = json_decode((string)file_get_contents('php://input'), true) ?: [];
+    $orderId = trim((string)($data['order_id'] ?? ''));
+    try {
+        fs_ensure_delivery_columns();
+        $q = db()->prepare('SELECT * FROM orders WHERE order_id = ? LIMIT 1');
+        $q->execute([$orderId]);
+        $order = $q->fetch(PDO::FETCH_ASSOC);
+        if (!$order) jsonOut(['success' => false, 'message' => 'Order not found.']);
+        $open = ['pending', 'confirmed', 'processing', 'out_for_delivery'];
+        if (!in_array($order['status'], $open, true) || !empty($order['pay_mode'])) {
+            jsonOut(['success' => false, 'message' => 'This order can no longer be changed.']);
+        }
+
+        $old = [];
+        foreach (json_decode((string)$order['items'], true) ?: [] as $it) $old[(string)($it['id'] ?? '')] = $it;
+        $lines = []; $added = []; $seen = [];
+        foreach (is_array($data['items'] ?? null) ? $data['items'] : [] as $it) {
+            $id  = (string)($it['id'] ?? '');
+            $qty = is_numeric($it['qty'] ?? null) ? (float)$it['qty'] : -1;
+            if ($id === '' || $qty < 0 || isset($seen[$id])) jsonOut(['success' => false, 'message' => 'Check the quantities and try again.']);
+            $seen[$id] = true;
+            if ($qty == 0.0) continue;   // taken off the order
+            if (!isset($old[$id])) { $added[] = ['id' => $id, 'qty' => $qty]; continue; }
+            $line = ['id' => $old[$id]['id'], 'name' => (string)$old[$id]['name'], 'qty' => $qty, 'unit' => (string)$old[$id]['unit'], 'price' => (float)$old[$id]['price']];
+            if (!fs_valid_qty($qty, $line['unit'])) jsonOut(['success' => false, 'message' => 'Invalid quantity for ' . $line['name'] . '.']);
+            $lines[] = $line;
+        }
+        if ($added) {
+            $priced = fs_price_cart($added);
+            if (!$priced['ok']) jsonOut(['success' => false, 'message' => $priced['error']]);
+            foreach ($priced['lines'] as $l) $lines[] = ['id' => $l['veg_id'], 'name' => $l['name'], 'qty' => $l['qty'], 'unit' => $l['unit'], 'price' => $l['price']];
+        }
+        if (!$lines) jsonOut(['success' => false, 'message' => 'An order needs at least one vegetable. To remove them all, cancel the order.']);
+
+        $subtotal = 0.0;
+        foreach ($lines as $l) $subtotal += round($l['price'] * $l['qty'], 2);
+        $subtotal = round($subtotal, 2);
+        $free = (float)getStoreSetting('free_delivery_threshold', '500');
+        $fee  = $subtotal >= $free ? 0.0 : ((float)$order['transport'] > 0 ? (float)$order['transport'] : max(0.0, (float)getTransportFee()));
+        $total = round($subtotal + $fee, 2);
+
+        // stock: what is newly needed is taken first (all or nothing), what is no longer needed goes back after saving
+        $count = function (array $ls) { $m = []; foreach (fs_stock_lines($ls) as $l) { $q = ($m[$l['veg_id']]['qty'] ?? 0) + $l['qty']; $m[$l['veg_id']] = ['qty' => $q] + $l; } return $m; };
+        $was = $count(array_values($old)); $now = $count($lines); $more = []; $less = [];
+        foreach ($now + $was as $id => $row) {
+            $d = round(($now[$id]['qty'] ?? 0) - ($was[$id]['qty'] ?? 0), 3);
+            if ($d > 0) $more[] = ['qty' => $d] + $row;
+            if ($d < 0) $less[] = ['qty' => -$d] + $row;
+        }
+        [$ok, $why] = fs_stock_take($more);
+        if (!$ok) jsonOut(['success' => false, 'message' => $why]);
+
+        $u = db()->prepare("UPDATE orders SET items = ?, items_text = ?, subtotal = ?, transport = ?, total = ?, edited = 1
+                            WHERE order_id = ? AND status = ? AND pay_mode IS NULL");
+        $u->execute([json_encode($lines), fs_items_text($lines), $subtotal, $fee, $total, $orderId, $order['status']]);
+        fs_stock_give($less);
+        fs_audit('order.edit', $orderId, 'Vegetables changed: ' . fs_items_text($lines) . '. Total ' . fs_money($order['total']) . ' to ' . fs_money($total) . '.');
+
+        fs_after_response(function () use ($orderId, $total) {
+            fs_push_order($orderId, 'update');   // the sheet row follows the change
+            fs_push_order_update($orderId, 'changed', ['title' => 'Order updated', 'body' => 'Order ' . $orderId . ' was changed. New total Rs ' . fs_money($total) . '.',
+                                                      'url' => 'my-account.php#acc-orders', 'tag' => 'order-' . $orderId, 'kind' => 'order']);
+        });
+
+        $message = 'Order changed. New total Rs ' . fs_money($total) . '.';
+        if (!empty($order['upi_claimed_at']) && abs($total - (float)$order['total']) > 0.001) {
+            $message .= ' The customer said they already paid Rs ' . fs_money($order['total']) . ' by UPI, so settle the difference.';
+        }
+        jsonOut(['success' => true, 'message' => $message, 'total' => $total]);
+    } catch (Throwable $e) {
+        error_log('[FreshSupply] order change failed: ' . $e->getMessage());
+        jsonOut(['success' => false, 'message' => 'Could not change the order. Please try again.']);
+    }
+}
+
 if ($method === 'POST' && $action === 'update') {
     $raw  = file_get_contents('php://input');
     $data = json_decode($raw, true);

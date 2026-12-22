@@ -23,6 +23,17 @@ function fs_valid_qty(float $qty, string $unit): bool {
     return floor($qty) === $qty;
 }
 
+/** "Tomato - 2kg, Cabbage - 1 pc": how an order's vegetables are written on the order. */
+function fs_items_text(array $lines): string {
+    return implode(', ', array_map(function ($l) {
+        $qty = (float)$l['qty'];
+        $number = rtrim(rtrim(number_format($qty, 2, '.', ''), '0'), '.');
+        if (strcasecmp($l['unit'], 'Kg') !== 0) return $l['name'] . ' - ' . $number . ' ' . $l['unit'];
+        $grams = ['0.25' => '250g', '0.5' => '500g', '0.75' => '750g'];
+        return $l['name'] . ' - ' . ($grams[$number] ?? $number . 'kg');
+    }, $lines));
+}
+
 /**
  * Price a cart from the database.
  *

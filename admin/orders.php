@@ -143,6 +143,9 @@ $statusColors = [
     'out_for_delivery'=>['var(--st-out-bg)','var(--st-out-fg)'],'delivered'=>['var(--st-delivered-bg)','var(--st-delivered-fg)'],'failed'=>['var(--st-failed-bg)','var(--st-failed-fg)'],'cancelled'=>['var(--st-failed-bg)','var(--st-failed-fg)']
 ];
 $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
+$vegChoices = [];   // for "Change order": what can be added
+try { $vegChoices = db()->query('SELECT veg_id AS id, name, unit FROM vegetables WHERE is_available = 1 ORDER BY name')->fetchAll(PDO::FETCH_ASSOC); }
+catch (Throwable $e) { error_log('[FreshSupply] vegetable list for order changes failed: ' . $e->getMessage()); }
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
@@ -328,6 +331,10 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
                   </tbody>
                 </table>
                 <?php else: ?><p style="color:var(--md-outline);font-size:13px;padding:10px 0;">Item details not available</p><?php endif; ?>
+                <?php if ($open && $paid['mode'] === '' && !empty($items)): ?>
+                <button type="button" class="btn-change-order" onclick="openChangeOrder(this)" data-order="<?= htmlspecialchars($o['order_id']) ?>"
+                        data-lines="<?= htmlspecialchars(json_encode(array_map(fn($i) => ['id' => (string)($i['id'] ?? ''), 'name' => $i['name'] ?? '', 'qty' => (float)($i['qty'] ?? 0), 'unit' => $i['unit'] ?? 'Kg'], $items))) ?>">Change order</button>
+                <?php endif; ?>
               </div>
 
               <!-- RIGHT: Customer & Order Info -->
@@ -682,6 +689,90 @@ async function exportCSV() {
 }
 
 // ── Toast ──
+window.FS_VEGS = <?= json_encode($vegChoices, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+
+// ── Change the vegetables on an order, when the customer asks ──
+function changeRow(line) {
+  const row = document.createElement('label');
+  row.className = 'change-row';
+  row.dataset.id = line.id;
+  const name = document.createElement('span');
+  name.textContent = line.name;
+  const qty = document.createElement('input');
+  qty.type = 'number';
+  qty.min = '0';
+  qty.step = line.unit.toLowerCase() === 'kg' ? '0.25' : '1';
+  qty.value = line.qty;
+  qty.setAttribute('aria-label', 'Quantity of ' + line.name);
+  const unit = document.createElement('small');
+  unit.textContent = line.unit;
+  row.append(name, qty, unit);
+  return row;
+}
+
+function openChangeOrder(btn) {
+  const form = document.createElement('div');
+  form.className = 'change-order';
+  const rows = document.createElement('div');
+  JSON.parse(btn.dataset.lines).forEach(l => rows.appendChild(changeRow(l)));
+  const add = document.createElement('select');
+  add.setAttribute('aria-label', 'Add a vegetable');
+  add.add(new Option('Add a vegetable', ''));
+  window.FS_VEGS.forEach(v => add.add(new Option(v.name, v.id)));
+  add.addEventListener('change', () => {
+    const veg = window.FS_VEGS.find(v => v.id === add.value);
+    add.value = '';
+    if (!veg) return;
+    const there = Array.from(rows.children).find(r => r.dataset.id === veg.id);
+    if (!there) rows.appendChild(changeRow({ id: veg.id, name: veg.name, unit: veg.unit, qty: 1 }));
+    (there || rows.lastElementChild).querySelector('input').focus();
+  });
+  const hint = document.createElement('p');
+  hint.textContent = 'Set a quantity to 0 to take it off. Kg can be 0.25, 0.5, 0.75 or whole kilos.';
+  const msg = document.createElement('p');
+  msg.className = 'change-msg';
+  msg.setAttribute('role', 'status');
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.className = 'btn-change-save';
+  save.textContent = 'Save changes';
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'btn-change-order';
+  back.textContent = 'Close';
+  back.addEventListener('click', () => { form.remove(); btn.hidden = false; });
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    msg.textContent = '';
+    const items = Array.from(rows.children).map(r => ({ id: r.dataset.id, qty: r.querySelector('input').value }));
+    try {
+      const res = await fetch('../api/admin-orders.php?action=change_items', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: btn.dataset.order, items: items }) });
+      const data = await res.json();
+      if (data.success) {
+        sessionStorage.setItem('fs_order_changed', data.message);
+        location.reload();
+        return;
+      }
+      msg.textContent = data.message || 'Could not change the order.';
+    } catch (e) { msg.textContent = 'Network problem. Try again.'; }
+    save.disabled = false;
+  });
+  const actions = document.createElement('div');
+  actions.className = 'change-actions';
+  actions.append(save, back);
+  form.append(rows, add, hint, msg, actions);
+  btn.hidden = true;
+  btn.after(form);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const said = sessionStorage.getItem('fs_order_changed');
+  if (!said) return;
+  sessionStorage.removeItem('fs_order_changed');
+  alert(said);
+});
+
 function showToast(msg) {
   const t = document.getElementById('adminToast');
   if (!t) return;

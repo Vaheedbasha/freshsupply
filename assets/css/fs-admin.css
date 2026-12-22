@@ -530,3 +530,15 @@ body.admin-login .ok-msg { margin-bottom: 14px; padding: 10px 14px; border-radiu
   .veg-card .badge { min-height: 44px; min-width: 76px; }
   .cust-name a { display: inline-flex; align-items: center; min-height: 44px; }
 }
+.btn-change-order { min-height: 44px; margin-top: 10px; padding: 0 14px; border: 1.5px solid var(--fs-line-strong); border-radius: var(--fs-r-ctl); background: transparent; color: var(--fs-leaf); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.btn-change-order[hidden] { display: none; }
+.change-order { margin-top: 10px; }
+.change-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 48px; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+.change-row input, .change-order select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--fs-line-strong); border-radius: var(--fs-r-ctl); background: var(--fs-surface); color: var(--fs-ink); font: inherit; }
+.change-row small { color: var(--fs-ink-3); }
+.change-order p { margin: 6px 0; font-size: 12.5px; color: var(--fs-ink-3); }
+.change-order .change-msg { color: var(--fs-danger); font-weight: 700; }
+.change-msg:empty { display: none; }
+.change-actions { display: flex; gap: 8px; align-items: center; }
+.change-actions .btn-change-order { margin-top: 0; }
+.btn-change-save { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--fs-r-ctl); background: var(--fs-leaf); color: var(--fs-on-leaf); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }

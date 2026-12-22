@@ -670,7 +670,14 @@
     setLang(saved, false);
   }
 
-  window.fsLang = { set: setLang, get: function () { return lang; }, t: function (s) { return translate(s) || s; } };
+  /** Every way a vegetable may be typed, whatever language is showing: English, Hindi, Telugu. */
+  function allNames(name) {
+    var key = String(name).toLowerCase().replace(/\s+/g, ' ').trim();
+    var hit = VEG[key] || VEG[key.replace(/\s*\(.*$/, '').trim()];
+    return hit ? [name].concat(hit) : [name];
+  }
+
+  window.fsLang = { set: setLang, get: function () { return lang; }, t: function (s) { return translate(s) || s; }, names: allNames };
   if (!store) return;   // very old browser: stay in English
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

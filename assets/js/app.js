@@ -71,6 +71,7 @@ let VEGETABLES = []; // loaded from api/vegetables.php
 let catalogueDemo = false;
 // ── Search state ──────────────────────────────────────────────
 let searchQuery = '';
+let searchShown = '';   // the same, as the customer typed it
 
 // ── Init ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
@@ -137,19 +138,29 @@ async function loadVegetables() {
 function filterVegetables() {
   const mInput = document.getElementById('vegSearch');
   const dInput = document.getElementById('vegSearchDesktop');
-  const mVal = (mInput?.value || '').toLowerCase().trim();
-  const dVal = (dInput?.value || '').toLowerCase().trim();
-  // Use whichever value is non-empty — both are synced below
-  searchQuery = mVal || dVal;
-  // Sync both search bars
-  if (mInput) mInput.value = searchQuery;
-  if (dInput) dInput.value = searchQuery;
+  const typedIn = dInput && (document.activeElement === dInput || !mInput) ? dInput : mInput;
+  const typed = typedIn?.value || '';
+  searchShown = typed.trim();
+  searchQuery = searchText(typed);
+  // keep the other search box the same; the one being typed in is left alone, or a space could never be typed
+  [mInput, dInput].forEach(box => { if (box && box !== typedIn) box.value = typed; });
   renderMobileList();
   renderDesktopList();
 }
 
+/** Text as compared by search: no capitals, and Hindi dots and invisible joiners do not matter. */
+function searchText(text) {
+  return String(text).normalize('NFD').replace(/[\u093C\u200C\u200D]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/** Found by its English name, or by its Hindi or Telugu name. */
+function matchesSearch(veg, query) {
+  const names = window.fsLang && window.fsLang.names ? window.fsLang.names(veg.name) : [veg.name];
+  return names.some(n => searchText(n).includes(query));
+}
+
 function getFilteredVegetables() {
-  const list = searchQuery ? VEGETABLES.filter(v => v.name.toLowerCase().includes(searchQuery)) : VEGETABLES;
+  const list = searchQuery ? VEGETABLES.filter(v => matchesSearch(v, searchQuery)) : VEGETABLES;
   return viewApply(list);
 }
 
@@ -210,7 +221,7 @@ function catalogueEmptyHtml() {
 function noMatchHtml() {
   if (searchQuery) {
     return `<div class="veggie-loading fs-empty">
-      <p>No results for "${escHtml(searchQuery)}"</p>
+      <p>No results for "${escHtml(searchShown)}"</p>
       <span>Try a different search term</span>
     </div>`;
   }

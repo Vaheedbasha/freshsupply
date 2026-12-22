@@ -13,7 +13,7 @@ $faqs = [
   ['q' => 'What time do orders need to be placed by?', 'a' => 'Orders placed by ' . fs_clock(fs_last_order_time()) . ' can be delivered the same day. Deliveries start at ' . fs_clock(FS_DAY_START) . '. After that time, choose the next day.'],
   ['q' => 'What is the minimum order amount?', 'a' => 'The minimum order value is ₹' . getMinOrderValue() . '. Your cart must reach this amount before you can place an order.'],
   ['q' => 'How can I cancel my order?', 'a' => 'You can cancel your order within 30 minutes of placing it if the status is still "Pending". Go to My Account, open Orders and choose Cancel. After that, please contact us by WhatsApp or phone.'],
-  ['q' => 'Can I change my order after placing it?', 'a' => 'You can change your order within 30 minutes of placing it if it is still "Pending". After that, please contact us.'],
+  ['q' => 'Can I change my order after placing it?', 'a' => 'You cannot change an order yourself. Call or WhatsApp us with your Order ID and what to change, and we will change it for you before it is delivered.'],
   ['q' => 'What payment methods are accepted?', 'a' => fs_upi_account() ? 'Pay by any UPI app after ordering, or pay in cash or by UPI when your order arrives.' : 'Pay in cash or by UPI when your order arrives.'],
   ['q' => 'Is there a delivery charge?', 'a' => 'A delivery charge of ₹' . TRANSPORT_FEE . ' applies to orders below ₹' . number_format((int)getStoreSetting('free_delivery_threshold', '500')) . '. Orders above this amount get free delivery.'],
   ['q' => 'What areas do you deliver to?', 'a' => 'We deliver to select areas. Enter your delivery address at checkout, or call us to check your area.'],
