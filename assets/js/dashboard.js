@@ -141,7 +141,7 @@ function renderOrders(orders) {
   orders.forEach(o => _prevStatuses.set(o.order_id, o.status));
 }
 
-// ── Compact visual-only progress bar (no text labels) ─────────
+// ── Compact progress bar, with the stage names under it ─────────
 function buildProgressBar(status) {
   if (status === 'cancelled') {
     return `<div class="dash-progress-status-line dash-progress-cancelled">
@@ -169,7 +169,9 @@ function buildProgressBar(status) {
       const lineAfter = i < STATUS_ORDER.length - 1;
       return `<span class="${dotClass}" title="${meta ? meta.label : s}"></span>` +
         (lineAfter ? `<span class="dash-pline ${i < currentIdx ? 'done' : ''}"></span>` : '');
-    }).join('') + `</div>`;
+    }).join('') + `</div>` +
+    `<div class="dash-plabels">` + ['Placed', 'Confirmed', 'On the way', 'Delivered']
+      .map((label, i) => `<span${i === currentIdx ? ' class="on" aria-current="step"' : ''}>${label}</span>`).join('') + `</div>`;
 }
 
 // ── Single order card ─────────────────────────────────────────
@@ -247,7 +249,7 @@ function orderCard(order) {
            </div>`
         : (isPending && !order.cancellable
             ? `<span class="dash-no-edit" style="color:var(--text-muted);font-size:12px;">
-                 30-min window expired
+                 Cancel time over. Call us to change it.
                </span>`
             : ''));
 

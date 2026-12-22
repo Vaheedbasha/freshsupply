@@ -16,6 +16,20 @@ $pageScripts = ['assets/js/cart-page.js'];
 $locIconBtn = '<button type="button" class="loc-icon" id="locBtn" onclick="useCurrentLocation()" title="Use my current location">'
     . '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.3" fill="currentColor"/><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
     . '<span class="c3-sr" id="locBtnText">Use my current location</span></button>';
+// A signed-in customer with no saved address gets one plain address box, filled with where the last order went
+$hasSavedAddr = false; $lastAddr = '';
+if ($pubLoggedIn) {
+    try {
+        require_once BASEPATH . '/includes/db.php';
+        $q = db()->prepare('SELECT COUNT(*) FROM user_addresses WHERE user_id = ?'); $q->execute([(int)$publicUser['id']]);
+        $hasSavedAddr = (int)$q->fetchColumn() > 0;
+        if (!$hasSavedAddr) {
+            $q = db()->prepare('SELECT delivery_address FROM orders WHERE hotel_id = ? ORDER BY created_at DESC LIMIT 1');
+            $q->execute([publicOrderKey((int)$publicUser['id'])]);
+            $lastAddr = trim((string)$q->fetchColumn());
+        }
+    } catch (Throwable $e) { /* the box simply starts empty */ }
+}
 ob_start();
 ?>
 
@@ -92,7 +106,7 @@ ob_start();
     </svg>
   </div>
   <h3 class="fs-dialog-title">Minimum Order Not Met</h3>
-  <p class="fs-dialog-msg">Your current subtotal is <strong id="minOrderCurrent">₹0</strong>. The minimum order value is <strong id="minOrderRequired">₹0</strong>.</p>
+  <p class="fs-dialog-msg"><span>Current subtotal:</span> <strong id="minOrderCurrent">₹0</strong><br><span>Minimum order value:</span> <strong id="minOrderRequired">₹0</strong></p>
   <div style="background:var(--fs-surface-2);border-radius:12px;padding:12px;margin:0 0 18px;font-size:13px;">
     <div style="display:flex;justify-content:space-between;padding:4px 0;">
       <span style="color:var(--fs-ink-2);">Shortfall</span>
@@ -225,7 +239,7 @@ ob_start();
           <input type="hidden" id="hotelName"       value="<?= htmlspecialchars($publicUser['name']) ?>">
           <input type="hidden" id="hotelContact"    value="<?= htmlspecialchars($publicUser['phone']) ?>">
 
-          <div class="addr-accordion collapsed" id="addrAccordion">
+          <div class="addr-accordion collapsed" id="addrAccordion"<?= $hasSavedAddr ? '' : ' style="display:none"' ?>>
             <div class="addr-accordion-header" onclick="toggleAddrAccordion()" role="button" tabindex="0" aria-expanded="false">
               <div class="addr-accordion-title-left">
                 <span>Saved addresses</span>
@@ -344,11 +358,11 @@ ob_start();
 
           <!-- The address that will be used. Always visible outside the accordion. -->
           <div class="form-group" id="deliveryAddressWrap">
-            <label class="form-label c3-sr" for="deliveryAddress">Delivery address</label>
+            <label class="form-label<?= $hasSavedAddr ? ' c3-sr' : '' ?>" for="deliveryAddress">Delivery address<?= $hasSavedAddr ? '' : ' *' ?></label>
             <div class="addr-box">
               <textarea class="form-control" id="deliveryAddress"
                         placeholder="House / flat no., street, area, near landmark, city, PIN"
-                        autocomplete="street-address" rows="3"></textarea>
+                        autocomplete="street-address" rows="3"><?= htmlspecialchars($lastAddr) ?></textarea>
               <?= $locIconBtn ?>
             </div>
           </div>

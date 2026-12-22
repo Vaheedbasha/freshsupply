@@ -10,7 +10,7 @@ function adminAuthTop(string $subtitle): void { ?><!DOCTYPE html>
   <meta name="robots" content="noindex, nofollow">
   <title>FreshSupply Admin</title>
   <?= fs_brand_icons() ?>
-  <meta name="theme-color" content="#0E7A3A">
+  <meta name="theme-color" content="#1F3A2A">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-design.css', true)) ?>">
@@ -21,7 +21,7 @@ function adminAuthTop(string $subtitle): void { ?><!DOCTYPE html>
   <main class="login-wrap">
     <div class="login-card">
       <div class="login-brand">
-        <div class="login-mark" aria-hidden="true"><img src="<?= htmlspecialchars(assetUrl('assets/images/brand/symbol-on-green.svg', true)) ?>" alt="" width="26" height="26"></div>
+        <div class="login-mark" aria-hidden="true"><img src="<?= htmlspecialchars(assetUrl('assets/images/icons/icon-192.png', true)) ?>" alt="" width="52" height="52"></div>
         <div>
           <h1>FreshSupply</h1>
           <p><?= htmlspecialchars($subtitle) ?></p>

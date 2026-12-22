@@ -2382,6 +2382,34 @@ t('order notifications: the customer is notified at every stage (placed, confirm
     ok($m && $m['title'] === 'Order confirmed', 'an older processing order should read as confirmed');
     ok(fs_push_order_message('ORD-9', 'failed') !== null && fs_push_order_message('ORD-9', 'placed') !== null, 'placed or failed message missing');
 });
+t('signed-in checkout with no saved address: a plain address box, prefilled from the last order', function () use ($BASE, $pdo) {
+    $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['uxaddr_u@example.test']);
+    $uid = publicUser($pdo, 'uxaddr_u@example.test', 'UxAddr#Pass1');
+    $u = pubLoginClient($BASE, 'uxaddr_u@example.test', 'UxAddr#Pass1');
+    [, , , $first] = $u->req('GET', '/cart.php');
+    ok(preg_match('/id="addrAccordion"[^>]*display:none/', $first) === 1, 'the saved-address picker shows with nothing saved');
+    ok(strpos($first, 'Delivery address *') !== false, 'the address box has no visible label');
+    [, , $j] = $u->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000094', 'delivery_address' => '44 Prefill Road, Hyderabad 500081']));
+    ok(!empty($j['success']), 'could not place the order: ' . json_encode($j));
+    [, , , $second] = $u->req('GET', '/cart.php');
+    ok(strpos($second, '44 Prefill Road, Hyderabad 500081</textarea>') !== false, 'the last address is not filled in');
+    $js = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
+    ok(strpos($js, 'await saveCartAddress()') !== false && strpos($js, 'showCartAddrForm') === false, 'Place Order does not save an address being edited');
+    $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
+    $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$uid]);
+});
+t('route list: orders from earlier days sit in their own section; offers can be added from their page', function () use ($BASE, $pdo) {
+    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000093', 'delivery_address' => '3 Late Lane, Hyderabad 500081']));
+    $oid = $j['order_id'];
+    $pdo->prepare("UPDATE orders SET status='confirmed', delivery_date=? WHERE order_id=?")->execute([(new DateTime('-3 days', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'), $oid]);
+    $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
+    [, , , $route] = $a->req('GET', '/admin/delivery.php');
+    $at = strpos($route, 'class="rt-late"');
+    ok($at !== false && strpos($route, 'data-order="' . $oid . '"') > $at, 'an old order is mixed into today');
+    $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$oid]);
+    $src = file_get_contents(BASEPATH_T . '/offers.php');
+    ok(strpos($src, 'class="ofp-add"') !== false && strpos($src, 'Cart.set(') !== false, 'the Offers page has no Add button');
+});
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

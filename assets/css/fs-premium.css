@@ -1604,3 +1604,55 @@ button.veg-size::after { content: none !important; }
 .veggie-was { color: var(--fs-ink-3); font-weight: 600; text-decoration: line-through; }
 .acc-push-test { width: 100%; text-align: left; color: var(--fs-leaf); font-weight: 800; }
 .acc-push-test[hidden] { display: none; }
+
+/* offers page: add straight from the list */
+.ofp-add { flex: none; align-self: center; min-width: 72px; min-height: 44px; padding: 0 14px; border-radius: var(--fs-r-pill); border: 1.5px solid var(--fs-leaf); background: var(--fs-surface); color: var(--fs-leaf); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.ofp-add.is-in { background: var(--fs-leaf); color: #fff; }
+
+/* phone cart bar: the minimum-order line is the top of the bar, not a second card over the vegetables */
+.sticky-cart-bar { gap: 0; }
+.cart-bar-nudge, html[data-theme="dark"] .cart-bar-nudge { margin: 0; padding: 7px 18px 4px; border-radius: 20px 20px 0 0; background: var(--fs-bar-bg); box-shadow: 0 -2px 12px rgba(31,58,42,.18); }
+.cart-bar-nudge .cart-bar-note, html[data-theme="dark"] .cart-bar-nudge .cart-bar-note, .cart-bar-nudge[data-state="done"] .cart-bar-note { color: #fff; }
+.cart-bar-track, html[data-theme="dark"] .cart-bar-track { height: 3px; margin-top: 4px; background: rgba(255,255,255,.25); }
+.cart-bar-track b, .cart-bar-nudge[data-state="free"] .cart-bar-track b, .cart-bar-nudge[data-state="done"] .cart-bar-track b { background: #F2C14E; }
+.sticky-cart-btn { border-radius: 0 0 26px 26px !important; }
+body:has(.sticky-cart-bar.visible) main.page-wrapper { padding-bottom: calc(var(--bottom-nav-height) + 94px + env(safe-area-inset-bottom)); }
+
+/* iPhones zoom into any field set smaller than 16px. :not(#_) outranks the size set by each component. */
+@media (pointer: coarse), (max-width: 767px) {
+  input:not(#_):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([readonly]), select:not(#_), textarea:not(#_) { font-size: 16px !important; }
+}
+
+/* ── thumb-sized targets (44px). Where the control should look small, only its touch area grows. ── */
+@media (pointer: coarse), (max-width: 767px) {
+  .hdr-btn, .c3-back { position: relative; }
+  .hdr-btn::after, .c3-back::after { content: ""; position: absolute; inset: -6px -3px; }
+  .fs-offers-close { position: absolute; }
+  .fs-offers-close::after { content: ""; position: absolute; inset: -8px; }
+  .c3 .c3-step { height: 44px; }
+  .c3 .c3-step .cqty-btn { width: 42px !important; height: 44px !important; min-width: 42px; }
+  .c3 .c3-step .cqty-input { width: 54px !important; height: 44px !important; }
+  .veggie-card.in-cart .qty-btn.minus, .veggie-card.in-cart .qty-btn.plus { position: relative; }
+  .veggie-card.in-cart .qty-btn.minus::after, .veggie-card.in-cart .qty-btn.plus::after { content: ""; position: absolute; inset: -7px -4px; }
+}
+.auth-eye-btn { min-width: 44px; min-height: 44px; justify-content: center; right: 2px !important; }
+.auth-link-btn, .forgot-link { display: inline-flex !important; align-items: center; justify-content: center; min-height: 44px; }
+
+/* ── nothing smaller than 11.5px; long offer titles get a third line on a phone ── */
+.fs-offer-tag, .fs-offer .fs-offer-tag { font-size: 11.5px; }
+.c3-opt-s { font-size: 12.5px; }
+@media (max-width: 767px) { .fs-offer .fs-offer-title { -webkit-line-clamp: 4; line-clamp: 4; font-size: 15px; } .fs-offer .fs-offer-main { padding-right: 4px; } }
+
+/* the cart bar's button label is drawn by CSS, so it is translated here */
+html[lang="hi"] .sticky-cart-btn::after { content: "कार्ट देखें"; }
+html[lang="te"] .sticky-cart-btn::after { content: "కార్ట్ చూడండి"; }
+
+/* My Orders: names under the progress dots */
+.dash-progress-bar { margin-bottom: 4px; }
+.dash-plabels { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 12px; font-size: 11.5px; line-height: 1.25; color: var(--fs-ink-3); font-weight: 600; }
+.dash-plabels span { flex: 0 1 25%; text-align: center; }
+.dash-plabels span:first-child { text-align: left; }
+.dash-plabels span:last-child { text-align: right; }
+.dash-plabels span.on { color: var(--fs-leaf); font-weight: 800; }
+
+@media (max-width: 420px) { .ofp-photo { width: 60px; height: 60px; } .ofp-card { gap: 10px; } .ofp-add { min-width: 64px; padding: 0 10px; } }

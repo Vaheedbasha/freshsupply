@@ -50,7 +50,7 @@ ob_start();
 ?>
 <main class="page-wrapper" id="main-content" tabindex="-1">
 
-  <h2 style="font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Track Order</h2>
+  <h1 style="font-size:20px;font-weight:700;color:var(--text-primary);margin-bottom:6px;">Track Order</h1>
   <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;">Enter your Order ID and Phone number to track your delivery.</p>
 
   <?php if ($error): ?>
@@ -60,12 +60,12 @@ ob_start();
   <!-- Search form -->
   <form method="POST" style="background:var(--card-bg);border-radius:16px;padding:20px;max-width:480px;">
     <div style="margin-bottom:14px;">
-      <label style="display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:5px;">Order ID</label>
-      <input type="text" name="order_id" value="<?= htmlspecialchars($inputOrderId) ?>" placeholder="e.g. ORD-XXXXXXXX" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:inherit;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
+      <label style="display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:5px;" for="trackOrderId">Order ID</label>
+      <input type="text" id="trackOrderId" name="order_id" value="<?= htmlspecialchars($inputOrderId) ?>" placeholder="e.g. ORD-XXXXXXXX" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:inherit;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
     </div>
     <div style="margin-bottom:16px;">
-      <label style="display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:5px;">Phone Number</label>
-      <input type="tel" name="phone" value="<?= htmlspecialchars($inputPhone) ?>" placeholder="10-digit mobile number" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:inherit;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
+      <label style="display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:5px;" for="trackPhone">Phone Number</label>
+      <input type="tel" id="trackPhone" name="phone" autocomplete="tel" value="<?= htmlspecialchars($inputPhone) ?>" placeholder="10-digit mobile number" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:inherit;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
     </div>
     <button type="submit" class="btn-green" style="width:100%;height:48px;border:none;font-size:16px;font-weight:600;cursor:pointer;">Track Order</button>
   </form>
@@ -105,7 +105,7 @@ ob_start();
           <div style="width:32px;height:32px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;<?= $isFailed ? 'background:var(--fs-danger-bg);color:var(--fs-danger);' : ($done ? 'background:var(--green-primary);color:#fff;' : 'background:var(--fs-surface-2);color:var(--fs-ink-3);') ?>">
             <?= $isFailed ? '' : ($done ? '' : ($i+1)) ?>
           </div>
-          <div style="font-size:10px;color:<?= $done && !$isFailed ? 'var(--green-primary)' : 'var(--text-muted)' ?>;font-weight:500;"><?= $step[1] ?></div>
+          <div style="font-size:12.5px;color:<?= $done && !$isFailed ? 'var(--green-primary)' : 'var(--text-muted)' ?>;font-weight:500;"><?= $step[1] ?></div>
         </div>
         <?php if ($i < count($steps) - 1): ?>
         <div style="flex:0.5;height:2px;background:<?= ($done && !$isFailed) || ($status === 'failed' && $i < $currentStep - 1) ? 'var(--green-primary)' : 'var(--fs-line)' ?>;margin-bottom:18px;"></div>

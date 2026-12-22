@@ -154,16 +154,17 @@ async function loadSavedAddresses() {
     const data = await res.json();
     if (!data.success || !data.addresses || !data.addresses.length) {
       container.style.display = 'none';
-      // No saved addresses — auto-show inline address form for new users
-      const wrap = document.getElementById('deliveryAddressWrap');
-      if (wrap) wrap.style.display = 'none';
-      expandAddrAccordion();
-      showCartAddrForm();
+      // No saved addresses: the plain address box is all that is needed
+      const acc = document.getElementById('addrAccordion');
+      if (acc) acc.style.display = 'none';
       return;
     }
 
     _savedAddresses = data.addresses;
     container.style.display = 'block';
+    const accBox = document.getElementById('addrAccordion');
+    if (accBox) accBox.style.display = '';
+    if (!data.addresses.some(a => a.is_default)) data.addresses[0].is_default = 1;   // something is always chosen
     container.innerHTML = `
       ${data.addresses.map(a => {
         const addrParts = [
@@ -264,12 +265,13 @@ function selectSavedAddress(el, address) {
   el.querySelector('input[type="radio"]').checked = true;
 
   if (!address) {
-    // 'Enter new address' clicked → hide textarea, expand accordion + show form
-    const wrap = document.getElementById('deliveryAddressWrap');
-    if (wrap) wrap.style.display = 'none';
-    document.getElementById('deliveryAddress').value = '';
-    expandAddrAccordion();
-    showCartAddrForm();
+    // 'Enter new address': the same plain box as everyone else, empty
+    hideCartAddrForm();
+    const box = document.getElementById('deliveryAddress');
+    box.value = '';
+    setAddressDisplay(false);
+    updateAddrPreview('');
+    collapseAddrAccordion();
   } else {
     // Saved address selected → show textarea, fill it, hide form, collapse accordion
     const wrap = document.getElementById('deliveryAddressWrap');
@@ -280,33 +282,6 @@ function selectSavedAddress(el, address) {
     setAddressDisplay(true);
     collapseAddrAccordion();
   }
-}
-
-function showCartAddrForm() {
-  // Clear any saved address radio selection
-  document.querySelectorAll('.addr-select-option').forEach(o => {
-    o.classList.remove('selected');
-    const r = o.querySelector('input[type="radio"]');
-    if (r) r.checked = false;
-  });
-  // Reset form fields
-  document.getElementById('cartAddrLabel').value = 'Home';
-  // New addresses start with the account's own name and phone, so there is less to type
-  document.getElementById('cartAddrName').value = window.CUSTOMER_NAME || '';
-  document.getElementById('cartAddrLine1').value = '';
-  document.getElementById('cartAddrLine2').value = '';
-  document.getElementById('cartAddrCity').value = '';
-  document.getElementById('cartAddrState').value = '';
-  document.getElementById('cartAddrPincode').value = '';
-  document.getElementById('cartAddrPhone').value = window.CUSTOMER_PHONE || '';
-  document.getElementById('cartAddrDefault').checked = false;
-  document.getElementById('cartAddrId').value = '';
-  document.getElementById('cartAddrSaveText').textContent = 'Save Address';
-  // Show the form
-  document.getElementById('cartAddrForm').style.display = 'block';
-  // Scroll into view
-  const formEl = document.getElementById('cartAddrForm');
-  if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function editSavedAddress(id) {
@@ -355,11 +330,12 @@ async function saveCartAddress() {
   const isDefault    = document.getElementById('cartAddrDefault').checked;
 
   // Validation
-  if (!full_name) { showFsDialog('Missing Name', 'Please enter the recipient full name.'); return; }
-  if (!address_line1) { showFsDialog('Missing Address', 'Please enter address line 1.'); return; }
-  if (!city) { showFsDialog('Missing City', 'Please enter the city.'); return; }
-  if (!state) { showFsDialog('Missing State', 'Please select a state.'); return; }
-  if (!/^\d{6}$/.test(pincode)) { showFsDialog('Invalid Pincode', 'Please enter a valid 6-digit pincode.'); return; }
+  if (!full_name) { showFsDialog('Missing Name', 'Please enter the recipient full name.'); return false; }
+  if (!address_line1) { showFsDialog('Missing Address', 'Please enter address line 1.'); return false; }
+  if (!city) { showFsDialog('Missing City', 'Please enter the city.'); return false; }
+  if (!state) { showFsDialog('Missing State', 'Please select a state.'); return false; }
+  if (!/^\d{6}$/.test(pincode)) { showFsDialog('Invalid Pincode', 'Please enter a valid 6-digit pincode.'); return false; }
+  let saved = false;
 
   const btn     = document.getElementById('cartAddrSaveBtn');
   const btnText = document.getElementById('cartAddrSaveText');
@@ -401,6 +377,7 @@ async function saveCartAddress() {
       // so we re-apply our address after it completes
       await loadSavedAddresses();
       document.getElementById('deliveryAddress').value = filledAddress;
+      saved = true;
     } else {
       showFsDialog('Save Failed', data.message || 'Failed to save address.');
     }
@@ -412,6 +389,7 @@ async function saveCartAddress() {
     spinner.style.display = 'none';
     spinner.classList.remove('active');
   }
+  return saved;
 }
 
 function esc(str) {
@@ -790,6 +768,8 @@ async function submitOrder() {
   let customerName = '', customerPhone = '', deliveryAddress = '';
 
   if (customerType === 'public') {
+    const editForm = document.getElementById('cartAddrForm');
+    if (editForm && editForm.style.display === 'block' && !(await saveCartAddress())) return;
     customerName    = document.getElementById('hotelName')?.value               || '';
     customerPhone   = document.getElementById('hotelContact')?.value            || '';
     deliveryAddress = document.getElementById('deliveryAddress')?.value.trim()  || '';
@@ -1250,7 +1230,8 @@ function saveDraft() {
       note: val('orderInstructions'),
       dtype: (document.querySelector('input[name="deliveryType"]:checked') || {}).value || '',
       saved: sel && sel.value ? sel.value : '',
-      custom: (box && !box.readOnly && box.offsetParent !== null) ? box.value : '',
+      // an address the page filled in itself and nobody touched is not remembered: it would outrank a saved one later
+      custom: (box && !box.readOnly && box.offsetParent !== null && box.value !== box.defaultValue) ? box.value : '',
       form: formOpen ? { line1: val('cartAddrLine1'), line2: val('cartAddrLine2'), city: val('cartAddrCity'), state: val('cartAddrState'), pin: val('cartAddrPincode') } : null,
       geo: fsGeo,
     };
@@ -1299,14 +1280,8 @@ function applyDraft(d) {
       if (wrap) wrap.style.display = 'block';
       box.value = d.custom;
       updateAddrPreview(geo ? 'Current location' : 'New address');
-    } else if (d.form) {
-      const form = document.getElementById('cartAddrForm');
-      if (form && form.style.display === 'none') {
-        const add = document.getElementById('addr-new');
-        if (add) add.closest('.addr-select-option').click();
-      }
-      set('cartAddrLine1', d.form.line1); set('cartAddrLine2', d.form.line2);
-      set('cartAddrCity', d.form.city); set('cartAddrState', d.form.state); set('cartAddrPincode', d.form.pin);
+    } else if (d.form && !box.value) {
+      box.value = [d.form.line1, d.form.line2, d.form.city, d.form.state, d.form.pin].filter(Boolean).join(', ');
     }
   }
 

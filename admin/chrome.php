@@ -97,7 +97,7 @@ function adminChrome(string $active, string $title, array $admin, bool $isFull, 
 
 <header class="app-bar">
   <div class="app-bar-left">
-    <div class="app-bar-logo" aria-hidden="true"><img src="<?= $h(assetUrl('assets/images/brand/symbol-on-green.svg', true)) ?>" alt="" width="22" height="22"></div>
+    <div class="app-bar-logo" aria-hidden="true"><img src="<?= $h(assetUrl('assets/images/icons/icon-192.png', true)) ?>" alt="" width="36" height="36"></div>
     <div class="app-bar-title">FreshSupply <span class="app-bar-page"><?= $h($title) ?></span></div>
   </div>
   <div class="app-bar-actions">
@@ -175,7 +175,7 @@ function syncAdminThemeButton(){
   var dark=document.body.classList.contains('dark-mode');
   var b=document.getElementById('adminThemeToggle');
   if(b){b.setAttribute('aria-pressed',dark?'true':'false');b.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');}
-  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#0B3D22':'#0E7A3A');
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#17261D':'#1F3A2A');
 }
 function toggleAdminTheme(){
   document.body.classList.toggle('dark-mode');

@@ -38,6 +38,7 @@ ob_start();
           <?php endif; ?>
           <?php if (!empty($o['left'])): ?><span class="ofp-left"><?= htmlspecialchars($o['left']) ?></span><?php endif; ?>
         </div>
+        <?php if (!empty($o['veg_id'])): ?><button type="button" class="ofp-add" data-veg="<?= htmlspecialchars($o['veg_id']) ?>" aria-label="Add <?= htmlspecialchars($o['title']) ?> to cart">Add</button><?php endif; ?>
       </li>
       <?php endforeach; ?>
     </ul>
@@ -46,6 +47,38 @@ ob_start();
     <a class="ofp-cta" href="index.php" onclick="try{localStorage.removeItem('fs_offers_closed')}catch(e){}">Order from the shop</a>
   </div>
 </main>
+<script>
+// "Add" puts one pack (250 g, or 1 piece) in the cart at today's price; once there, it opens the cart
+(function () {
+  var list = null;
+  function paint() {
+    document.querySelectorAll('.ofp-add').forEach(function (b) {
+      var inCart = typeof Cart !== 'undefined' && Cart.has(b.dataset.veg);
+      b.classList.toggle('is-in', inCart);
+      b.textContent = inCart ? 'View cart' : 'Add';
+    });
+  }
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest ? e.target.closest('.ofp-add') : null;
+    if (!b) return;
+    var id = b.dataset.veg;
+    if (Cart.has(id)) { window.location.href = 'cart.php'; return; }
+    b.disabled = true;
+    try {
+      if (!list) { var d = await (await fetch('api/vegetables.php?action=list')).json(); list = d.success ? d.vegetables : null; }
+      var v = (list || []).find(function (x) { return x.veg_id === id; });
+      if (!v) throw new Error('gone');
+      var max = parseInt(v.max_qty, 10) || 10;
+      Cart.set(v.veg_id, v.name, v.image_url || '', Math.min(v.unit === 'Kg' ? 0.25 : 1, max), parseFloat(v.price), v.unit, max);
+      paint();
+    } catch (x) {
+      b.textContent = 'Try again';
+    }
+    b.disabled = false;
+  });
+  window.addEventListener('DOMContentLoaded', paint);
+})();
+</script>
 <?php
 $pageBody = ob_get_clean();
 include 'components/layout.php';

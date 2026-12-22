@@ -198,6 +198,7 @@ document.addEventListener('keydown', function(e) {
 })();
 
 let vegData = [];
+const openVegCards = new Set();   // phone cards left open stay open after a save
 loadInventory();
 
 async function loadInventory() {
@@ -294,30 +295,37 @@ function renderCards() {
       <div class="veg-card-info"><div class="veg-card-name">${esc(v.name)}</div><div class="veg-card-meta">&#8377;${v.price} / ${esc(v.unit)}</div></div>
       <button type="button" onclick="toggleVeg(${v.id})" class="badge ${v.is_available ? 'status-confirmed' : 'status-failed'}">${v.is_available ? 'Active' : 'Off'}</button>
     </div>
-    <div class="veg-card-field"><label for="cname-${v.id}">Name</label><input type="text" value="${esc(v.name)}" id="cname-${v.id}"></div>
-    <div class="veg-card-two">
-      <div class="veg-card-field"><label for="cprice-${v.id}">Price (&#8377;)</label><input type="number" value="${v.price}" id="cprice-${v.id}" min="0" step="0.5"></div>
-      <div class="veg-card-field"><label for="cunit-${v.id}">Unit</label><select id="cunit-${v.id}">${unitOptions(v.unit)}</select></div>
-    </div>
-    <div class="veg-card-field"><label for="cmax-${v.id}">Max per order (${esc(v.unit)})</label><input type="number" value="${maxOf(v)}" id="cmax-${v.id}" min="1" max="100" step="1"></div>
-    <div class="veg-card-two">
-      <div class="veg-card-field"><label for="cstock-${v.id}">Stock (${esc(v.unit)})</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${v.stock_qty === null || v.stock_qty === undefined ? '' : v.stock_qty}" id="cstock-${v.id}" placeholder="Not counted"></div>
-      <div class="veg-card-field"><label for="calert-${v.id}">Alert at</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${v.low_stock_at === null || v.low_stock_at === undefined ? '' : v.low_stock_at}" id="calert-${v.id}" placeholder="${LOW_DEFAULT}"></div>
+    <div class="veg-quick">
+      <div class="veg-card-field"><label for="cprice-${v.id}">Price (&#8377;) per ${esc(v.unit)}</label><input type="number" inputmode="decimal" value="${v.price}" id="cprice-${v.id}" min="0" step="0.5"></div>
+      <button type="button" onclick="saveCardVeg(${v.id})" class="btn-green">Save</button>
     </div>
     ${stockNote(v)}
-    <div class="veg-card-field"><label for="cimg-${v.id}">Image URL</label>
-      <div class="vt-img">
-        <input type="text" value="${esc(v.image_url || '')}" id="cimg-${v.id}" placeholder="Image URL">
-        <label class="btn-outline vt-upload"><input type="file" accept="image/*" id="cfile-${v.id}" onchange="uploadCardVegImage(${v.id}, this)" hidden>${ICON_UPLOAD} Upload</label>
+    <div id="csave-${v.id}" class="vt-msg" role="status"></div>
+    <details class="veg-more" data-veg="${v.id}"${openVegCards.has(v.id) ? ' open' : ''}>
+      <summary>Edit details</summary>
+      <div class="veg-card-field"><label for="cname-${v.id}">Name</label><input type="text" value="${esc(v.name)}" id="cname-${v.id}"></div>
+      <div class="veg-card-two">
+        <div class="veg-card-field"><label for="cunit-${v.id}">Unit</label><select id="cunit-${v.id}">${unitOptions(v.unit)}</select></div>
+        <div class="veg-card-field"><label for="cmax-${v.id}">Max per order</label><input type="number" value="${maxOf(v)}" id="cmax-${v.id}" min="1" max="100" step="1"></div>
       </div>
-      <span id="cupload-status-${v.id}" class="vt-msg"></span>
-    </div>
-    <div class="veg-card-actions">
-      <button type="button" onclick="saveCardVeg(${v.id})" class="btn-green">Save</button>
-      <button type="button" onclick="deleteVeg(${v.id}, '${esc(v.name)}')" class="btn-outline btn-icon" aria-label="Delete ${esc(v.name)}" title="Delete">${ICON_TRASH}</button>
-    </div>
-    <div id="csave-${v.id}" class="vt-msg"></div>
+      <div class="veg-card-two">
+        <div class="veg-card-field"><label for="cstock-${v.id}">Stock (${esc(v.unit)})</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${v.stock_qty === null || v.stock_qty === undefined ? '' : v.stock_qty}" id="cstock-${v.id}" placeholder="Not counted"></div>
+        <div class="veg-card-field"><label for="calert-${v.id}">Alert at</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${v.low_stock_at === null || v.low_stock_at === undefined ? '' : v.low_stock_at}" id="calert-${v.id}" placeholder="${LOW_DEFAULT}"></div>
+      </div>
+      <div class="veg-card-field"><label for="cimg-${v.id}">Image URL</label>
+        <div class="vt-img">
+          <input type="text" value="${esc(v.image_url || '')}" id="cimg-${v.id}" placeholder="Image URL">
+          <label class="btn-outline vt-upload"><input type="file" accept="image/*" id="cfile-${v.id}" onchange="uploadCardVegImage(${v.id}, this)" hidden>${ICON_UPLOAD} Upload</label>
+        </div>
+        <span id="cupload-status-${v.id}" class="vt-msg"></span>
+      </div>
+      <div class="veg-card-actions">
+        <button type="button" onclick="saveCardVeg(${v.id})" class="btn-green">Save</button>
+        <button type="button" onclick="deleteVeg(${v.id}, '${esc(v.name)}')" class="btn-outline btn-icon" aria-label="Delete ${esc(v.name)}" title="Delete">${ICON_TRASH}</button>
+      </div>
+    </details>
   </div>`).join('');
+  container.querySelectorAll('details.veg-more').forEach(d => d.addEventListener('toggle', () => { const id = Number(d.dataset.veg); if (d.open) openVegCards.add(id); else openVegCards.delete(id); }));
 }
 
 function toggleAddForm() { const f=document.getElementById('addVegForm'); const o=f.style.display!=='block'; f.style.display=o?'block':'none'; document.getElementById('addFormToggleIcon').textContent=o?'−':'+'; }

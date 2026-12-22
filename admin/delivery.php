@@ -48,17 +48,25 @@ try {
     $dbError = true;
 }
 
+// Orders left over from earlier days are kept apart, so today's round is not buried under them
+$late = []; $current = [];
+foreach ($stops as $s) { if ($s['delivery_date'] < $date) $late[] = $s; else $current[] = $s; }
+
 // Group by PIN code (the first 6-digit number in the address); the biggest areas first
-$groups = [];
-foreach ($stops as $s) {
-    $pin = preg_match('/\b([1-9]\d{5})\b/', (string)$s['delivery_address'], $m) ? $m[1] : '';
-    $groups[$pin][] = $s;
-}
-uksort($groups, function ($a, $b) use ($groups) {
-    if ($a === '' xor $b === '') return $a === '' ? 1 : -1;
-    return count($groups[$b]) <=> count($groups[$a]) ?: strcmp($a, $b);
-});
-$totalDue = 0.0; foreach ($stops as $s) $totalDue += (float)$s['total'];
+$byPin = function (array $list): array {
+    $groups = [];
+    foreach ($list as $s) {
+        $pin = preg_match('/\b([1-9]\d{5})\b/', (string)$s['delivery_address'], $m) ? $m[1] : '';
+        $groups[$pin][] = $s;
+    }
+    uksort($groups, function ($a, $b) use ($groups) {
+        if ($a === '' xor $b === '') return $a === '' ? 1 : -1;
+        return count($groups[$b]) <=> count($groups[$a]) ?: strcmp((string)$a, (string)$b);
+    });
+    return $groups;
+};
+$due = fn(array $list) => array_sum(array_map(fn($s) => (float)$s['total'], $list));
+$totalDue = $due($current);
 ?><!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -103,6 +111,9 @@ $totalDue = 0.0; foreach ($stops as $s) $totalDue += (float)$s['total'];
 .rt-upi{display:none}
 .rt-msg{margin-top:8px;font-size:13px;font-weight:700;min-height:18px}
 .rt-empty{padding:30px 10px;text-align:center;color:var(--fs-ink-3);font-size:15px}
+.rt-late{margin-top:22px;border-top:1px solid var(--fs-line)}
+.rt-late>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 2px;font-size:15px;font-weight:800;color:var(--fs-ink)}
+.rt-late>summary small{font-weight:600;color:var(--fs-ink-3);font-size:13px}
 </style></head><body>
 <?php adminThemeInit(); ?>
 <?php adminChrome('delivery', 'Route list', $admin, $isFull, null); ?>
@@ -112,15 +123,20 @@ $totalDue = 0.0; foreach ($stops as $s) $totalDue += (float)$s['total'];
       <a href="delivery.php" class="<?= $day === 'today' ? 'on' : '' ?>"<?= $day === 'today' ? ' aria-current="page"' : '' ?>>Today (<?= (int)$counts['today'] ?>)</a>
       <a href="delivery.php?day=tomorrow" class="<?= $day === 'tomorrow' ? 'on' : '' ?>"<?= $day === 'tomorrow' ? ' aria-current="page"' : '' ?>>Tomorrow (<?= (int)$counts['tomorrow'] ?>)</a>
     </nav>
-    <span class="rt-sum"><?= count($stops) ?> to go<?= $day === 'today' ? ' &middot; ' . $doneToday . ' done' : '' ?> &middot; &#8377;<?= $h(fs_money($totalDue)) ?> to collect</span>
+    <span class="rt-sum"><?= count($current) ?> to go<?= $day === 'today' ? ' &middot; ' . $doneToday . ' done' : '' ?> &middot; &#8377;<?= $h(fs_money($totalDue)) ?> to collect</span>
   </div>
 
   <?php if ($dbError): ?><div class="app-alert app-alert-error" role="alert">The route list could not be loaded. Please try again.</div>
-  <?php elseif (!$stops): ?><div class="rt-empty"><?= $day === 'today' ? 'Nothing left to deliver. Good work.' : 'No deliveries are planned for tomorrow yet.' ?></div>
+  <?php elseif (!$current): ?><div class="rt-empty"><?= $day === 'today' ? 'Nothing left to deliver. Good work.' : 'No deliveries are planned for tomorrow yet.' ?></div>
   <?php endif; ?>
 
-  <?php foreach ($groups as $pin => $list): ?>
-  <div class="rt-pin"><span><?= $pin !== '' ? 'PIN ' . $h($pin) : 'No PIN in the address' ?></span><span><?= count($list) ?> stop<?= count($list) === 1 ? '' : 's' ?></span></div>
+  <?php foreach (['current' => $current, 'late' => $late] as $section => $sectionStops): if (!$sectionStops) continue; ?>
+  <?php if ($section === 'late'): ?>
+  <details class="rt-late"<?= $current ? '' : ' open' ?>>
+    <summary>Earlier days, not delivered (<?= count($late) ?>) <small>&#8377;<?= $h(fs_money($due($late))) ?> to collect</small></summary>
+  <?php endif; ?>
+  <?php foreach ($byPin($sectionStops) as $pin => $list): ?>
+  <div class="rt-pin"><span><?= (string)$pin !== '' ? 'PIN ' . $h($pin) : 'No PIN in the address' ?></span><span><?= count($list) ?> stop<?= count($list) === 1 ? '' : 's' ?></span></div>
   <ul class="rt-list">
     <?php foreach ($list as $s):
         $st = (string)$s['status'];
@@ -132,12 +148,12 @@ $totalDue = 0.0; foreach ($stops as $s) $totalDue += (float)$s['total'];
         $map = ($s['geo_lat'] !== null && $s['geo_lng'] !== null)
             ? fs_maps_url((float)$s['geo_lat'], (float)$s['geo_lng'])
             : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode((string)$s['delivery_address']);
-        $late = $s['delivery_date'] < $ist->format('Y-m-d');
+        $isLate = $s['delivery_date'] < $ist->format('Y-m-d');
         $note = trim(preg_replace('/\[Payment:[^\]]*\]/', '', (string)$s['instructions']));
     ?>
     <li class="rt-stop<?= $out ? ' is-out' : '' ?>" data-order="<?= $h($s['order_id']) ?>" data-status="<?= $h($st) ?>">
       <div class="rt-row1">
-        <div><div class="rt-name"><?= $h($s['hotel_name']) ?></div><div class="rt-id"><?= $h($s['order_id']) ?><?= $late ? ' &middot; was for ' . $h(date('j M', strtotime($s['delivery_date']))) : '' ?></div></div>
+        <div><div class="rt-name"><?= $h($s['hotel_name']) ?></div><div class="rt-id"><?= $h($s['order_id']) ?><?= $isLate ? ' &middot; was for ' . $h(date('j M', strtotime($s['delivery_date']))) : '' ?></div></div>
         <span class="rt-st" style="background:<?= $out ? 'var(--st-out-bg)' : 'var(--st-confirmed-bg)' ?>;color:<?= $out ? 'var(--st-out-fg)' : 'var(--st-confirmed-fg)' ?>"><?= $out ? 'On the way' : ($st === 'pending' ? 'Not confirmed' : 'Ready') ?></span>
       </div>
       <p class="rt-addr"><?= nl2br($h($s['delivery_address'])) ?></p>
@@ -166,6 +182,8 @@ $totalDue = 0.0; foreach ($stops as $s) $totalDue += (float)$s['total'];
     </li>
     <?php endforeach; ?>
   </ul>
+  <?php endforeach; ?>
+  <?php if ($section === 'late'): ?></details><?php endif; ?>
   <?php endforeach; ?>
 </div>
 <script>
