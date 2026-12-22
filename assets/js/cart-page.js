@@ -160,7 +160,7 @@ function chosenSlot() {
 function onDeliveryTypeChange() { updateSlots(); }
 
 // ══════════════════════════════════════════════════════════════
-// AREA (optional). Picked by hand, read from the typed address, or suggested by the location.
+// AREA (required). Picked by hand, read from the typed address, or suggested by the location.
 // ══════════════════════════════════════════════════════════════
 let areaFrom = '';   // '', 'hand', 'text' or 'gps'
 
@@ -900,6 +900,10 @@ async function submitOrder() {
     if (!customerName)   { showFsDialog('Missing Name', 'Please enter your name.'); return; }
     if (!customerPhone)  { showFsDialog('Missing Phone', 'Please enter your phone number.'); return; }
     if (!deliveryAddress){ showFsDialog('Missing Address', 'Please enter your delivery address.'); return; }
+  }
+
+  if (document.getElementById('deliveryArea') && !document.getElementById('deliveryArea').value) {
+    showFsDialog('Choose your area', 'Please choose your area, or the nearest one.'); return;
   }
 
   // ── Delivery fee ───────────────────────────────────────────

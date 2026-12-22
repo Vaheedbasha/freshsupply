@@ -45,6 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
     if ($orderId && in_array($newStatus, $validStatuses)) {
         if ($newStatus === 'failed' && !$failureReason) { $msg = 'Failure reason is required when marking an order as failed.'; }
         else {
+            if ($newStatus === 'out_for_delivery') fs_start_eta($orderId);
             try { db()->prepare('UPDATE orders SET status=?, failure_reason=? WHERE order_id=?')->execute([$newStatus, $failureReason ?: null, $orderId]); $msg = 'Status updated successfully.'; }
             catch (Exception $e) { $msg = 'Failed to update status.'; }
         }
@@ -264,10 +265,11 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
         $dateNice = date('D, d M', strtotime($o['delivery_date']));
         $slotNice = fs_slot_label($o['delivery_slot'] ?? '');
         if ($slotNice !== '') $dateNice .= ', ' . $slotNice;
+        $etaNice = $o['status'] === 'out_for_delivery' ? fs_eta_label($o['eta_at'] ?? null) : '';
       ?>
       <div class="order-card" data-order-id="<?= htmlspecialchars($o['order_id']) ?>" data-status="<?= htmlspecialchars($o['status']) ?>" data-wa-paidmode="<?= htmlspecialchars($paid['mode']) ?>"
            data-wa-phone="<?= htmlspecialchars($waPhone) ?>" data-wa-name="<?= htmlspecialchars($customerName) ?>" data-wa-total="<?= htmlspecialchars(fs_money($o['total'])) ?>"
-           data-wa-date="<?= htmlspecialchars($dateNice) ?>" data-wa-items="<?= htmlspecialchars($itemsLine) ?>" data-wa-pay="<?= htmlspecialchars(strtolower($paymentMethod)) ?>"
+           data-wa-date="<?= htmlspecialchars($dateNice) ?>" data-wa-eta="<?= htmlspecialchars($etaNice) ?>" data-wa-items="<?= htmlspecialchars($itemsLine) ?>" data-wa-pay="<?= htmlspecialchars(strtolower($paymentMethod)) ?>"
            data-wa-reason="<?= htmlspecialchars((string)($o['failure_reason'] ?? '')) ?>">
         <div class="order-card-header" onclick="toggleOrderDetail(this, '<?= htmlspecialchars($o['order_id']) ?>')">
           <div class="order-card-left">
@@ -282,7 +284,7 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
                 <span class="badge order-card-badge" style="background:<?= $bg ?>;color:<?= $col ?>;"><?= ucfirst(str_replace('_',' ', $o['status'])) ?></span>
               </div>
               <div class="order-card-items"><?= htmlspecialchars($itemsLine) ?></div>
-              <div class="order-card-when">Deliver <?= htmlspecialchars($dateNice) ?> &middot; <?= htmlspecialchars($paid["mode"] !== "" ? fs_pay_mode_label($paid["mode"]) : "Cash or UPI") ?><?= !empty($o['rating']) ? ' &middot; Rated ' . (int)$o['rating'] . '/5' : '' ?></div>
+              <div class="order-card-when">Deliver <?= htmlspecialchars($dateNice) ?> &middot; <?= htmlspecialchars($paid["mode"] !== "" ? fs_pay_mode_label($paid["mode"]) : "Cash or UPI") ?><?= !empty($o['rating']) ? ' &middot; Rated ' . (int)$o['rating'] . '/5' : '' ?><?= $etaNice !== '' ? ' &middot; Arriving by ' . htmlspecialchars($etaNice) : '' ?></div>
             </div>
           </div>
           <div class="order-card-right">
@@ -448,7 +450,7 @@ function sendWhatsApp(card) {
   const cod = d.waPay !== 'razorpay' && !d.waPaidmode;
   let m;
   if (status === 'out_for_delivery') {
-    m = 'Hi ' + first + ', your FreshSupply order ' + id + ' is on the way.' + (cod ? '\nPlease keep Rs ' + d.waTotal + ' ready (cash on delivery).' : '\nIt is already paid, nothing to pay.');
+    m = 'Hi ' + first + ', your FreshSupply order ' + id + ' is on the way.' + (d.waEta ? ' It should reach you by ' + d.waEta + '.' : '') + (cod ? '\nPlease keep Rs ' + d.waTotal + ' ready (cash on delivery).' : '\nIt is already paid, nothing to pay.');
   } else if (status === 'delivered') {
     m = 'Hi ' + first + ', your FreshSupply order ' + id + ' has been delivered. Thank you!\nIf anything is not right, reply here and we will fix it.';
   } else if (status === 'failed' || status === 'cancelled') {
@@ -529,7 +531,8 @@ async function updateOrderStatus(btn, orderId) {
           body: JSON.stringify({ order_id: orderId, status: newStatus, failure_reason: failInput.value.trim() || null }) });
     const data = await res.json();
     if (data.success) {
-      msgEl.textContent = data.message || 'Status updated!';
+      cardEl.dataset.waEta = data.eta || '';
+      msgEl.textContent = data.eta ? 'Status updated. Customer is told: arriving by ' + data.eta : data.message || 'Status updated!';
       msgEl.className = 'status-msg success';
       if (newStatus === 'delivered') {
         const card0 = btn.closest('.order-card');

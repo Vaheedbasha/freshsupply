@@ -243,7 +243,7 @@ $settingMeta = [
       <div class="form-group">
         <label for="s_delivery_areas">Areas</label>
         <textarea id="s_delivery_areas" name="setting[delivery_areas]" class="form-control" rows="14" maxlength="6000" style="height:auto;padding:10px 14px;"><?= htmlspecialchars(trim($settings['delivery_areas'] ?? '') !== '' ? $settings['delivery_areas'] : FS_DEFAULT_AREAS) ?></textarea>
-        <div class="hint">One area per line: <strong>Name | minutes to reach | latitude,longitude</strong>. Only the name is required; without minutes it is 30-40. A name written twice is shown once. The point lets "use my location" suggest the area.</div>
+        <div class="hint">One area per line: <strong>Name | km from the shop | latitude,longitude</strong>. Only the name is required. The distance sets the arrival time the customer is told when delivery starts: about 30 minutes close by, up to 60 for the farthest (45 without a distance). A name written twice is shown once. The point lets "use my location" suggest the area.</div>
       </div>
       <div class="form-group">
         <label for="s_delivery_pins">PIN codes you deliver to</label>

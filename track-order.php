@@ -115,6 +115,10 @@ ob_start();
       </div>
     </div>
 
+    <?php if ($status === 'out_for_delivery' && fs_eta_label($order['eta_at'] ?? null) !== ''): ?>
+    <div class="dash-eta"><span>Arriving by</span> <strong><?= htmlspecialchars(fs_eta_label($order['eta_at'])) ?></strong></div>
+    <?php endif; ?>
+
     <!-- Order details -->
     <div style="border-top:1px solid var(--border);padding-top:16px;">
       <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;">

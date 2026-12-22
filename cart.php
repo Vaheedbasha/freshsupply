@@ -397,14 +397,14 @@ ob_start();
           </div>
 
           <div class="form-group c3-area">
-            <label class="form-label" for="deliveryArea"><span>Area in Guntakal</span> <em>Optional</em></label>
+            <label class="form-label" for="deliveryArea"><span>Area in Guntakal</span> *</label>
             <select class="form-control c3-pick" id="deliveryArea">
               <option value="">Choose your area</option>
-              <?php foreach (fs_area_list() as $a): ?><option value="<?= htmlspecialchars($a['name']) ?>" data-minutes="<?= htmlspecialchars($a['minutes']) ?>"><?= htmlspecialchars($a['name']) ?></option>
+              <?php foreach (fs_area_list() as $a): ?><option value="<?= htmlspecialchars($a['name']) ?>" data-minutes="<?= fs_eta_minutes($a['km']) ?>"><?= htmlspecialchars($a['name']) ?></option>
               <?php endforeach; ?>
             </select>
             <p class="c3-area-note" id="areaNote" role="status" data-minutes="<?= FS_DEFAULT_MINUTES ?>" hidden></p>
-            <p class="c3-town">We deliver only in Guntakal.</p>
+            <p class="c3-town"><span>We deliver only in Guntakal.</span> <span>Not listed? Pick the nearest one.</span></p>
           </div>
 
           <?php if (!$pubLoggedIn): ?>

@@ -79,7 +79,7 @@ function order(array $over = []): array {
     global $tomato, $date;
     return array_replace([
         'items' => [['id' => $tomato['id'], 'name' => 'Tomato', 'qty' => 3, 'unit' => 'Kg', 'price' => 40]],
-        'customer_name' => 'Sec Test', 'customer_phone' => '9000000099', 'delivery_address' => 'Test Street 1',
+        'customer_name' => 'Sec Test', 'customer_phone' => '9000000099', 'delivery_address' => 'Test Street 1', 'delivery_area' => 'Tilak Nagar',
         'delivery_date' => $date, 'payment_method' => 'cod', 'delivery_type' => 'next_day',
         // What the old browser code sent; the server must not rely on these.
         'subtotal' => 300, 'delivery_fee' => 39, 'total' => 339,
@@ -1890,7 +1890,7 @@ t('delivery role: made on the Team page, sees only the route list, can start and
     $pdo->prepare("UPDATE orders SET status='confirmed', delivery_date=? WHERE order_id=?")->execute([(new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'), $oid]);
     $drv = adminLogin($BASE, 'van_driver', 'Longenough-123');
     [$s, , , $route] = $drv->req('GET', '/admin/delivery.php');
-    ok($s === 200 && strpos($route, $oid) !== false && strpos($route, 'PIN 515801') !== false && strpos($route, 'data-start') !== false, "the route list does not show the order grouped by PIN (HTTP $s)");
+    ok($s === 200 && strpos($route, $oid) !== false && strpos($route, '<div class="rt-pin"><span>Tilak Nagar') !== false && strpos($route, 'data-start') !== false, "the route list does not show the order grouped by area (HTTP $s)");
     ok(strpos($route, 'vegetables.php') === false && strpos($route, 'customers.php') === false && strpos($route, 'settings.php') === false, 'the delivery menu shows pages that are not theirs');
     foreach (['/admin/orders.php', '/admin/index.php'] as $path) {
         [$s, $h] = $drv->req('GET', $path);
@@ -2393,7 +2393,7 @@ t('signed-in checkout with no saved address: a plain address box, prefilled from
     [, , $j] = $u->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000094', 'delivery_address' => '44 Prefill Road, Guntakal 515801']));
     ok(!empty($j['success']), 'could not place the order: ' . json_encode($j));
     [, , , $second] = $u->req('GET', '/cart.php');
-    ok(strpos($second, '44 Prefill Road, Guntakal 515801</textarea>') !== false, 'the last address is not filled in');
+    ok(strpos($second, '44 Prefill Road, Guntakal 515801, Tilak Nagar</textarea>') !== false, 'the last address is not filled in');
     $js = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
     ok(strpos($js, 'await saveCartAddress()') !== false && strpos($js, 'showCartAddrForm') === false, 'Place Order does not save an address being edited');
     $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
@@ -2413,11 +2413,12 @@ t('route list: orders from earlier days sit in their own section; offers can be 
 });
 echo "\nGuntakal areas and time slots\n";
 t('areas: a name written twice is listed once, and is added to an address only if missing', function () {
-    $list = fs_area_list("# A\nV.V. Nagar | 30-45\nVV Nagar\nv v nagar\nTilak Nagar | soon | 15.16,77.38");
-    ok(count($list) === 2 && $list[0]['minutes'] === '30-45' && $list[1]['minutes'] === '30-40' && $list[1]['lat'] === 15.16, 'list wrong: ' . json_encode($list));
+    $list = fs_area_list("# A\nV.V. Nagar | 1.5 km\nVV Nagar\nv v nagar\nTilak Nagar | soon | 15.16,77.38");
+    ok(count($list) === 2 && $list[0]['km'] === 1.5 && $list[1]['km'] === null && $list[1]['lat'] === 15.16, 'list wrong: ' . json_encode($list));
     $all = array_map(fn($a) => fs_area_key($a['name']), fs_area_list(FS_DEFAULT_AREAS));
-    ok(count($all) === count(array_unique($all)) && count($all) === 26, 'the built-in list is wrong');
-    ok(!fs_area_find('Kuruva Geri') && !fs_area_find('BSS Colony') && fs_area_find('Tin Line')['minutes'] === '30-40', 'removed area or default time wrong');
+    ok(count($all) === count(array_unique($all)) && count($all) === 23, 'the built-in list is wrong');
+    ok(!fs_area_find('Kuruva Geri') && !fs_area_find('Tin Line') && !fs_area_find('Old Guntakal') && fs_area_find('Valmiki Circle')['km'] === 3.3, 'removed or added area wrong');
+    ok(fs_eta_minutes(0.5) === 35 && fs_eta_minutes(1.8) === 45 && fs_eta_minutes(3.3) === 60 && fs_eta_minutes(12.0) === 60 && fs_eta_minutes(0.0) === 30 && fs_eta_minutes(null) === 45, 'arrival minutes outside 30 to 60');
     ok(count(fs_slot_list(FS_DEFAULT_SLOTS)) === 13, 'the default slots are not hourly');
     ok(fs_address_with_area('12 Road, VV Nagar, Guntakal', 'V.V. Nagar') === '12 Road, VV Nagar, Guntakal', 'the area was added twice');
     ok(fs_address_with_area('12 Road, ', 'Tilak Nagar') === '12 Road, Tilak Nagar', 'the area was not added');
@@ -2436,10 +2437,14 @@ t('orders: area and slot are saved once; other towns, unknown slots and far pins
     $sheet = fs_sheet_payload(fs_order_row($j['order_id']), 'new');
     ok(strpos($sheet['instructions'], 'Time slot: 7 AM') === 0, 'the sheet does not get the slot');
 
-    $k = $place(['delivery_address' => 'Area Far Street', 'delivery_area' => 'Somewhere Else', 'geo_lat' => 17.385044, 'geo_lng' => 78.486671]);
-    ok(!empty($k['success']), 'an unknown area broke the order: ' . json_encode($k));
+    foreach (['', 'Somewhere Else'] as $noArea) {
+        $n = $place(['delivery_address' => 'No Area Street', 'delivery_area' => $noArea]);
+        ok(empty($n['success']) && strpos((string)($n['message'] ?? ''), 'choose your area') !== false, "an order without a listed area was accepted ($noArea)");
+    }
+    $k = $place(['delivery_address' => 'Area Far Street', 'geo_lat' => 17.385044, 'geo_lng' => 78.486671]);
+    ok(!empty($k['success']), 'the order with a far pin was refused: ' . json_encode($k));
     $q->execute([$k['order_id']]); $r2 = $q->fetch(PDO::FETCH_ASSOC);
-    ok($r2['delivery_area'] === null && $r2['geo_lat'] === null && $r2['delivery_address'] === 'Area Far Street', 'unknown area or far pin kept: ' . json_encode($r2));
+    ok($r2['geo_lat'] === null && $r2['delivery_address'] === 'Area Far Street, Tilak Nagar', 'far pin kept: ' . json_encode($r2));
 
     $far = $place(['delivery_address' => '1 Road, Hyderabad 500081']);
     ok(empty($far['success']) && strpos((string)($far['message'] ?? ''), 'only in Guntakal') !== false, 'another town was accepted');
@@ -2478,6 +2483,30 @@ t('rating an order: only the owner of a delivered order, and the shop sees it', 
     ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
     [, , , $html] = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345')->req('GET', '/admin/orders.php?search=' . rawurlencode($j['order_id']));
     ok(strpos($html, 'Customer rating') !== false && strpos($html, 'Fresh and quick') !== false, 'the shop does not see the rating');
+    $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
+});
+
+t('starting a delivery gives an arrival time 30 to 60 minutes ahead, and the customer sees it', function () use ($BASE, $pdo) {
+    publicUser($pdo, 'eta_a@example.test', 'Eta#Pass12');
+    $a = pubLoginClient($BASE, 'eta_a@example.test', 'Eta#Pass12');
+    [, , $j] = $a->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000087', 'delivery_address' => 'Arrival Street', 'delivery_area' => 'Maniyars Colony']));
+    ok(!empty($j['success']), 'order refused: ' . json_encode($j));
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $admin = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345')->withCsrf();
+    $before = time();
+    [, , $s] = $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $j['order_id'], 'status' => 'out_for_delivery']);
+    ok(!empty($s['success']) && preg_match('/^\d{1,2}:\d\d [AP]M$/', (string)($s['eta'] ?? '')), 'no arrival time: ' . json_encode($s));
+    $q = $pdo->prepare('SELECT eta_at FROM orders WHERE order_id=?'); $q->execute([$j['order_id']]); $etaAt = (string)$q->fetchColumn();
+    $mins = (strtotime($etaAt) - $before) / 60;
+    ok($mins > 59 && $mins < 62, "the farthest area should be about 60 minutes, got $mins");
+    ok(strpos(fs_push_order_message($j['order_id'], 'out_for_delivery')['body'], 'by ' . $s['eta']) !== false, 'the notification has no arrival time');
+    [, , $hist] = $a->req('GET', '/api/orders.php?action=history');
+    ok(($hist['orders'][0]['eta'] ?? '') === $s['eta'], 'My Orders lacks the arrival time');
+    [, , , $route] = $admin->req('GET', '/admin/delivery.php');
+    ok(strpos($route, 'arriving by ' . $s['eta']) !== false || strpos($route, $j['order_id']) === false, 'the route list lacks the arrival time');
+    $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $j['order_id'], 'status' => 'out_for_delivery']);
+    $q->execute([$j['order_id']]);
+    ok((string)$q->fetchColumn() === $etaAt, 'pressing again moved the time the customer was told');
     $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
 });
 

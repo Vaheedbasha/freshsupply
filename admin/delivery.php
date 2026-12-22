@@ -37,7 +37,7 @@ try {
     // Today also shows anything from earlier days that never got delivered
     $where = $day === 'today' ? 'delivery_date <= ?' : 'delivery_date = ?';
     fs_ensure_order_area_columns();
-    $q = db()->prepare("SELECT order_id, hotel_name, contact, delivery_address, delivery_date, delivery_area, delivery_slot, items, total, instructions, status, geo_lat, geo_lng, pay_mode
+    $q = db()->prepare("SELECT order_id, hotel_name, contact, delivery_address, delivery_date, delivery_area, delivery_slot, eta_at, items, total, instructions, status, geo_lat, geo_lng, pay_mode
                         FROM orders WHERE $where AND status IN ('pending','confirmed','processing','out_for_delivery')
                         ORDER BY delivery_date ASC, COALESCE(delivery_slot, '99') ASC, created_at ASC");
     $q->execute([$date]);
@@ -101,6 +101,7 @@ $totalDue = $due($current);
 .rt-due{margin-top:8px;font-size:15px;font-weight:800;color:var(--fs-ink)}
 .rt-due small{font-weight:600;color:var(--fs-ink-3);font-size:12.5px}
 .rt-slot{display:inline-block;margin:6px 0 0;padding:3px 10px;border-radius:999px;background:var(--fs-leaf-tint);color:var(--fs-leaf);font-size:13px;font-weight:800}
+.rt-eta{margin:6px 0 0;font-size:13px;font-weight:800;color:var(--st-out-fg)}
 .rt-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .rt-links a,.rt-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 10px;border-radius:12px;border:1.5px solid var(--fs-line-strong);background:var(--fs-surface);color:var(--fs-ink);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
 .rt-acts{display:grid;gap:8px;margin-top:8px}
@@ -161,6 +162,7 @@ $totalDue = $due($current);
         <span class="rt-st" style="background:<?= $out ? 'var(--st-out-bg)' : 'var(--st-confirmed-bg)' ?>;color:<?= $out ? 'var(--st-out-fg)' : 'var(--st-confirmed-fg)' ?>"><?= $out ? 'On the way' : ($st === 'pending' ? 'Not confirmed' : 'Ready') ?></span>
       </div>
       <?php if (fs_slot_label($s['delivery_slot'] ?? '') !== ''): ?><p class="rt-slot"><?= $h(fs_slot_label($s['delivery_slot'])) ?></p><?php endif; ?>
+      <?php if ($out && fs_eta_label($s['eta_at'] ?? null) !== ''): ?><p class="rt-eta">Customer was told: arriving by <?= $h(fs_eta_label($s['eta_at'])) ?></p><?php endif; ?>
       <p class="rt-addr"><?= nl2br($h($s['delivery_address'])) ?></p>
       <p class="rt-items"><?= $h(implode(', ', $lines)) ?></p>
       <?php if ($note !== ''): ?><p class="rt-note"><?= $h($note) ?></p><?php endif; ?>
@@ -205,7 +207,7 @@ $totalDue = $due($current);
       e.target.disabled = true; msg(li, 'Starting...', false);
       try {
         var d = await post({ order_id: id, status: 'out_for_delivery' });
-        if (d.success) { li.classList.add('is-out'); li.dataset.status = 'out_for_delivery'; e.target.remove(); var st = li.querySelector('.rt-st'); st.textContent = 'On the way'; st.style.background = 'var(--st-out-bg)'; st.style.color = 'var(--st-out-fg)'; msg(li, 'Customer is told it is on the way.', false); }
+        if (d.success) { li.classList.add('is-out'); li.dataset.status = 'out_for_delivery'; e.target.remove(); var st = li.querySelector('.rt-st'); st.textContent = 'On the way'; st.style.background = 'var(--st-out-bg)'; st.style.color = 'var(--st-out-fg)'; msg(li, d.eta ? 'Customer is told: arriving by ' + d.eta + '.' : 'Customer is told it is on the way.', false); }
         else { msg(li, d.message || 'Could not start.', true); e.target.disabled = false; }
       } catch (x) { msg(li, 'Network problem. Try again.', true); e.target.disabled = false; }
     } else if (e.target.matches('[data-open-pay]')) {

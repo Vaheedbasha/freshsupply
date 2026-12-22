@@ -98,9 +98,12 @@ if ($deliveryType === 'same_day') {
     }
 }
 
-// 6b. Where and when: the area is optional and only from the list, the slot only from the owner's slots
+// 6b. Where and when: an area from the list is required, the slot only from the owner's slots
 $areaRow = fs_area_find((string)($data['delivery_area'] ?? ''));
-$area    = $areaRow ? $areaRow['name'] : '';
+if (!$areaRow) {
+    fs_fail('Please choose your area, or the nearest one.');
+}
+$area = $areaRow['name'];
 if (fs_foreign_pin($customerAddress) !== '') {
     fs_fail(fs_outside_town_message());
 }

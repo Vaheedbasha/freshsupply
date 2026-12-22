@@ -27,7 +27,7 @@ if ($method === 'GET' && $action === 'history') {
         fs_ensure_order_area_columns();
         fs_ensure_order_rating_columns();
         $stmt = db()->prepare(
-            'SELECT order_id, delivery_date, delivery_slot, rating, rating_note, items_text, items, subtotal, transport, total,
+            'SELECT order_id, delivery_date, delivery_slot, eta_at, rating, rating_note, items_text, items, subtotal, transport, total,
                     instructions, status, edited, created_at, updated_at
              FROM orders
              WHERE hotel_id = ?
@@ -48,6 +48,8 @@ if ($method === 'GET' && $action === 'history') {
                 }
             }
             $order['delivery_slot'] = fs_slot_label($order['delivery_slot'] ?? '');
+            $order['eta'] = $order['status'] === 'out_for_delivery' ? fs_eta_label($order['eta_at'] ?? null) : '';
+            unset($order['eta_at']);
             $order['editable']    = isOrderEditable($order['created_at']);
             $order['cancellable'] = isOrderCancellable($order['created_at']);
             $order['items']       = json_decode($order['items'], true);

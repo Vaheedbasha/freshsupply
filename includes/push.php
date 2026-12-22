@@ -6,6 +6,7 @@
  * are done here with PHP's openssl. The keys are made on first use and kept in admin_settings.
  */
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/areas.php';
 require_once __DIR__ . '/store.php';
 
 function fs_b64u(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
@@ -165,7 +166,7 @@ function fs_push_order_message(string $orderId, string $status): ?array {
     $text = [
         'placed'           => ['Order received', 'We have received order ' . $orderId . '. We will confirm it shortly.'],
         'confirmed'        => ['Order confirmed', 'We have confirmed order ' . $orderId . ' and will start packing it.'],
-        'out_for_delivery' => ['Out for delivery', 'Order ' . $orderId . ' is on its way to you.'],
+        'out_for_delivery' => ['Out for delivery', 'Order ' . $orderId . ' is on its way to you.' . (($eta = $status === 'out_for_delivery' ? fs_order_eta($orderId) : '') !== '' ? ' It should reach you by ' . $eta . '.' : '')],
         'delivered'        => ['Delivered', 'Order ' . $orderId . ' has been delivered. Thank you!'],
         'cancelled'        => ['Order cancelled', 'Order ' . $orderId . ' was cancelled.'],
         'failed'           => ['Order not completed', 'We could not complete order ' . $orderId . '. Please contact us for help.'],

@@ -306,6 +306,7 @@ function orderCard(order) {
         </span>
       </div>
       ${progressBar}
+      ${order.eta ? '<div class="dash-eta"><span>Arriving by</span> <strong>' + esc(order.eta) + '</strong></div>' : ''}
       <div class="dash-order-dates">
         <div class="dash-date-item">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
