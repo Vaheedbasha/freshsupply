@@ -89,6 +89,7 @@ function fs_sheet_payload(array $o, string $action): array {
         'total'          => (float)($o['total'] ?? 0),
         // the sheet has no slot column, so it rides in front of the note
         'instructions'   => fs_sheet_safe(trim((fs_slot_label($o['delivery_slot'] ?? '') !== '' ? 'Time slot: ' . fs_slot_label($o['delivery_slot']) . '. ' : '')
+                            . (fs_eta_label($o['eta_at'] ?? null) !== '' ? 'Arrive by: ' . fs_eta_label($o['eta_at']) . '. ' : '')
                             . fs_order_note((string)($o['instructions'] ?? '')))),
         'address'        => fs_sheet_safe((string)($o['delivery_address'] ?? '')),
         'status'         => (string)($o['status'] ?? ''),
@@ -164,6 +165,7 @@ function fs_notify_owners(string $orderId, string $event = 'new'): void {
         $total = number_format((float)$o['total'], 2);
         $day = $o['delivery_date'] ? date('D, d M', strtotime((string)$o['delivery_date'])) : '';
         if (fs_slot_label($o['delivery_slot'] ?? '') !== '') $day .= ', ' . fs_slot_label($o['delivery_slot']);
+        if (fs_eta_label($o['eta_at'] ?? null) !== '') $day .= ', arrive by ' . fs_eta_label($o['eta_at']);
         $pay = $method === 'razorpay' ? 'Paid online (Razorpay' . ($ref ? ', ref ' . $ref : '') . ')' : 'Cash or UPI on delivery: collect Rs ' . $total;
         $map = fs_map_link($o['geo_lat'] ?? null, $o['geo_lng'] ?? null);
         $note = fs_order_note((string)$o['instructions']);

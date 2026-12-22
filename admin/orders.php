@@ -18,6 +18,7 @@ try {
     require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/chrome.php';
 require_once __DIR__ . '/../includes/areas.php';
+require_once __DIR__ . '/../includes/upi.php';
     requireAdminLogin('order_manager');
     if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 } catch (Exception $e) {
@@ -27,6 +28,8 @@ require_once __DIR__ . '/../includes/areas.php';
 }
 
 fs_ensure_delivery_columns();   // pay_mode, pay_ref ... on first use
+fs_ensure_order_upi_columns();
+fs_ensure_order_area_columns();
 $admin  = currentAdmin();
 $isFull = isFullAdmin();
 
@@ -45,7 +48,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
     if ($orderId && in_array($newStatus, $validStatuses)) {
         if ($newStatus === 'failed' && !$failureReason) { $msg = 'Failure reason is required when marking an order as failed.'; }
         else {
-            if ($newStatus === 'out_for_delivery') fs_start_eta($orderId);
             try { db()->prepare('UPDATE orders SET status=?, failure_reason=? WHERE order_id=?')->execute([$newStatus, $failureReason ?: null, $orderId]); $msg = 'Status updated successfully.'; }
             catch (Exception $e) { $msg = 'Failed to update status.'; }
         }
@@ -265,11 +267,13 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
         $dateNice = date('D, d M', strtotime($o['delivery_date']));
         $slotNice = fs_slot_label($o['delivery_slot'] ?? '');
         if ($slotNice !== '') $dateNice .= ', ' . $slotNice;
-        $etaNice = $o['status'] === 'out_for_delivery' ? fs_eta_label($o['eta_at'] ?? null) : '';
+        $open = in_array($o['status'], ['pending', 'confirmed', 'processing', 'out_for_delivery'], true);
+        $etaNice = $open ? fs_eta_label($o['eta_at'] ?? null) : '';
+        $upiSaid = $open && !empty($o['upi_claimed_at']);   // the customer says they paid: still to be checked
       ?>
       <div class="order-card" data-order-id="<?= htmlspecialchars($o['order_id']) ?>" data-status="<?= htmlspecialchars($o['status']) ?>" data-wa-paidmode="<?= htmlspecialchars($paid['mode']) ?>"
            data-wa-phone="<?= htmlspecialchars($waPhone) ?>" data-wa-name="<?= htmlspecialchars($customerName) ?>" data-wa-total="<?= htmlspecialchars(fs_money($o['total'])) ?>"
-           data-wa-date="<?= htmlspecialchars($dateNice) ?>" data-wa-eta="<?= htmlspecialchars($etaNice) ?>" data-wa-items="<?= htmlspecialchars($itemsLine) ?>" data-wa-pay="<?= htmlspecialchars(strtolower($paymentMethod)) ?>"
+           data-wa-date="<?= htmlspecialchars($dateNice) ?>" data-wa-eta="<?= htmlspecialchars($etaNice) ?>" data-wa-upi="<?= $upiSaid ? '1' : '' ?>" data-wa-items="<?= htmlspecialchars($itemsLine) ?>" data-wa-pay="<?= htmlspecialchars(strtolower($paymentMethod)) ?>"
            data-wa-reason="<?= htmlspecialchars((string)($o['failure_reason'] ?? '')) ?>">
         <div class="order-card-header" onclick="toggleOrderDetail(this, '<?= htmlspecialchars($o['order_id']) ?>')">
           <div class="order-card-left">
@@ -284,7 +288,7 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
                 <span class="badge order-card-badge" style="background:<?= $bg ?>;color:<?= $col ?>;"><?= ucfirst(str_replace('_',' ', $o['status'])) ?></span>
               </div>
               <div class="order-card-items"><?= htmlspecialchars($itemsLine) ?></div>
-              <div class="order-card-when">Deliver <?= htmlspecialchars($dateNice) ?> &middot; <?= htmlspecialchars($paid["mode"] !== "" ? fs_pay_mode_label($paid["mode"]) : "Cash or UPI") ?><?= !empty($o['rating']) ? ' &middot; Rated ' . (int)$o['rating'] . '/5' : '' ?><?= $etaNice !== '' ? ' &middot; Arriving by ' . htmlspecialchars($etaNice) : '' ?></div>
+              <div class="order-card-when">Deliver <?= htmlspecialchars($dateNice) ?> &middot; <?= htmlspecialchars($paid["mode"] !== "" ? fs_pay_mode_label($paid["mode"]) : "Cash or UPI") ?><?= !empty($o['rating']) ? ' &middot; Rated ' . (int)$o['rating'] . '/5' : '' ?><?= $etaNice !== '' ? ' &middot; Arrive by ' . htmlspecialchars($etaNice) : '' ?><?= $upiSaid ? ' &middot; UPI: check payment' : '' ?></div>
             </div>
           </div>
           <div class="order-card-right">
@@ -342,6 +346,7 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
                   <div class="detail-info-item"><div class="detail-info-label">Delivery Date</div><div class="detail-info-value"><?= date('l, d M Y', strtotime($o['delivery_date'])) ?><?= $slotNice !== '' ? '<br>' . htmlspecialchars($slotNice) : '' ?></div></div>
                   <?php if (!empty($o['rating'])): ?><div class="detail-info-item"><div class="detail-info-label">Customer rating</div><div class="detail-info-value"><?= (int)$o['rating'] ?> of 5 stars<?= !empty($o['rating_note']) ? '<br>' . htmlspecialchars($o['rating_note']) : '' ?></div></div><?php endif; ?>
                   <div class="detail-info-item"><div class="detail-info-label">Payment</div><div class="detail-info-value"><span class="payment-badge payment-<?= strtolower($paymentMethod) ?>"><?= htmlspecialchars($payLabel) ?></span></div></div>
+                  <?php if ($upiSaid): ?><div class="detail-info-item"><div class="detail-info-label">UPI, the customer says</div><div class="detail-info-value">Paid on <?= htmlspecialchars(date('d M, h:i A', strtotime(fs_local_time((string)$o['upi_claimed_at'])))) ?><?= !empty($o['upi_claim_ref']) ? ', ID ' . htmlspecialchars($o['upi_claim_ref']) : '' ?>. Check your UPI app.</div></div><?php endif; ?>
                   <?php if (in_array($paid['mode'], ['cash', 'upi'], true)): ?>
                   <div class="detail-info-item"><div class="detail-info-label">Payment received</div><div class="detail-info-value">
                     <?= htmlspecialchars(date('d M Y, h:i A', strtotime(fs_local_time((string)$paid['paid_at'])))) ?><?= !empty($o['paid_by']) ? ' by ' . htmlspecialchars($o['paid_by']) : '' ?></div></div>
@@ -376,7 +381,7 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
                       <label><input type="radio" name="paymode-<?= htmlspecialchars($o['order_id']) ?>" value="upi"> UPI</label>
                     </div>
                     <div class="deliver-upi" style="display:none;">
-                      <input type="text" class="pay-ref" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="UPI transaction ID" aria-label="UPI transaction ID">
+                      <input type="text" class="pay-ref" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="UPI transaction ID" aria-label="UPI transaction ID" value="<?= htmlspecialchars((string)($o['upi_claim_ref'] ?? '')) ?>">
                       <label class="deliver-photo"><span class="deliver-photo-text">Or add a photo of the payment screen</span>
                         <input type="file" class="pay-proof" accept="image/*" capture="environment"></label>
                       <div class="deliver-hint">A transaction ID or a photo is needed for UPI.</div>
@@ -450,13 +455,13 @@ function sendWhatsApp(card) {
   const cod = d.waPay !== 'razorpay' && !d.waPaidmode;
   let m;
   if (status === 'out_for_delivery') {
-    m = 'Hi ' + first + ', your FreshSupply order ' + id + ' is on the way.' + (d.waEta ? ' It should reach you by ' + d.waEta + '.' : '') + (cod ? '\nPlease keep Rs ' + d.waTotal + ' ready (cash on delivery).' : '\nIt is already paid, nothing to pay.');
+    m = 'Hi ' + first + ', your FreshSupply order ' + id + ' is on the way.' + (d.waEta ? ' It should reach you by ' + d.waEta + '.' : '') + (d.waUpi ? '\nWe are checking your UPI payment of Rs ' + d.waTotal + '.' : cod ? '\nPlease keep Rs ' + d.waTotal + ' ready (cash on delivery).' : '\nIt is already paid, nothing to pay.');
   } else if (status === 'delivered') {
     m = 'Hi ' + first + ', your FreshSupply order ' + id + ' has been delivered. Thank you!\nIf anything is not right, reply here and we will fix it.';
   } else if (status === 'failed' || status === 'cancelled') {
     m = 'Hi ' + first + ', sorry, we could not complete your FreshSupply order ' + id + '.' + (d.waReason ? '\nReason: ' + d.waReason + '.' : '') + '\nReply here and we will help you order again.';
   } else {
-    m = 'Hi ' + first + ', thank you for your FreshSupply order ' + id + '.\n' + d.waItems + '\nTotal: Rs ' + d.waTotal + (cod ? ' (cash on delivery)' : ' (paid online)') + '\nDelivery: ' + d.waDate + '.\nWe will message you before we arrive.';
+    m = 'Hi ' + first + ', thank you for your FreshSupply order ' + id + '.\n' + d.waItems + '\nTotal: Rs ' + d.waTotal + (d.waUpi ? ' (UPI, we are checking it)' : cod ? ' (cash on delivery)' : ' (paid online)') + '\nDelivery: ' + d.waDate + '.\nWe will message you before we arrive.';
   }
   window.open('https://wa.me/' + d.waPhone + '?text=' + encodeURIComponent(m), '_blank', 'noopener');
 }
@@ -531,8 +536,7 @@ async function updateOrderStatus(btn, orderId) {
           body: JSON.stringify({ order_id: orderId, status: newStatus, failure_reason: failInput.value.trim() || null }) });
     const data = await res.json();
     if (data.success) {
-      cardEl.dataset.waEta = data.eta || '';
-      msgEl.textContent = data.eta ? 'Status updated. Customer is told: arriving by ' + data.eta : data.message || 'Status updated!';
+      msgEl.textContent = data.message || 'Status updated!';
       msgEl.className = 'status-msg success';
       if (newStatus === 'delivered') {
         const card0 = btn.closest('.order-card');

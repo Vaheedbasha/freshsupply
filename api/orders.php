@@ -10,6 +10,8 @@ require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/order_events.php';
 require_once BASEPATH . '/includes/areas.php';
 require_once BASEPATH . '/includes/ratings.php';
+require_once BASEPATH . '/includes/delivery.php';
+require_once BASEPATH . '/includes/upi.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? '';
@@ -22,12 +24,13 @@ if ($method === 'GET' && $action === 'history') {
         exit;
     }
 
+    fs_ensure_delivery_columns(); fs_ensure_order_upi_columns();
     try {
         require_once BASEPATH . '/includes/refunds.php';
         fs_ensure_order_area_columns();
         fs_ensure_order_rating_columns();
         $stmt = db()->prepare(
-            'SELECT order_id, delivery_date, delivery_slot, eta_at, rating, rating_note, items_text, items, subtotal, transport, total,
+            'SELECT order_id, delivery_date, delivery_slot, eta_at, pay_mode, upi_claimed_at, rating, rating_note, items_text, items, subtotal, transport, total,
                     instructions, status, edited, created_at, updated_at
              FROM orders
              WHERE hotel_id = ?
@@ -48,8 +51,10 @@ if ($method === 'GET' && $action === 'history') {
                 }
             }
             $order['delivery_slot'] = fs_slot_label($order['delivery_slot'] ?? '');
-            $order['eta'] = $order['status'] === 'out_for_delivery' ? fs_eta_label($order['eta_at'] ?? null) : '';
-            unset($order['eta_at']);
+            $open = in_array($order['status'], ['pending', 'confirmed', 'processing', 'out_for_delivery'], true);
+            $order['eta'] = $open ? fs_eta_label($order['eta_at'] ?? null) : '';
+            $order['upi'] = fs_upi_for_order($order);
+            unset($order['eta_at'], $order['pay_mode'], $order['upi_claimed_at']);
             $order['editable']    = isOrderEditable($order['created_at']);
             $order['cancellable'] = isOrderCancellable($order['created_at']);
             $order['items']       = json_decode($order['items'], true);

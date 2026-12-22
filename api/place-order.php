@@ -86,16 +86,9 @@ if (!preg_match('/^[0-9+\-\s()]{7,20}$/', $customerPhone)) {
     fs_fail('Please enter a valid phone number.');
 }
 
-// 6. Delivery type
-$deliveryType = $data['delivery_type'] ?? 'next_day';
-if (!in_array($deliveryType, ['same_day', 'next_day'], true)) {
-    $deliveryType = 'next_day';
-}
-if ($deliveryType === 'same_day') {
-    $cutoff = getStoreSetting('same_day_cutoff_time', '11:00');
-    if ($today->format('H:i') > $cutoff) {
-        $deliveryType = 'next_day';
-    }
+// 6. Same-day orders close in the evening
+if ($deliveryDate === $today->format('Y-m-d') && $today->format('H:i') > fs_last_order_time()) {
+    fs_fail('Same-day orders close at ' . fs_clock(fs_last_order_time()) . '. Please choose the next day.');
 }
 
 // 6b. Where and when: an area from the list is required, the slot only from the owner's slots
@@ -107,7 +100,7 @@ $area = $areaRow['name'];
 if (fs_foreign_pin($customerAddress) !== '') {
     fs_fail(fs_outside_town_message());
 }
-$slot = trim((string)($data['delivery_slot'] ?? ''));   // empty from a page opened before slots existed
+$slot = trim((string)($data['delivery_slot'] ?? ''));   // empty: as soon as possible
 if ($slot !== '') {
     $known = array_column(fs_slot_list(), 'start', 'id');
     if (!isset($known[$slot])) {
@@ -118,6 +111,8 @@ if ($slot !== '') {
     }
 }
 $customerAddress = fs_address_with_area($customerAddress, $area);
+// As soon as possible: the arrival time is counted from now. A chosen slot is its own promise.
+$etaAt = $slot === '' ? fs_promise_eta($deliveryDate, $areaRow['km'], $today) : null;
 
 // 7. Order id
 $orderId = 'ORD-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
@@ -146,8 +141,10 @@ $geo = fs_clean_geo($data['geo_lat'] ?? null, $data['geo_lng'] ?? null, $data['g
 if ($geo && !fs_geo_in_town($geo[0], $geo[1])) $geo = null;   // a pin far from town would only mislead the delivery person
 if ($geo && !fs_ensure_order_geo_columns()) $geo = null;
 
-// 9. Payment: always on delivery. Whatever payment details a browser sends are ignored.
-$paymentMethod = 'cod';
+// 9. Payment: nothing is taken here. "upi" only shows the pay button after ordering, and only when a UPI ID is set;
+//    any payment details a browser sends are ignored.
+require_once BASEPATH . '/includes/upi.php';
+$paymentMethod = ($data['payment_method'] ?? '') === 'upi' && fs_upi_account() ? 'upi' : 'cod';
 $orderStatus   = 'pending';
 
 // 10. Who owns the order. Never trust a hotel_id from the browser.
@@ -168,10 +165,10 @@ try {
     $geoCols = $geo ? ', geo_lat, geo_lng, geo_accuracy' : '';
     $geoVals = $geo ? ', ?, ?, ?' : '';
     $extra = $geo ?: [];
-    if (($area !== '' || $slot !== '') && fs_ensure_order_area_columns()) {
-        $geoCols .= ', delivery_area, delivery_slot';
-        $geoVals .= ', ?, ?';
-        array_push($extra, $area !== '' ? $area : null, $slot !== '' ? $slot : null);
+    if (fs_ensure_order_area_columns()) {
+        $geoCols .= ', delivery_area, delivery_slot, eta_at';
+        $geoVals .= ', ?, ?, ?';
+        array_push($extra, $area, $slot !== '' ? $slot : null, $etaAt);
     }
     $stmt = db()->prepare(
         "INSERT INTO orders (order_id, hotel_id, hotel_name, contact, delivery_date,
@@ -206,6 +203,8 @@ try {
         'payment_method' => $paymentMethod,
         'delivery_slot'  => fs_slot_label($slot),
         'delivery_address' => $customerAddress,
+        'eta'            => fs_eta_label($etaAt),
+        'upi'            => $paymentMethod === 'upi' ? fs_upi_for_order(['order_id' => $orderId, 'total' => $total, 'status' => 'pending']) : null,
         'message'        => 'Order placed successfully!',
     ]);
 } catch (Throwable $e) {

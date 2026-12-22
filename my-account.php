@@ -10,7 +10,7 @@ require_once BASEPATH . '/includes/auth.php';
 
 $user        = currentPublicUser();   // null for a guest
 $pageTitle   = $user ? 'My Account' : 'Account';
-$pageScripts = $user ? ['assets/js/dashboard.js'] : [];
+$pageScripts = $user ? ['assets/js/fs-upi.js', 'assets/js/dashboard.js'] : [];
 
 $freshConfig = !$user ? '{}' : json_encode([
     'transport'         => TRANSPORT_FEE,

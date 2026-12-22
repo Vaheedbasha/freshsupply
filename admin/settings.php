@@ -8,6 +8,7 @@ require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once BASEPATH . '/includes/audit.php';
 require_once BASEPATH . '/includes/areas.php';
+require_once __DIR__ . '/../includes/upi.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -47,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_settings'])) {
             }
             if (strpos($cleanKey, 'razorpay_') === 0) continue;   // online payment is off: those settings are not editable
             if (strpos($cleanKey, 'vapid_') === 0) continue;       // the notification keys are never edited by hand
+            if ($cleanKey === 'upi_id' && $cleanVal !== '' && !preg_match(FS_UPI_ID, $cleanVal)) { $badUpi = true; continue; }   // money would go to a mistyped ID
             if ((string)($before[$cleanKey] ?? '') !== $cleanVal) {
                 $secret = (bool)preg_match('/pass|secret|token|key|gstin|fssai/', $cleanKey);
                 $changed[] = $cleanKey . ($secret ? ' changed' : ': "' . mb_substr((string)($before[$cleanKey] ?? ''), 0, 40) . '" to "' . mb_substr($cleanVal, 0, 40) . '"');
@@ -55,6 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_settings'])) {
         }
         if ($changed) fs_audit('settings.save', 'Settings', implode('; ', $changed));
         $msg = 'Settings saved successfully.';
+        if (!empty($badUpi)) $msgErr = 'The UPI ID was not saved: it should look like name@bank.';
     } catch (Exception $e) { error_log('[FreshSupply] settings save failed: ' . $e->getMessage()); $msgErr = 'Failed to save settings. Please try again.'; }
 }
 
@@ -69,7 +72,7 @@ $settingMeta = [
     'delivery_fee'           => ['label' => 'Delivery Fee (₹)', 'type' => 'number', 'default' => '39', 'hint' => 'Standard delivery charge'],
     'free_delivery_threshold'=> ['label' => 'Free Delivery Above (₹)', 'type' => 'number', 'default' => '500', 'hint' => 'Orders above this amount get free delivery'],
     'min_order_value'        => ['label' => 'Minimum Order Value (₹)', 'type' => 'number', 'default' => '100', 'hint' => 'Minimum subtotal to place an order'],
-    'same_day_cutoff_time'   => ['label' => 'Same-Day Cutoff Time', 'type' => 'time', 'default' => '11:00', 'hint' => 'Orders before this time can be same-day delivery'],
+    'same_day_last_order'    => ['label' => 'Same-day orders until', 'type' => 'time', 'default' => '19:00', 'hint' => 'Orders placed by this time are delivered the same day. Deliveries start at 6:30 AM.'],
     'order_edit_cutoff'      => ['label' => 'Order Edit Cutoff Time', 'type' => 'time', 'default' => '22:00', 'hint' => 'After this time, orders cannot be edited/cancelled'],
     'store_open_time'        => ['label' => 'Store Open Time', 'type' => 'time', 'default' => '06:00', 'hint' => 'When ordering becomes available'],
     'store_close_time'       => ['label' => 'Store Close Time', 'type' => 'time', 'default' => '22:00', 'hint' => 'When ordering closes'],
@@ -209,12 +212,28 @@ $settingMeta = [
     </div>
 
     <div class="card">
+      <h2>UPI payments</h2>
+      <p class="hint" style="margin:-6px 0 16px;">With a UPI ID here, customers can pay by any UPI app. The money goes straight to this ID, and this site cannot see it arrive: check your UPI app before you hand over an order. A business UPI ID works best.</p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="s_upi_id">UPI ID</label>
+          <input type="text" id="s_upi_id" name="setting[upi_id]" class="form-control" maxlength="128" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="name@bank" value="<?= htmlspecialchars($settings['upi_id'] ?? '') ?>">
+          <div class="hint">Leave empty to hide UPI payment.</div>
+        </div>
+        <div class="form-group">
+          <label for="s_upi_name">Name shown in the UPI app</label>
+          <input type="text" id="s_upi_name" name="setting[upi_name]" class="form-control" maxlength="50" placeholder="FreshSupply" value="<?= htmlspecialchars($settings['upi_name'] ?? '') ?>">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>Delivery Timing</h2>
       <div class="form-grid">
         <div class="form-group">
-          <label for="s_same_day_cutoff_time"><?= $settingMeta['same_day_cutoff_time']['label'] ?></label>
-          <input type="time" id="s_same_day_cutoff_time" name="setting[same_day_cutoff_time]" class="form-control" value="<?= htmlspecialchars($settings['same_day_cutoff_time'] ?? $settingMeta['same_day_cutoff_time']['default']) ?>">
-          <div class="hint"><?= $settingMeta['same_day_cutoff_time']['hint'] ?></div>
+          <label for="s_same_day_last_order"><?= $settingMeta['same_day_last_order']['label'] ?></label>
+          <input type="time" id="s_same_day_last_order" name="setting[same_day_last_order]" class="form-control" value="<?= htmlspecialchars($settings['same_day_last_order'] ?? $settingMeta['same_day_last_order']['default']) ?>">
+          <div class="hint"><?= $settingMeta['same_day_last_order']['hint'] ?></div>
         </div>
         <div class="form-group">
           <label for="s_order_edit_cutoff"><?= $settingMeta['order_edit_cutoff']['label'] ?></label>
@@ -243,7 +262,7 @@ $settingMeta = [
       <div class="form-group">
         <label for="s_delivery_areas">Areas</label>
         <textarea id="s_delivery_areas" name="setting[delivery_areas]" class="form-control" rows="14" maxlength="6000" style="height:auto;padding:10px 14px;"><?= htmlspecialchars(trim($settings['delivery_areas'] ?? '') !== '' ? $settings['delivery_areas'] : FS_DEFAULT_AREAS) ?></textarea>
-        <div class="hint">One area per line: <strong>Name | km from the shop | latitude,longitude</strong>. Only the name is required. The distance sets the arrival time the customer is told when delivery starts: about 30 minutes close by, up to 60 for the farthest (45 without a distance). A name written twice is shown once. The point lets "use my location" suggest the area.</div>
+        <div class="hint">One area per line: <strong>Name | km from the shop | latitude,longitude</strong>. Only the name is required. The distance sets the arrival time the customer is told when ordering: about 30 minutes close by, up to 60 for the farthest (45 without a distance). A name written twice is shown once. The point lets "use my location" suggest the area.</div>
       </div>
       <div class="form-group">
         <label for="s_delivery_pins">PIN codes you deliver to</label>

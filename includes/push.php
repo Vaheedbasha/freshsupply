@@ -164,7 +164,7 @@ function fs_push_notify(array $message, ?array $userIds = null, int $limit = 200
 function fs_push_order_message(string $orderId, string $status): ?array {
     if ($status === 'processing') $status = 'confirmed';   // one stage
     $text = [
-        'placed'           => ['Order received', 'We have received order ' . $orderId . '. We will confirm it shortly.'],
+        'placed'           => ['Order received', 'We have received order ' . $orderId . '. We will confirm it shortly.' . (($due = $status === 'placed' ? fs_order_eta($orderId) : '') !== '' ? ' It should reach you by ' . $due . '.' : '')],
         'confirmed'        => ['Order confirmed', 'We have confirmed order ' . $orderId . ' and will start packing it.'],
         'out_for_delivery' => ['Out for delivery', 'Order ' . $orderId . ' is on its way to you.' . (($eta = $status === 'out_for_delivery' ? fs_order_eta($orderId) : '') !== '' ? ' It should reach you by ' . $eta . '.' : '')],
         'delivered'        => ['Delivered', 'Order ' . $orderId . ' has been delivered. Thank you!'],

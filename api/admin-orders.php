@@ -10,7 +10,6 @@ ob_start();
 
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
-require_once BASEPATH . '/includes/areas.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/order_events.php';
 require_once BASEPATH . '/includes/delivery.php';
@@ -263,8 +262,6 @@ if ($method === 'POST' && $action === 'status') {
         jsonOut(['success' => $done, 'message' => $note]);
     }
 
-    $eta = $status === 'out_for_delivery' ? fs_start_eta($orderId) : '';   // before the status changes
-
     try {
         $stmt = db()->prepare("UPDATE orders SET status = ?, failure_reason = ? WHERE order_id = ?");
         $stmt->execute([$status, $failureReason ?: null, $orderId]);
@@ -274,7 +271,7 @@ if ($method === 'POST' && $action === 'status') {
             fs_push_order($orderId, 'status');   // the Status column follows
             fs_push_order_update($orderId, $status);
         });
-        jsonOut(['success' => true, 'eta' => $eta]);
+        jsonOut(['success' => true]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     }

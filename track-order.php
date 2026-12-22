@@ -7,6 +7,8 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/areas.php';
+require_once BASEPATH . '/includes/upi.php';
+$pageScripts = ['assets/js/fs-upi.js'];
 
 $pageTitle = "Track Order";
 $order = null;
@@ -115,8 +117,11 @@ ob_start();
       </div>
     </div>
 
-    <?php if ($status === 'out_for_delivery' && fs_eta_label($order['eta_at'] ?? null) !== ''): ?>
+    <?php if (in_array($status, ['pending', 'confirmed', 'processing', 'out_for_delivery'], true) && fs_eta_label($order['eta_at'] ?? null) !== ''): ?>
     <div class="dash-eta"><span>Arriving by</span> <strong><?= htmlspecialchars(fs_eta_label($order['eta_at'])) ?></strong></div>
+    <?php endif; ?>
+    <?php if (($upi = fs_upi_for_order($order)) !== null): ?>
+    <div data-upi="<?= htmlspecialchars(json_encode($upi)) ?>" data-phone="<?= htmlspecialchars($inputPhone) ?>"></div>
     <?php endif; ?>
 
     <!-- Order details -->

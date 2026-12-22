@@ -5,6 +5,7 @@
  * Owner: add your own story here when you are ready, in your own words.
  */
 require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/areas.php';
 require_once BASEPATH . '/includes/store.php';
 
 $pageTitle = "About Us";
@@ -21,7 +22,7 @@ ob_start();
     <section class="info-card">
       <h2>How ordering works</h2>
       <p>Pick vegetables and quantities on the order page, review your cart, and place the order. You can order as a guest or with an account. Logged-in customers can see past orders and reorder.</p>
-      <p>Orders placed before <?= htmlspecialchars(getStoreSetting('same_day_cutoff_time', '11:00')) ?> AM are delivered the next day. See the <a href="faq.php">FAQ</a> for the rest.</p>
+      <p>Orders placed by <?= htmlspecialchars(fs_clock(fs_last_order_time())) ?> can be delivered the same day. Deliveries start at <?= htmlspecialchars(fs_clock(FS_DAY_START)) ?>. See the <a href="faq.php">FAQ</a> for the rest.</p>
     </section>
 
     <section class="info-card">

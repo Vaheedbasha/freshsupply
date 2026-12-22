@@ -17,10 +17,13 @@ const FS_TOWN_RADIUS_KM = 12;       // the town and the villages around it
 
 const FS_DEFAULT_PINS = '515801, 515803';   // India Post: Guntakal town, and Old Guntakal with the villages
 
-// One-hour slots from 7 AM to 8 PM; for today the customer sees only the ones still to come
-const FS_DEFAULT_SLOTS = "07:00-08:00\n08:00-09:00\n09:00-10:00\n10:00-11:00\n11:00-12:00\n12:00-13:00\n13:00-14:00\n14:00-15:00\n15:00-16:00\n16:00-17:00\n17:00-18:00\n18:00-19:00\n19:00-20:00";
+const FS_DAY_START = '06:30';            // deliveries start
+const FS_DEFAULT_LAST_ORDER = '19:00';   // orders placed by this time are delivered the same day
 
-const FS_DEFAULT_MINUTES = '30-60';   // how long a delivery takes once it is out, over all areas
+// One-hour slots from 6:30 AM; for today the customer sees only the ones still to come
+const FS_DEFAULT_SLOTS = "06:30-07:30\n07:30-08:30\n08:30-09:30\n09:30-10:30\n10:30-11:30\n11:30-12:30\n12:30-13:30\n13:30-14:30\n14:30-15:30\n15:30-16:30\n16:30-17:30\n17:30-18:30\n18:30-19:30\n19:30-20:30";
+
+const FS_DEFAULT_MINUTES = '30-60';   // how long a delivery takes from the order, over all areas
 const FS_FAR_KM = 3.3;                // the farthest listed area: it gets the full hour
 
 // Coordinates are OpenStreetMap's points for the areas it knows.
@@ -163,10 +166,23 @@ function fs_nearest_area(float $lat, float $lng): string {
     return $best;
 }
 
-/** Minutes from "Start delivery" to the door: about 30 for the closest areas, 60 for the farthest, 45 if not known. */
+/** Minutes from the order to the door: about 30 for the closest areas, 60 for the farthest, 45 if not known. */
 function fs_eta_minutes(?float $km): int {
     if ($km === null) return 45;
     return (int)min(60, 30 + 5 * round($km / FS_FAR_KM * 6));
+}
+
+/** The latest time of day an order is still delivered the same day, as "19:00". */
+function fs_last_order_time(): string {
+    $t = trim(getStoreSetting('same_day_last_order', ''));
+    return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) ? $t : FS_DEFAULT_LAST_ORDER;
+}
+
+/** When an order placed now should arrive: the area's travel time from the order, never counted before deliveries start. */
+function fs_promise_eta(string $deliveryDate, ?float $km, DateTimeInterface $now): string {
+    $start = new DateTimeImmutable($deliveryDate . ' ' . FS_DAY_START, $now->getTimezone());
+    $from = $now > $start ? DateTimeImmutable::createFromInterface($now) : $start;
+    return $from->modify('+' . fs_eta_minutes($km) . ' minutes')->format('Y-m-d H:i:s');
 }
 
 /** "4:45 PM" for a stored arrival time, or ''. */
@@ -175,36 +191,15 @@ function fs_eta_label(?string $etaAt): string {
     return $t ? date('g:i A', $t) : '';
 }
 
-/**
- * Call just before an order is set to "out for delivery": works out when it should arrive and keeps it.
- * An order that is already out keeps the time the customer was told. Returns "4:45 PM" or ''.
- */
-function fs_start_eta(string $orderId): string {
-    if (!fs_ensure_order_area_columns()) return '';
-    try {
-        $q = db()->prepare('SELECT status, delivery_area, eta_at FROM orders WHERE order_id = ?');
-        $q->execute([$orderId]);
-        $o = $q->fetch(PDO::FETCH_ASSOC);
-        if (!$o) return '';
-        if ($o['status'] === 'out_for_delivery') return fs_eta_label($o['eta_at']);
-        $area = fs_area_find((string)$o['delivery_area']);
-        $etaAt = date('Y-m-d H:i:s', time() + 60 * fs_eta_minutes($area['km'] ?? null));   // the site's own clock (India)
-        db()->prepare('UPDATE orders SET eta_at = ? WHERE order_id = ?')->execute([$etaAt, $orderId]);
-        return fs_eta_label($etaAt);
-    } catch (Throwable $e) {
-        error_log('[FreshSupply] arrival time failed: ' . $e->getMessage());
-        return '';
-    }
-}
-
-/** The arrival time of an order that is on its way, or ''. */
+/** The arrival time promised for an open order, while that time is still ahead; otherwise ''. */
 function fs_order_eta(string $orderId): string {
     try {
-        $q = db()->prepare("SELECT eta_at FROM orders WHERE order_id = ? AND status = 'out_for_delivery'");
+        $q = db()->prepare("SELECT eta_at FROM orders WHERE order_id = ? AND status IN ('pending','confirmed','processing','out_for_delivery')");
         $q->execute([$orderId]);
-        return fs_eta_label($q->fetchColumn() ?: null);
+        $at = (string)$q->fetchColumn();   // the site's own clock (India)
+        return $at !== '' && strtotime($at) > time() ? fs_eta_label($at) : '';
     } catch (Throwable $e) {
-        return '';   // the column appears with the first delivery that is started
+        return '';   // the column appears with the first order
     }
 }
 

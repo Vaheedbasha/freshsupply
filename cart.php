@@ -6,13 +6,14 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/store.php';
 require_once BASEPATH . '/includes/areas.php';
+require_once __DIR__ . '/includes/upi.php';
 
 $publicUser  = currentPublicUser();
 $pubLoggedIn = isPublicLoggedIn();
 $isGuest     = !$pubLoggedIn;
 
 $pageTitle   = "Review Order";
-$pageScripts = ['assets/js/cart-page.js'];
+$pageScripts = ['assets/js/fs-upi.js', 'assets/js/cart-page.js'];
 
 $locIconBtn = '<button type="button" class="loc-icon" id="locBtn" onclick="useCurrentLocation()" title="Use my current location">'
     . '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.3" fill="currentColor"/><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
@@ -403,7 +404,6 @@ ob_start();
               <?php foreach (fs_area_list() as $a): ?><option value="<?= htmlspecialchars($a['name']) ?>" data-minutes="<?= fs_eta_minutes($a['km']) ?>"><?= htmlspecialchars($a['name']) ?></option>
               <?php endforeach; ?>
             </select>
-            <p class="c3-area-note" id="areaNote" role="status" data-minutes="<?= FS_DEFAULT_MINUTES ?>" hidden></p>
             <p class="c3-town"><span>We deliver only in Guntakal.</span> <span>Not listed? Pick the nearest one.</span></p>
           </div>
 
@@ -432,9 +432,11 @@ ob_start();
           </div>
           <label class="c3-sub" for="deliverySlot">Time slot</label>
           <select class="form-control c3-pick" id="deliverySlot">
+            <option value="">As soon as possible</option>
             <?php foreach (fs_slot_list() as $slot): ?><option value="<?= htmlspecialchars($slot['id']) ?>" data-start="<?= htmlspecialchars($slot['start']) ?>"><?= htmlspecialchars($slot['label']) ?></option>
             <?php endforeach; ?>
           </select>
+          <p class="c3-area-note" id="areaNote" role="status" hidden></p>
         </section>
 
         <!-- 3. Payment -->
@@ -446,6 +448,13 @@ ob_start();
               <span class="c3-opt-t">Cash or UPI on delivery</span>
               <span class="c3-opt-s">Pay the delivery person when your order arrives</span>
             </label>
+            <?php if (fs_upi_account()): ?>
+            <label class="c3-opt payment-option" id="payUPILabel">
+              <input type="radio" name="paymentMethod" value="upi" id="payUPI">
+              <span class="c3-opt-t">Pay by any UPI app</span>
+              <span class="c3-opt-s">GPay, PhonePe, Paytm and others</span>
+            </label>
+            <?php endif; ?>
           </div>
         </section>
 
@@ -487,7 +496,8 @@ ob_start();
   window.MIN_ORDER           = <?= getMinOrderValue() ?>;
   window.FREE_DELIVERY_MIN   = <?= (int)getStoreSetting('free_delivery_threshold', '500') ?>;
   window.STORE_OPEN          = <?= isStoreOpen() ? 'true' : 'false' ?>;
-  window.CUTOFF_TIME         = '<?= getStoreSetting('same_day_cutoff_time', '11:00') ?>';
+  window.CUTOFF_TIME         = '<?= fs_last_order_time() ?>';
+  window.DAY_START           = '<?= FS_DAY_START ?>';
   window.CUSTOMER_TYPE       = '<?= $pubLoggedIn ? 'public' : 'guest' ?>';
   window.SUPPLIER_WHATSAPP   = '<?= SUPPLIER_WHATSAPP ?>';
   window.CUSTOMER_NAME       = <?= json_encode((string)($publicUser['name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP) ?>;

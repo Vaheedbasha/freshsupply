@@ -2419,7 +2419,7 @@ t('areas: a name written twice is listed once, and is added to an address only i
     ok(count($all) === count(array_unique($all)) && count($all) === 23, 'the built-in list is wrong');
     ok(!fs_area_find('Kuruva Geri') && !fs_area_find('Tin Line') && !fs_area_find('Old Guntakal') && fs_area_find('Valmiki Circle')['km'] === 3.3, 'removed or added area wrong');
     ok(fs_eta_minutes(0.5) === 35 && fs_eta_minutes(1.8) === 45 && fs_eta_minutes(3.3) === 60 && fs_eta_minutes(12.0) === 60 && fs_eta_minutes(0.0) === 30 && fs_eta_minutes(null) === 45, 'arrival minutes outside 30 to 60');
-    ok(count(fs_slot_list(FS_DEFAULT_SLOTS)) === 13, 'the default slots are not hourly');
+    ok(count(fs_slot_list(FS_DEFAULT_SLOTS)) === 14 && fs_slot_list(FS_DEFAULT_SLOTS)[0]['label'] === '6:30 AM – 7:30 AM', 'the default slots are not hourly from 6:30');
     ok(fs_address_with_area('12 Road, VV Nagar, Guntakal', 'V.V. Nagar') === '12 Road, VV Nagar, Guntakal', 'the area was added twice');
     ok(fs_address_with_area('12 Road, ', 'Tilak Nagar') === '12 Road, Tilak Nagar', 'the area was not added');
     ok(fs_slot_label('07:00-10:00') === '7 AM – 10 AM' && fs_slot_label('16:30-19:00') === '4:30 PM – 7 PM' && fs_slot_label('x') === '', 'slot label wrong');
@@ -2429,13 +2429,13 @@ t('areas: a name written twice is listed once, and is added to an address only i
 t('orders: area and slot are saved once; other towns, unknown slots and far pins are not accepted', function () use ($BASE, $pdo) {
     $g = (new Client($BASE))->withCsrf();
     $place = fn(array $o) => $g->req('POST', '/api/place-order.php', order($o))[2];
-    $j = $place(['delivery_address' => '5 Area Test Street, Guntakal 515801', 'delivery_area' => 'tilak nagar', 'delivery_slot' => '07:00-08:00']);
-    ok(!empty($j['success']) && ($j['delivery_slot'] ?? '') === '7 AM – 8 AM', 'refused: ' . json_encode($j));
+    $j = $place(['delivery_address' => '5 Area Test Street, Guntakal 515801', 'delivery_area' => 'tilak nagar', 'delivery_slot' => '06:30-07:30']);
+    ok(!empty($j['success']) && ($j['delivery_slot'] ?? '') === '6:30 AM – 7:30 AM', 'refused: ' . json_encode($j));
     $q = $pdo->prepare('SELECT delivery_address, delivery_area, delivery_slot, geo_lat FROM orders WHERE order_id=?');
     $q->execute([$j['order_id']]); $r = $q->fetch(PDO::FETCH_ASSOC);
-    ok($r['delivery_area'] === 'Tilak Nagar' && $r['delivery_slot'] === '07:00-08:00' && $r['delivery_address'] === '5 Area Test Street, Guntakal 515801, Tilak Nagar', 'saved wrongly: ' . json_encode($r));
+    ok($r['delivery_area'] === 'Tilak Nagar' && $r['delivery_slot'] === '06:30-07:30' && $r['delivery_address'] === '5 Area Test Street, Guntakal 515801, Tilak Nagar', 'saved wrongly: ' . json_encode($r));
     $sheet = fs_sheet_payload(fs_order_row($j['order_id']), 'new');
-    ok(strpos($sheet['instructions'], 'Time slot: 7 AM') === 0, 'the sheet does not get the slot');
+    ok(strpos($sheet['instructions'], 'Time slot: 6:30 AM') === 0, 'the sheet does not get the slot');
 
     foreach (['', 'Somewhere Else'] as $noArea) {
         $n = $place(['delivery_address' => 'No Area Street', 'delivery_area' => $noArea]);
@@ -2486,28 +2486,71 @@ t('rating an order: only the owner of a delivered order, and the shop sees it', 
     $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
 });
 
-t('starting a delivery gives an arrival time 30 to 60 minutes ahead, and the customer sees it', function () use ($BASE, $pdo) {
+t('the arrival time is counted from the order, from 6:30, and starting a delivery does not move it', function () use ($BASE, $pdo) {
+    require_once BASEPATH_T . '/includes/areas.php';
+    $ist = new DateTimeZone('Asia/Kolkata');
+    $at = fn($d, $clock, $km) => substr(fs_promise_eta($d, $km, new DateTimeImmutable("2030-01-01 $clock", $ist)), 0, 16);
+    ok($at('2030-01-01', '14:00', 3.3) === '2030-01-01 15:00', 'afternoon order: ' . $at('2030-01-01', '14:00', 3.3));
+    ok($at('2030-01-01', '05:00', 0.5) === '2030-01-01 07:05', 'early order counts from 6:30: ' . $at('2030-01-01', '05:00', 0.5));
+    ok($at('2030-01-02', '21:00', 1.8) === '2030-01-02 07:15', 'next day order counts from 6:30: ' . $at('2030-01-02', '21:00', 1.8));
+
     publicUser($pdo, 'eta_a@example.test', 'Eta#Pass12');
     $a = pubLoginClient($BASE, 'eta_a@example.test', 'Eta#Pass12');
     [, , $j] = $a->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000087', 'delivery_address' => 'Arrival Street', 'delivery_area' => 'Maniyars Colony']));
-    ok(!empty($j['success']), 'order refused: ' . json_encode($j));
+    ok(!empty($j['success']) && ($j['eta'] ?? '') === '7:30 AM', 'a later day should be promised for 7:30 AM: ' . json_encode($j));
+    $q = $pdo->prepare('SELECT eta_at FROM orders WHERE order_id=?'); $q->execute([$j['order_id']]); $etaAt = (string)$q->fetchColumn();
+    ok(substr($etaAt, 11, 5) === '07:30', "stored $etaAt");
+    ok(strpos(fs_push_order_message($j['order_id'], 'placed')['body'], 'by 7:30 AM') !== false, 'the notification has no arrival time');
+    [, , $hist] = $a->req('GET', '/api/orders.php?action=history');
+    ok(($hist['orders'][0]['eta'] ?? '') === '7:30 AM', 'My Orders lacks the arrival time');
     ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
     $admin = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345')->withCsrf();
-    $before = time();
-    [, , $s] = $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $j['order_id'], 'status' => 'out_for_delivery']);
-    ok(!empty($s['success']) && preg_match('/^\d{1,2}:\d\d [AP]M$/', (string)($s['eta'] ?? '')), 'no arrival time: ' . json_encode($s));
-    $q = $pdo->prepare('SELECT eta_at FROM orders WHERE order_id=?'); $q->execute([$j['order_id']]); $etaAt = (string)$q->fetchColumn();
-    $mins = (strtotime($etaAt) - $before) / 60;
-    ok($mins > 59 && $mins < 62, "the farthest area should be about 60 minutes, got $mins");
-    ok(strpos(fs_push_order_message($j['order_id'], 'out_for_delivery')['body'], 'by ' . $s['eta']) !== false, 'the notification has no arrival time');
-    [, , $hist] = $a->req('GET', '/api/orders.php?action=history');
-    ok(($hist['orders'][0]['eta'] ?? '') === $s['eta'], 'My Orders lacks the arrival time');
-    [, , , $route] = $admin->req('GET', '/admin/delivery.php');
-    ok(strpos($route, 'arriving by ' . $s['eta']) !== false || strpos($route, $j['order_id']) === false, 'the route list lacks the arrival time');
     $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $j['order_id'], 'status' => 'out_for_delivery']);
     $q->execute([$j['order_id']]);
-    ok((string)$q->fetchColumn() === $etaAt, 'pressing again moved the time the customer was told');
+    ok((string)$q->fetchColumn() === $etaAt, 'starting the delivery moved the promised time');
+
+    [, , $k] = $a->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000087', 'delivery_address' => 'Slot Street', 'delivery_slot' => '06:30-07:30']));
+    $q->execute([$k['order_id']]);
+    ok(($k['eta'] ?? 'x') === '' && $q->fetchColumn() === null, 'a chosen slot also got an arrival time');
+    $pdo->prepare('DELETE FROM orders WHERE order_id IN (?, ?)')->execute([$j['order_id'], $k['order_id']]);
+});
+
+t('UPI: offered only with a UPI ID, the link carries the server total, and "I have paid" never marks it paid', function () use ($BASE, $pdo) {
+    $set = fn($v) => $pdo->prepare("INSERT INTO admin_settings (setting_key, setting_value) VALUES ('upi_id', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)")->execute([$v]);
+    $set('');
+    $g = (new Client($BASE))->withCsrf();
+    [, , $j] = $g->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000086', 'payment_method' => 'upi']));
+    ok(!empty($j['success']) && $j['payment_method'] === 'cod' && $j['upi'] === null, 'UPI offered without a UPI ID: ' . json_encode($j));
+    [, , , $html] = $g->req('GET', '/cart.php');
+    ok(strpos($html, 'id="payUPI"') === false, 'the cart offers UPI without a UPI ID');
     $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
+
+    $set('not a upi id');
+    [, , , $html] = $g->req('GET', '/cart.php');
+    ok(strpos($html, 'id="payUPI"') === false, 'a malformed UPI ID was used');
+
+    $set('shop.test@okbank');
+    [, , , $html] = $g->req('GET', '/cart.php');
+    ok(strpos($html, 'id="payUPI"') !== false && strpos($html, 'As soon as possible') !== false, 'the cart lacks the UPI choice');
+    [, , $j] = $g->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000086', 'payment_method' => 'upi', 'total' => 1]));
+    $link = (string)($j['upi']['link'] ?? '');
+    ok($j['payment_method'] === 'upi' && strpos($link, 'upi://pay?pa=shop.test@okbank&') === 0 && strpos($link, 'am=' . number_format((float)$j['total'], 2, '.', '') . '&cu=INR') !== false, "bad link: $link");
+
+    $stranger = (new Client($BASE))->withCsrf();
+    [, , $n] = $stranger->req('POST', '/api/upi-paid.php', ['order_id' => $j['order_id'], 'phone' => '9111111111']);
+    ok(empty($n['success']), 'a wrong phone number could report the payment');
+    [, , $b] = $g->req('POST', '/api/upi-paid.php', ['order_id' => $j['order_id'], 'phone' => '9000000086', 'ref' => '<script>']);
+    ok(empty($b['success']), 'a bad transaction ID was accepted');
+    [, , $c] = $g->req('POST', '/api/upi-paid.php', ['order_id' => $j['order_id'], 'phone' => '9000000086', 'ref' => '123456789012']);
+    ok(!empty($c['success']), 'the claim was refused: ' . json_encode($c));
+    $q = $pdo->prepare('SELECT status, pay_mode, upi_claimed_at, upi_claim_ref FROM orders WHERE order_id=?'); $q->execute([$j['order_id']]); $r = $q->fetch(PDO::FETCH_ASSOC);
+    ok($r['status'] === 'pending' && $r['pay_mode'] === null && $r['upi_claimed_at'] !== null && $r['upi_claim_ref'] === '123456789012', 'wrong record: ' . json_encode($r));
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    $admin = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345')->withCsrf();
+    [, , , $orders] = $admin->req('GET', '/admin/orders.php?search=' . $j['order_id']);
+    ok(strpos($orders, 'UPI: check payment') !== false && strpos($orders, '123456789012') !== false, 'staff are not told to check the payment');
+    $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
+    $set('');
 });
 
 echo "\n$passed passed, $failed failed\n";
