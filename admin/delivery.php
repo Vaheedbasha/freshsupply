@@ -11,6 +11,7 @@ require_once BASEPATH . '/includes/geo.php';
 require_once BASEPATH . '/includes/format.php';
 require_once BASEPATH . '/includes/order_events.php';
 require_once BASEPATH . '/includes/delivery.php';
+require_once BASEPATH . '/includes/areas.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/chrome.php';
 
@@ -35,9 +36,10 @@ try {
     $c->execute([$tomorrow]);               $counts['tomorrow'] = (int)$c->fetchColumn();
     // Today also shows anything from earlier days that never got delivered
     $where = $day === 'today' ? 'delivery_date <= ?' : 'delivery_date = ?';
-    $q = db()->prepare("SELECT order_id, hotel_name, contact, delivery_address, delivery_date, items, total, instructions, status, geo_lat, geo_lng, pay_mode
+    fs_ensure_order_area_columns();
+    $q = db()->prepare("SELECT order_id, hotel_name, contact, delivery_address, delivery_date, delivery_area, delivery_slot, items, total, instructions, status, geo_lat, geo_lng, pay_mode
                         FROM orders WHERE $where AND status IN ('pending','confirmed','processing','out_for_delivery')
-                        ORDER BY delivery_date ASC, created_at ASC");
+                        ORDER BY delivery_date ASC, COALESCE(delivery_slot, '99') ASC, created_at ASC");
     $q->execute([$date]);
     $stops = $q->fetchAll();
     $d = db()->prepare("SELECT COUNT(*) FROM orders WHERE delivery_date = ? AND status = 'delivered'");
@@ -52,12 +54,13 @@ try {
 $late = []; $current = [];
 foreach ($stops as $s) { if ($s['delivery_date'] < $date) $late[] = $s; else $current[] = $s; }
 
-// Group by PIN code (the first 6-digit number in the address); the biggest areas first
+// Group by the chosen area, or else by PIN code (the first 6-digit number in the address); the biggest groups first
 $byPin = function (array $list): array {
     $groups = [];
     foreach ($list as $s) {
+        $area = trim((string)($s['delivery_area'] ?? ''));
         $pin = preg_match('/\b([1-9]\d{5})\b/', (string)$s['delivery_address'], $m) ? $m[1] : '';
-        $groups[$pin][] = $s;
+        $groups[$area !== '' ? $area : $pin][] = $s;
     }
     uksort($groups, function ($a, $b) use ($groups) {
         if ($a === '' xor $b === '') return $a === '' ? 1 : -1;
@@ -97,6 +100,7 @@ $totalDue = $due($current);
 .rt-note{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:var(--st-pending-bg);color:var(--st-pending-fg);font-size:13px;font-weight:600;overflow-wrap:anywhere}
 .rt-due{margin-top:8px;font-size:15px;font-weight:800;color:var(--fs-ink)}
 .rt-due small{font-weight:600;color:var(--fs-ink-3);font-size:12.5px}
+.rt-slot{display:inline-block;margin:6px 0 0;padding:3px 10px;border-radius:999px;background:var(--fs-leaf-tint);color:var(--fs-leaf);font-size:13px;font-weight:800}
 .rt-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .rt-links a,.rt-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 10px;border-radius:12px;border:1.5px solid var(--fs-line-strong);background:var(--fs-surface);color:var(--fs-ink);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
 .rt-acts{display:grid;gap:8px;margin-top:8px}
@@ -136,7 +140,7 @@ $totalDue = $due($current);
     <summary>Earlier days, not delivered (<?= count($late) ?>) <small>&#8377;<?= $h(fs_money($due($late))) ?> to collect</small></summary>
   <?php endif; ?>
   <?php foreach ($byPin($sectionStops) as $pin => $list): ?>
-  <div class="rt-pin"><span><?= (string)$pin !== '' ? 'PIN ' . $h($pin) : 'No PIN in the address' ?></span><span><?= count($list) ?> stop<?= count($list) === 1 ? '' : 's' ?></span></div>
+  <div class="rt-pin"><span><?= (string)$pin === '' ? 'No area or PIN in the address' : (preg_match('/^\d{6}$/', (string)$pin) ? 'PIN ' . $h($pin) : $h($pin)) ?></span><span><?= count($list) ?> stop<?= count($list) === 1 ? '' : 's' ?></span></div>
   <ul class="rt-list">
     <?php foreach ($list as $s):
         $st = (string)$s['status'];
@@ -156,6 +160,7 @@ $totalDue = $due($current);
         <div><div class="rt-name"><?= $h($s['hotel_name']) ?></div><div class="rt-id"><?= $h($s['order_id']) ?><?= $isLate ? ' &middot; was for ' . $h(date('j M', strtotime($s['delivery_date']))) : '' ?></div></div>
         <span class="rt-st" style="background:<?= $out ? 'var(--st-out-bg)' : 'var(--st-confirmed-bg)' ?>;color:<?= $out ? 'var(--st-out-fg)' : 'var(--st-confirmed-fg)' ?>"><?= $out ? 'On the way' : ($st === 'pending' ? 'Not confirmed' : 'Ready') ?></span>
       </div>
+      <?php if (fs_slot_label($s['delivery_slot'] ?? '') !== ''): ?><p class="rt-slot"><?= $h(fs_slot_label($s['delivery_slot'])) ?></p><?php endif; ?>
       <p class="rt-addr"><?= nl2br($h($s['delivery_address'])) ?></p>
       <p class="rt-items"><?= $h(implode(', ', $lines)) ?></p>
       <?php if ($note !== ''): ?><p class="rt-note"><?= $h($note) ?></p><?php endif; ?>

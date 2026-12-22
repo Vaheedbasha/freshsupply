@@ -109,19 +109,120 @@ function initDeliveryType() {
   const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
   if (nextText) nextText.textContent = dayText(tomorrow);
 
-  if (isBeforeCutoff) {
+  const slotsLeft = !document.querySelector('input[name="deliverySlot"]') ||
+    Array.prototype.some.call(document.querySelectorAll('input[name="deliverySlot"]'), r => r.dataset.start > clockNow());
+
+  if (isBeforeCutoff && slotsLeft) {
     sameInput.disabled = false;
     sameText.textContent = 'Today, order by ' + cutoffStr;
     sameInput.checked = true;
   } else {
     sameInput.disabled = true;
-    sameText.textContent = 'Cutoff at ' + cutoffStr + ' passed';
+    sameText.textContent = isBeforeCutoff ? 'No time slots left today' : 'Cutoff at ' + cutoffStr + ' passed';
     document.getElementById('dtypeNext').checked = true;
   }
+  updateSlots();
 }
 
-/** The selected look comes from the stylesheet (:checked / :disabled), so nothing to do here. */
-function onDeliveryTypeChange() {}
+/** The time on this phone as "09:05", to compare with slot start times. */
+function clockNow() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+/** For today, slots that already started cannot be picked. One slot is always selected. */
+function updateSlots() {
+  const type = (document.querySelector('input[name="deliveryType"]:checked') || {}).value;
+  const now = clockNow();
+  let first = null;
+  document.querySelectorAll('input[name="deliverySlot"]').forEach(r => {
+    r.disabled = type === 'same_day' && r.dataset.start <= now;
+    if (!r.disabled && !first) first = r;
+  });
+  const cur = document.querySelector('input[name="deliverySlot"]:checked');
+  if ((!cur || cur.disabled) && first) first.checked = true;
+}
+
+function chosenSlot() { return document.querySelector('input[name="deliverySlot"]:checked'); }
+
+/** The selected look comes from the stylesheet (:checked / :disabled). */
+function onDeliveryTypeChange() { updateSlots(); }
+
+// ══════════════════════════════════════════════════════════════
+// AREA (optional). Picked by hand, read from the typed address, or suggested by the location.
+// ══════════════════════════════════════════════════════════════
+let areaFrom = '';   // '', 'hand', 'text' or 'gps'
+
+/** A name or address as plain words, so "V.V. Nagar" and "VV Nagar" are the same (matches fs_area_key in PHP). */
+function areaKey(text) {
+  const words = String(text || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\./g, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim().split(' ');
+  const out = [];
+  let single = false;
+  words.forEach(w => {
+    const one = w.length === 1 && /\p{L}/u.test(w);
+    if (one && single) out[out.length - 1] += w; else out.push(w);
+    single = one;
+  });
+  return out.join(' ');
+}
+
+/** The listed area written in this address (the longest name wins), or ''. */
+function areaInText(text) {
+  const sel = document.getElementById('deliveryArea');
+  if (!sel) return '';
+  const hay = ' ' + areaKey(text) + ' ';
+  let best = '', len = 0;
+  Array.prototype.forEach.call(sel.options, o => {
+    const k = o.value ? areaKey(o.value) : '';
+    if (k && k.length > len && hay.indexOf(' ' + k + ' ') !== -1) { best = o.value; len = k.length; }
+  });
+  return best;
+}
+
+function showAreaNote() {
+  const sel = document.getElementById('deliveryArea'), note = document.getElementById('areaNote');
+  if (!sel || !note) return;
+  const o = sel.options[sel.selectedIndex];
+  const mins = sel.value && o ? o.dataset.minutes : '';
+  note.hidden = !mins;
+  note.textContent = mins ? sel.value + ': about ' + mins + ' minutes once your order is out for delivery.' : '';
+}
+
+function setArea(name, from) {
+  const sel = document.getElementById('deliveryArea');
+  if (!sel) return;
+  sel.value = name;
+  areaFrom = sel.value ? from : (from === 'hand' ? 'hand' : '');
+  showAreaNote();
+}
+
+/** Follow what the address says, unless the customer chose the area themselves. */
+function autoArea() {
+  if (areaFrom === 'hand') return;
+  const box = document.getElementById('deliveryAddress') || document.getElementById('guestAddress');
+  const found = box ? areaInText(box.value) : '';
+  if (found) setArea(found, 'text');
+  else if (areaFrom === 'text') setArea('', '');
+}
+
+function initArea() {
+  const sel = document.getElementById('deliveryArea');
+  if (!sel) return;
+  sel.addEventListener('change', () => { areaFrom = 'hand'; showAreaNote(); });
+  ['deliveryAddress', 'guestAddress'].forEach(id => {
+    const box = document.getElementById(id);
+    if (box) box.addEventListener('input', autoArea);
+  });
+  autoArea();
+}
+
+/** Kilometres between two points (good enough for a town). */
+function kmBetween(aLat, aLng, bLat, bLng) {
+  const rad = v => v * Math.PI / 180;
+  const x = rad(bLng - aLng) * Math.cos(rad((aLat + bLat) / 2)), y = rad(bLat - aLat);
+  return Math.sqrt(x * x + y * y) * 6371;
+}
 
 function getDeliveryDate() {
   const pad = n => String(n).padStart(2, '0');
@@ -282,6 +383,8 @@ function selectSavedAddress(el, address) {
     setAddressDisplay(true);
     collapseAddrAccordion();
   }
+  setArea('', '');   // another address: its area is read again
+  autoArea();
 }
 
 function editSavedAddress(id) {
@@ -799,6 +902,8 @@ async function submitOrder() {
     delivery_address: deliveryAddress,
     delivery_date:    deliveryDate,
     delivery_type:    deliveryType,
+    delivery_area:    document.getElementById('deliveryArea')?.value || '',
+    delivery_slot:    chosenSlot()?.value || '',
     delivery_fee:     effectiveFee,
     payment_method:   paymentMethod,
     subtotal:         subtotal,
@@ -821,7 +926,9 @@ async function submitOrder() {
 
 function showSubmitConfirm(itemCount, deliveryDate, total) {
   document.getElementById('confirmItemCount').textContent = itemCount + ' ' + (itemCount === 1 ? 'item' : 'items');
-  document.getElementById('confirmDeliveryDate').textContent = new Date(deliveryDate + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const slot = chosenSlot();
+  document.getElementById('confirmDeliveryDate').textContent = new Date(deliveryDate + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) +
+    (slot ? ', ' + slot.parentElement.textContent.trim() : '');
   document.getElementById('confirmTotal').textContent = fsMoney(total);
   document.getElementById('submitConfirmBackdrop').classList.add('visible');
   document.getElementById('submitConfirmDialog').classList.add('visible');
@@ -907,8 +1014,9 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId, server)
     '<div class="success-id"><div><div class="success-id-label">Order ID</div><div class="success-id-value">' + esc(displayOrderId) + '</div></div>' +
       '<button type="button" class="success-copy" id="successCopyBtn">Copy</button></div>',
     row('Delivery', esc(dateLong + typeDisplay)),
+    server.delivery_slot ? row('Time slot', esc(server.delivery_slot)) : '',
     row('Name', esc(payload.customer_name || payload.hotel_name || '')),
-    payload.delivery_address ? row('Address', esc(payload.delivery_address)) : '',
+    payload.delivery_address ? row('Address', esc(server.delivery_address || payload.delivery_address)) : '',
     payload.instructions ? row('Notes', esc(payload.instructions)) : '',
     '<div class="success-section-title">' + items.length + ' ' + (items.length === 1 ? 'item' : 'items') + '</div>',
     itemRows,
@@ -1073,6 +1181,14 @@ function addressIsEmpty() {
  * stays wherever they were on the page.
  */
 async function pinAt(c, auto) {
+  const town = window.FS_TOWN;
+  if (town && kmBetween(c.lat, c.lng, town.lat, town.lng) > town.km) {   // no pin and no address from somewhere else
+    if (!auto) {
+      clearLocationPin();
+      setLocStatus('You seem to be outside Guntakal. We deliver only in Guntakal.', 'warn');
+    }
+    return;
+  }
   fsGeo = { lat: Math.round(c.lat * 1e6) / 1e6, lng: Math.round(c.lng * 1e6) / 1e6, acc: Math.round(c.acc || 0), t: Date.now() };
   setLocStatus(pinText(fsGeo), fsGeo.acc > 300 ? 'warn' : 'ok', true);
   setLocBtnLabel('Update location');
@@ -1090,6 +1206,8 @@ async function pinAt(c, auto) {
     } else if (!auto) {
       setLocStatus('Location pinned, but we could not read a street address for it. Please check or type your address.', 'warn', true);
     }
+    // The map rarely names the area, so suggest the listed one next to a good pin
+    if (data && data.area && fsGeo && fsGeo.acc <= 150 && areaFrom !== 'hand' && (!auto || filled)) setArea(data.area, 'gps');
   } catch (e) {
     if (!auto) setLocStatus('Location pinned, but the address lookup is not available. Please check or type your address.', 'warn', true);
   } finally { clearTimeout(cut); }
@@ -1228,6 +1346,8 @@ function saveDraft() {
       t: Date.now(), who: draftOwner(),
       name: val('guestName'), phone: val('guestPhone'), guestAddr: val('guestAddress'),
       note: val('orderInstructions'),
+      area: areaFrom === 'hand' ? val('deliveryArea') : '', areaByHand: areaFrom === 'hand',
+      slot: (chosenSlot() || {}).value || '',
       dtype: (document.querySelector('input[name="deliveryType"]:checked') || {}).value || '',
       saved: sel && sel.value ? sel.value : '',
       // an address the page filled in itself and nobody touched is not remembered: it would outrank a saved one later
@@ -1261,6 +1381,10 @@ function applyDraft(d) {
     if (r && !r.disabled) r.checked = true;
   }
 
+  updateSlots();
+  const slot = Array.prototype.find.call(document.querySelectorAll('input[name="deliverySlot"]'), r => r.value === d.slot);
+  if (slot && !slot.disabled) slot.checked = true;
+
   const geo = validGeo(d.geo);
   const box = document.getElementById('deliveryAddress');
   let usedSaved = false;
@@ -1285,6 +1409,8 @@ function applyDraft(d) {
     }
   }
 
+  if (d.areaByHand) setArea(d.area || '', 'hand'); else autoArea();
+
   if (geo && !usedSaved) {
     fsGeo = geo;
     setLocStatus(pinText(geo), geo.acc > 300 ? 'warn' : 'ok', true);
@@ -1297,6 +1423,7 @@ async function initCheckoutDraft() {
     const d = readDraft();
     if (d && d.who === draftOwner()) applyDraft(d);
   } catch (e) { /* a broken draft is simply ignored */ }
+  initArea();
   _draftReady = true;
   autoLocate();
 

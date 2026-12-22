@@ -57,10 +57,16 @@ function fs_parse_reverse_geocode(array $j): ?array {
         $a['house_number'] ?? '', $a['building'] ?? '',
         $a['road'] ?? ($a['pedestrian'] ?? ($a['footway'] ?? '')),
     ]);
-    $area = $a['neighbourhood'] ?? ($a['suburb'] ?? ($a['quarter'] ?? ($a['residential'] ?? '')));
+    // The map labels all of Guntakal with its revenue village and "Urban": those are not the customer's area
+    $area = '';
+    foreach (['neighbourhood', 'suburb', 'quarter', 'residential', 'hamlet'] as $k) {
+        $v = trim((string)($a[$k] ?? ''));
+        if ($v !== '' && !preg_match('/^(guntakal( urban| mandal)?|timm?an[a]?ch[ae]rla)$/i', $v)) { $area = $v; break; }
+    }
     $city = $a['city'] ?? ($a['town'] ?? ($a['village'] ?? ($a['municipality'] ?? ($a['county'] ?? ''))));
     $state = $a['state'] ?? '';
     $pin = preg_match('/^\d{6}$/', (string)($a['postcode'] ?? '')) ? $a['postcode'] : '';
+    if (($a['county'] ?? '') === 'Guntakal Mandal' && in_array($pin, ['515801', '515803'], true)) $city = 'Guntakal';
     $line = trim(implode(', ', array_filter([implode(' ', $street), $area])), ' ,');
     if ($line === '' && $city === '') return null;
     $full = trim(implode(', ', array_filter([$line, $city, $state])) . ($pin ? ' - ' . $pin : ''));

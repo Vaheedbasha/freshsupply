@@ -7,6 +7,7 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once BASEPATH . '/includes/audit.php';
+require_once BASEPATH . '/includes/areas.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -39,6 +40,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_settings'])) {
         foreach ($_POST['setting'] ?? [] as $key => $val) {
             $cleanKey = preg_replace('/[^a-z0-9_]/', '', $key);
             $cleanVal = trim((string)$val);
+            $builtIn = ['delivery_areas' => FS_DEFAULT_AREAS, 'delivery_slots' => FS_DEFAULT_SLOTS, 'delivery_pins' => FS_DEFAULT_PINS];
+            if (isset($builtIn[$cleanKey])) {
+                $cleanVal = str_replace("\r\n", "\n", $cleanVal);
+                if ($cleanVal === trim(str_replace("\r\n", "\n", $builtIn[$cleanKey]))) $cleanVal = '';
+            }
             if (strpos($cleanKey, 'razorpay_') === 0) continue;   // online payment is off: those settings are not editable
             if (strpos($cleanKey, 'vapid_') === 0) continue;       // the notification keys are never edited by hand
             if ((string)($before[$cleanKey] ?? '') !== $cleanVal) {
@@ -223,6 +229,26 @@ $settingMeta = [
           <label for="s_store_close_time"><?= $settingMeta['store_close_time']['label'] ?></label>
           <input type="time" id="s_store_close_time" name="setting[store_close_time]" class="form-control" value="<?= htmlspecialchars($settings['store_close_time'] ?? $settingMeta['store_close_time']['default']) ?>">
         </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Delivery areas and time slots</h2>
+      <p class="hint" style="margin:-6px 0 16px;">The shop delivers only in Guntakal. Change the lists here; empty a box and save to get the starting list back.</p>
+      <div class="form-group">
+        <label for="s_delivery_slots">Time slots</label>
+        <textarea id="s_delivery_slots" name="setting[delivery_slots]" class="form-control" rows="4" maxlength="300" style="height:auto;padding:10px 14px;"><?= htmlspecialchars(trim($settings['delivery_slots'] ?? '') !== '' ? $settings['delivery_slots'] : FS_DEFAULT_SLOTS) ?></textarea>
+        <div class="hint">One slot per line, on the 24-hour clock: 07:00-10:00</div>
+      </div>
+      <div class="form-group">
+        <label for="s_delivery_areas">Areas</label>
+        <textarea id="s_delivery_areas" name="setting[delivery_areas]" class="form-control" rows="14" maxlength="6000" style="height:auto;padding:10px 14px;"><?= htmlspecialchars(trim($settings['delivery_areas'] ?? '') !== '' ? $settings['delivery_areas'] : FS_DEFAULT_AREAS) ?></textarea>
+        <div class="hint">One area per line: <strong>Name | minutes to reach | latitude,longitude</strong>. Only the name is required. A line starting with # is a group heading. A name written twice is shown once. The point lets "use my location" suggest the area.</div>
+      </div>
+      <div class="form-group">
+        <label for="s_delivery_pins">PIN codes you deliver to</label>
+        <input type="text" id="s_delivery_pins" name="setting[delivery_pins]" class="form-control" maxlength="200" value="<?= htmlspecialchars(trim($settings['delivery_pins'] ?? '') !== '' ? $settings['delivery_pins'] : FS_DEFAULT_PINS) ?>">
+        <div class="hint">Separate with commas. An address with another PIN code cannot order.</div>
       </div>
     </div>
 

@@ -7,6 +7,7 @@
  * Everything here runs after the customer already has their answer, and never throws.
  */
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/areas.php';
 
 /** Send the reply now and keep working in the background, so the customer is not kept waiting for the sheet or the mail. */
 function fs_finish_response(): void {
@@ -86,7 +87,9 @@ function fs_sheet_payload(array $o, string $action): array {
         'subtotal'       => (float)($o['subtotal'] ?? 0),
         'transport'      => (float)($o['transport'] ?? 0),
         'total'          => (float)($o['total'] ?? 0),
-        'instructions'   => fs_sheet_safe(fs_order_note((string)($o['instructions'] ?? ''))),
+        // the sheet has no slot column, so it rides in front of the note
+        'instructions'   => fs_sheet_safe(trim((fs_slot_label($o['delivery_slot'] ?? '') !== '' ? 'Time slot: ' . fs_slot_label($o['delivery_slot']) . '. ' : '')
+                            . fs_order_note((string)($o['instructions'] ?? '')))),
         'address'        => fs_sheet_safe((string)($o['delivery_address'] ?? '')),
         'status'         => (string)($o['status'] ?? ''),
         'payment_method' => $method,
@@ -160,6 +163,7 @@ function fs_notify_owners(string $orderId, string $event = 'new'): void {
         [$method, $ref] = fs_order_payment((string)$o['instructions']);
         $total = number_format((float)$o['total'], 2);
         $day = $o['delivery_date'] ? date('D, d M', strtotime((string)$o['delivery_date'])) : '';
+        if (fs_slot_label($o['delivery_slot'] ?? '') !== '') $day .= ', ' . fs_slot_label($o['delivery_slot']);
         $pay = $method === 'razorpay' ? 'Paid online (Razorpay' . ($ref ? ', ref ' . $ref : '') . ')' : 'Cash or UPI on delivery: collect Rs ' . $total;
         $map = fs_map_link($o['geo_lat'] ?? null, $o['geo_lng'] ?? null);
         $note = fs_order_note((string)$o['instructions']);

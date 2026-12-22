@@ -15,6 +15,7 @@ require_once BASEPATH . '/includes/store.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/pricing.php';
 require_once BASEPATH . '/includes/geo.php';
+require_once BASEPATH . '/includes/areas.php';
 require_once BASEPATH . '/includes/order_events.php';
 
 header('Content-Type: application/json');
@@ -97,6 +98,24 @@ if ($deliveryType === 'same_day') {
     }
 }
 
+// 6b. Where and when: the area is optional and only from the list, the slot only from the owner's slots
+$areaRow = fs_area_find((string)($data['delivery_area'] ?? ''));
+$area    = $areaRow ? $areaRow['name'] : '';
+if (fs_foreign_pin($customerAddress) !== '') {
+    fs_fail(fs_outside_town_message());
+}
+$slot = trim((string)($data['delivery_slot'] ?? ''));   // empty from a page opened before slots existed
+if ($slot !== '') {
+    $known = array_column(fs_slot_list(), 'start', 'id');
+    if (!isset($known[$slot])) {
+        fs_fail('Please pick a delivery time slot again.');
+    }
+    if ($deliveryDate === $today->format('Y-m-d') && $known[$slot] <= $today->format('H:i')) {
+        fs_fail('That time slot has passed for today. Please pick another.');
+    }
+}
+$customerAddress = fs_address_with_area($customerAddress, $area);
+
 // 7. Order id
 $orderId = 'ORD-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
 
@@ -121,6 +140,7 @@ $instructions = mb_substr(trim((string)($data['instructions'] ?? '')), 0, 1000);
 
 // Optional "current location" pin (coordinates only; the typed address stays the main thing)
 $geo = fs_clean_geo($data['geo_lat'] ?? null, $data['geo_lng'] ?? null, $data['geo_accuracy'] ?? null);
+if ($geo && !fs_geo_in_town($geo[0], $geo[1])) $geo = null;   // a pin far from town would only mislead the delivery person
 if ($geo && !fs_ensure_order_geo_columns()) $geo = null;
 
 // 9. Payment: always on delivery. Whatever payment details a browser sends are ignored.
@@ -144,6 +164,12 @@ if (!$stockOk) fs_fail($stockMsg, 409);
 try {
     $geoCols = $geo ? ', geo_lat, geo_lng, geo_accuracy' : '';
     $geoVals = $geo ? ', ?, ?, ?' : '';
+    $extra = $geo ?: [];
+    if (($area !== '' || $slot !== '') && fs_ensure_order_area_columns()) {
+        $geoCols .= ', delivery_area, delivery_slot';
+        $geoVals .= ', ?, ?';
+        array_push($extra, $area !== '' ? $area : null, $slot !== '' ? $slot : null);
+    }
     $stmt = db()->prepare(
         "INSERT INTO orders (order_id, hotel_id, hotel_name, contact, delivery_date,
          delivery_address, items, items_text, subtotal, transport, total,
@@ -153,7 +179,7 @@ try {
     $stmt->execute(array_merge([
         $orderId, $hotelId, $customerName, $customerPhone, $deliveryDate, $customerAddress,
         $itemsJson, $itemsText, $subtotal, $transport, $total, $instructions, $orderStatus,
-    ], $geo ?: []));
+    ], $extra));
 
     if (isPublicLoggedIn()) {   // the cart became an order: it is no longer an unfinished cart
         require_once BASEPATH . '/includes/saved_carts.php';
@@ -175,6 +201,8 @@ try {
         'subtotal'       => $subtotal,
         'delivery_fee'   => $transport,
         'payment_method' => $paymentMethod,
+        'delivery_slot'  => fs_slot_label($slot),
+        'delivery_address' => $customerAddress,
         'message'        => 'Order placed successfully!',
     ]);
 } catch (Throwable $e) {

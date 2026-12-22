@@ -311,7 +311,7 @@ function orderCard(order) {
             <rect x="3" y="4" width="18" height="18" rx="2"/>
             <path d="M16 2v4M8 2v4M3 10h18"/>
           </svg>
-          Delivery: <strong>${fmtDelivery(order.delivery_date)}</strong>
+          Delivery: <strong>${fmtDelivery(order.delivery_date)}${order.delivery_slot ? ', ' + esc(order.delivery_slot) : ''}</strong>
         </div>
         <div class="dash-date-item">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -714,8 +714,8 @@ function showAddressForm(editId) {
     document.getElementById('addrFullName').value  = '';
     document.getElementById('addrLine1').value     = '';
     document.getElementById('addrLine2').value     = '';
-    document.getElementById('addrCity').value      = '';
-    document.getElementById('addrState').value     = '';
+    document.getElementById('addrCity').value      = 'Guntakal';   // the only town we deliver to
+    document.getElementById('addrState').value     = 'Andhra Pradesh';
     document.getElementById('addrPincode').value   = '';
     document.getElementById('addrPhone').value     = '';
     document.getElementById('addrDefault').checked = false;

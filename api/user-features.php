@@ -7,6 +7,7 @@ header('Content-Type: application/json');
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
+require_once BASEPATH . '/includes/areas.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
@@ -196,6 +197,10 @@ if ($method === 'POST' && $action === 'save_address') {
         echo json_encode(['success' => false, 'message' => 'Enter a valid 6-digit pincode.']);
         exit;
     }
+    if (!in_array($pincode, fs_allowed_pins(), true)) {
+        echo json_encode(['success' => false, 'message' => fs_outside_town_message()]);
+        exit;
+    }
 
     try {
         if ($default) {
@@ -236,6 +241,10 @@ if ($method === 'POST' && $action === 'update_address') {
     }
     if (!preg_match('/^\d{6}$/', $pincode)) {
         echo json_encode(['success' => false, 'message' => 'Enter a valid 6-digit pincode.']);
+        exit;
+    }
+    if (!in_array($pincode, fs_allowed_pins(), true)) {
+        echo json_encode(['success' => false, 'message' => fs_outside_town_message()]);
         exit;
     }
 

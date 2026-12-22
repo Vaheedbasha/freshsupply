@@ -20,6 +20,7 @@ define('BASEPATH_T', dirname(__DIR__));
 require BASEPATH_T . '/includes/bootstrap.php';
 require_once BASEPATH_T . '/includes/veg_limits.php';
 require_once BASEPATH_T . '/includes/geo.php';
+require_once BASEPATH_T . '/includes/areas.php';
 if (DB_HOST !== 'localhost' && DB_HOST !== '127.0.0.1') {
     fwrite(STDERR, "Refusing to run: config.php does not point at a local database.\n");
     exit(2);
@@ -1178,10 +1179,10 @@ t('location pin: only real coordinates are kept, stored with the order, shown to
     ok(fs_parse_reverse_geocode(['address' => ['road' => 'X', 'postcode' => 'ABC']])['pincode'] === '', 'a bad postcode was kept');
 
     $guest = (new Client($BASE))->withCsrf();
-    [, , $with] = $guest->req('POST', '/api/place-order.php', order(['geo_lat' => 17.385044, 'geo_lng' => 78.486671, 'geo_accuracy' => 42, 'delivery_address' => 'Geo Test Street 9']));
+    [, , $with] = $guest->req('POST', '/api/place-order.php', order(['geo_lat' => 15.170044, 'geo_lng' => 77.370671, 'geo_accuracy' => 42, 'delivery_address' => 'Geo Test Street 9']));
     ok(!empty($with['success']), 'an order with a pin was refused: ' . json_encode($with));
     $row = $pdo->prepare('SELECT geo_lat, geo_lng, geo_accuracy FROM orders WHERE order_id=?'); $row->execute([$with['order_id']]); $r = $row->fetch(PDO::FETCH_ASSOC);
-    ok($r && abs((float)$r['geo_lat'] - 17.385044) < 1e-6 && abs((float)$r['geo_lng'] - 78.486671) < 1e-6 && (int)$r['geo_accuracy'] === 42, 'pin not stored: ' . json_encode($r));
+    ok($r && abs((float)$r['geo_lat'] - 15.170044) < 1e-6 && abs((float)$r['geo_lng'] - 77.370671) < 1e-6 && (int)$r['geo_accuracy'] === 42, 'pin not stored: ' . json_encode($r));
 
     [, , $bad] = $guest->req('POST', '/api/place-order.php', order(['geo_lat' => 999, 'geo_lng' => 'x', 'delivery_address' => 'Geo Bad Street 9']));
     ok(!empty($bad['success']), 'a bad pin broke the order instead of being ignored');
@@ -1194,7 +1195,7 @@ t('location pin: only real coordinates are kept, stored with the order, shown to
     ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
     $admin = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
     [, , , $html] = $admin->req('GET', '/admin/orders.php?search=' . rawurlencode($with['order_id']));
-    ok(strpos((string)$html, 'Open pin in Maps') !== false && strpos((string)$html, '17.385044') !== false, 'admin does not get the map link');
+    ok(strpos((string)$html, 'Open pin in Maps') !== false && strpos((string)$html, '15.170044') !== false, 'admin does not get the map link');
     [, , , $html2] = $admin->req('GET', '/admin/orders.php?search=' . rawurlencode($none['order_id']));
     ok(strpos((string)$html2, 'Open pin in Maps') === false, 'a map link shows on an order with no pin');
     $pdo->prepare('DELETE FROM orders WHERE order_id IN (?,?,?)')->execute([$with['order_id'], $bad['order_id'], $none['order_id']]);
@@ -1884,12 +1885,12 @@ t('delivery role: made on the Team page, sees only the route list, can start and
     $form(['do' => 'create', 'username' => 'van_driver', 'password' => 'Longenough-123', 'role' => 'delivery']);
     ok((int)$pdo->query("SELECT COUNT(*) FROM admins WHERE username='van_driver'")->fetchColumn() === 1, 'a duplicate username was created');
 
-    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000095', 'delivery_address' => '12 Test Lane, Hyderabad 500081']));
+    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000095', 'delivery_address' => '12 Test Lane, Guntakal 515801']));
     $oid = $j['order_id'];
     $pdo->prepare("UPDATE orders SET status='confirmed', delivery_date=? WHERE order_id=?")->execute([(new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'), $oid]);
     $drv = adminLogin($BASE, 'van_driver', 'Longenough-123');
     [$s, , , $route] = $drv->req('GET', '/admin/delivery.php');
-    ok($s === 200 && strpos($route, $oid) !== false && strpos($route, 'PIN 500081') !== false && strpos($route, 'data-start') !== false, "the route list does not show the order grouped by PIN (HTTP $s)");
+    ok($s === 200 && strpos($route, $oid) !== false && strpos($route, 'PIN 515801') !== false && strpos($route, 'data-start') !== false, "the route list does not show the order grouped by PIN (HTTP $s)");
     ok(strpos($route, 'vegetables.php') === false && strpos($route, 'customers.php') === false && strpos($route, 'settings.php') === false, 'the delivery menu shows pages that are not theirs');
     foreach (['/admin/orders.php', '/admin/index.php'] as $path) {
         [$s, $h] = $drv->req('GET', $path);
@@ -2389,17 +2390,17 @@ t('signed-in checkout with no saved address: a plain address box, prefilled from
     [, , , $first] = $u->req('GET', '/cart.php');
     ok(preg_match('/id="addrAccordion"[^>]*display:none/', $first) === 1, 'the saved-address picker shows with nothing saved');
     ok(strpos($first, 'Delivery address *') !== false, 'the address box has no visible label');
-    [, , $j] = $u->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000094', 'delivery_address' => '44 Prefill Road, Hyderabad 500081']));
+    [, , $j] = $u->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000094', 'delivery_address' => '44 Prefill Road, Guntakal 515801']));
     ok(!empty($j['success']), 'could not place the order: ' . json_encode($j));
     [, , , $second] = $u->req('GET', '/cart.php');
-    ok(strpos($second, '44 Prefill Road, Hyderabad 500081</textarea>') !== false, 'the last address is not filled in');
+    ok(strpos($second, '44 Prefill Road, Guntakal 515801</textarea>') !== false, 'the last address is not filled in');
     $js = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
     ok(strpos($js, 'await saveCartAddress()') !== false && strpos($js, 'showCartAddrForm') === false, 'Place Order does not save an address being edited');
     $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
     $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$uid]);
 });
 t('route list: orders from earlier days sit in their own section; offers can be added from their page', function () use ($BASE, $pdo) {
-    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000093', 'delivery_address' => '3 Late Lane, Hyderabad 500081']));
+    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000093', 'delivery_address' => '3 Late Lane, Guntakal 515801']));
     $oid = $j['order_id'];
     $pdo->prepare("UPDATE orders SET status='confirmed', delivery_date=? WHERE order_id=?")->execute([(new DateTime('-3 days', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'), $oid]);
     $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');
@@ -2410,6 +2411,51 @@ t('route list: orders from earlier days sit in their own section; offers can be 
     $src = file_get_contents(BASEPATH_T . '/offers.php');
     ok(strpos($src, 'class="ofp-add"') !== false && strpos($src, 'Cart.set(') !== false, 'the Offers page has no Add button');
 });
+echo "\nGuntakal areas and time slots\n";
+t('areas: a name written twice is listed once, and is added to an address only if missing', function () {
+    $list = fs_area_list("# A\nV.V. Nagar | 30-45\nVV Nagar\nv v nagar\nTilak Nagar | soon | 15.16,77.38");
+    ok(count($list) === 2 && $list[0]['minutes'] === '30-45' && $list[1]['minutes'] === '' && $list[1]['lat'] === 15.16, 'list wrong: ' . json_encode($list));
+    $all = array_map(fn($a) => fs_area_key($a['name']), fs_area_list(FS_DEFAULT_AREAS));
+    ok(count($all) === count(array_unique($all)) && count($all) > 30, 'the built-in list repeats an area');
+    ok(fs_address_with_area('12 Road, VV Nagar, Guntakal', 'V.V. Nagar') === '12 Road, VV Nagar, Guntakal', 'the area was added twice');
+    ok(fs_address_with_area('12 Road, ', 'Tilak Nagar') === '12 Road, Tilak Nagar', 'the area was not added');
+    ok(fs_slot_label('07:00-10:00') === '7 AM – 10 AM' && fs_slot_label('16:30-19:00') === '4:30 PM – 7 PM' && fs_slot_label('x') === '', 'slot label wrong');
+    ok(array_column(fs_slot_list("16:00-19:00\nrubbish\n7:00-9:00\n10:00-09:00"), 'id') === ['07:00-09:00', '16:00-19:00'], 'slot lines read wrongly');
+});
+
+t('orders: area and slot are saved once; other towns, unknown slots and far pins are not accepted', function () use ($BASE, $pdo) {
+    $g = (new Client($BASE))->withCsrf();
+    $place = fn(array $o) => $g->req('POST', '/api/place-order.php', order($o))[2];
+    $j = $place(['delivery_address' => '5 Area Test Street, Guntakal 515801', 'delivery_area' => 'tilak nagar', 'delivery_slot' => '07:00-10:00']);
+    ok(!empty($j['success']) && ($j['delivery_slot'] ?? '') === '7 AM – 10 AM', 'refused: ' . json_encode($j));
+    $q = $pdo->prepare('SELECT delivery_address, delivery_area, delivery_slot, geo_lat FROM orders WHERE order_id=?');
+    $q->execute([$j['order_id']]); $r = $q->fetch(PDO::FETCH_ASSOC);
+    ok($r['delivery_area'] === 'Tilak Nagar' && $r['delivery_slot'] === '07:00-10:00' && $r['delivery_address'] === '5 Area Test Street, Guntakal 515801, Tilak Nagar', 'saved wrongly: ' . json_encode($r));
+    $sheet = fs_sheet_payload(fs_order_row($j['order_id']), 'new');
+    ok(strpos($sheet['instructions'], 'Time slot: 7 AM') === 0, 'the sheet does not get the slot');
+
+    $k = $place(['delivery_address' => 'Area Far Street', 'delivery_area' => 'Somewhere Else', 'geo_lat' => 17.385044, 'geo_lng' => 78.486671]);
+    ok(!empty($k['success']), 'an unknown area broke the order: ' . json_encode($k));
+    $q->execute([$k['order_id']]); $r2 = $q->fetch(PDO::FETCH_ASSOC);
+    ok($r2['delivery_area'] === null && $r2['geo_lat'] === null && $r2['delivery_address'] === 'Area Far Street', 'unknown area or far pin kept: ' . json_encode($r2));
+
+    $far = $place(['delivery_address' => '1 Road, Hyderabad 500081']);
+    ok(empty($far['success']) && strpos((string)($far['message'] ?? ''), 'only in Guntakal') !== false, 'another town was accepted');
+    $bad = $place(['delivery_address' => 'Slot Street', 'delivery_slot' => '01:00-02:00']);
+    ok(empty($bad['success']), 'a slot that does not exist was accepted');
+    $pdo->prepare('DELETE FROM orders WHERE order_id IN (?,?)')->execute([$j['order_id'], $k['order_id']]);
+});
+
+t('cart page offers the optional area and the slots; reverse lookup drops the map\'s town-wide labels', function () use ($BASE) {
+    [, , , $html] = (new Client($BASE))->req('GET', '/cart.php');
+    ok(strpos($html, 'id="deliveryArea"') !== false && strpos($html, 'name="deliverySlot"') !== false && substr_count($html, '>Tilak Nagar</option>') === 1, 'area or slot picker missing');
+    $p = fs_parse_reverse_geocode(['address' => ['residential' => 'Guntakal Urban', 'suburb' => 'Timmanacherla', 'town' => 'Guntakal', 'county' => 'Guntakal Mandal', 'state' => 'Andhra Pradesh', 'postcode' => '515801']]);
+    ok($p && $p['line'] === '' && $p['city'] === 'Guntakal', 'town-wide labels kept: ' . json_encode($p));
+    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/reverse-geocode.php', ['lat' => 17.385, 'lng' => 78.486]);
+    ok(!empty($j['outside']), 'a place far from town was looked up');
+    ok(fs_nearest_area(15.1610, 77.3818) === 'Tilak Nagar' && fs_nearest_area(15.20, 77.30) === '', 'nearest area wrong');
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

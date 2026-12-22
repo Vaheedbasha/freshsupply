@@ -5,6 +5,7 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/store.php';
+require_once BASEPATH . '/includes/areas.php';
 
 $publicUser  = currentPublicUser();
 $pubLoggedIn = isPublicLoggedIn();
@@ -395,6 +396,22 @@ ob_start();
             <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
           </div>
 
+          <?php $areaGroups = []; foreach (fs_area_list() as $a) $areaGroups[$a['group']][] = $a; ?>
+          <div class="form-group c3-area">
+            <label class="form-label" for="deliveryArea"><span>Area in Guntakal</span> <em>Optional</em></label>
+            <select class="form-control" id="deliveryArea">
+              <option value="">Choose your area</option>
+              <?php foreach ($areaGroups as $group => $list): ?>
+              <?php if ($group !== ''): ?><optgroup label="<?= htmlspecialchars($group) ?>"><?php endif; ?>
+              <?php foreach ($list as $a): ?><option value="<?= htmlspecialchars($a['name']) ?>" data-minutes="<?= htmlspecialchars($a['minutes']) ?>"><?= htmlspecialchars($a['name']) ?></option>
+              <?php endforeach; ?>
+              <?php if ($group !== ''): ?></optgroup><?php endif; ?>
+              <?php endforeach; ?>
+            </select>
+            <p class="c3-area-note" id="areaNote" role="status" hidden></p>
+            <p class="c3-town">We deliver only in Guntakal.</p>
+          </div>
+
           <?php if (!$pubLoggedIn): ?>
           <p class="cart-account-hint">
             Want to track your orders?
@@ -417,6 +434,15 @@ ob_start();
               <span class="c3-opt-t">Next day</span>
               <span class="c3-opt-s" id="dtypeNextLabelText">Tomorrow delivery</span>
             </label>
+          </div>
+          <h3 class="c3-sub" id="slotHead">Time slot</h3>
+          <div class="c3-slots" role="radiogroup" aria-labelledby="slotHead">
+            <?php foreach (fs_slot_list() as $slot): ?>
+            <label class="c3-slot">
+              <input type="radio" name="deliverySlot" value="<?= htmlspecialchars($slot['id']) ?>" data-start="<?= htmlspecialchars($slot['start']) ?>">
+              <span><?= htmlspecialchars($slot['label']) ?></span>
+            </label>
+            <?php endforeach; ?>
           </div>
         </section>
 
@@ -476,6 +502,7 @@ ob_start();
   window.CUSTOMER_NAME       = <?= json_encode((string)($publicUser['name'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
   window.CUSTOMER_PHONE      = <?= json_encode((string)($publicUser['phone'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP) ?>;
   window.COD_ENABLED         = <?= (int)getStoreSetting('cod_enabled', '1') ?>;
+  window.FS_TOWN             = <?= json_encode(['lat' => FS_TOWN_LAT, 'lng' => FS_TOWN_LNG, 'km' => FS_TOWN_RADIUS_KM]) ?>;
   </script>
 
 </main>

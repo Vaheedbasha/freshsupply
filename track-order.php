@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
+require_once BASEPATH . '/includes/areas.php';
 
 $pageTitle = "Track Order";
 $order = null;
@@ -122,7 +123,7 @@ ob_start();
       </div>
       <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;">
         <span style="color:var(--text-secondary);">Delivery Date</span>
-        <span style="font-weight:600;color:var(--text-primary);"><?= date('d M Y', strtotime($order['delivery_date'])) ?></span>
+        <span style="font-weight:600;color:var(--text-primary);"><?= date('d M Y', strtotime($order['delivery_date'])) ?><?= fs_slot_label($order['delivery_slot'] ?? '') !== '' ? ', ' . htmlspecialchars(fs_slot_label($order['delivery_slot'])) : '' ?></span>
       </div>
       <?php if ($order['delivery_address']): ?>
       <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;">

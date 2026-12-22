@@ -11,6 +11,7 @@
  */
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/geo.php';
+require_once BASEPATH . '/includes/areas.php';
 
 header('Content-Type: application/json');
 
@@ -34,6 +35,12 @@ if (!$geo) {
     exit;
 }
 
+if (!fs_geo_in_town($geo[0], $geo[1])) {
+    echo json_encode(['success' => false, 'outside' => true, 'message' => 'You seem to be outside Guntakal. We deliver only in Guntakal.']);
+    exit;
+}
+$area = fs_nearest_area($geo[0], $geo[1]);
+
 $url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=en'
      . '&lat=' . rawurlencode((string)$geo[0]) . '&lon=' . rawurlencode((string)$geo[1]);
 $body = null;
@@ -56,7 +63,7 @@ if ($body === null && filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOO
 $parsed = $body ? fs_parse_reverse_geocode((array)json_decode($body, true)) : null;
 if (!$parsed) {
     // Not an error for the customer: the pin still works, they just type the address.
-    echo json_encode(['success' => false, 'message' => 'We could not read an address for this spot.']);
+    echo json_encode(['success' => false, 'area' => $area, 'message' => 'We could not read an address for this spot.']);
     exit;
 }
-echo json_encode(['success' => true] + $parsed);
+echo json_encode(['success' => true, 'area' => $area] + $parsed);

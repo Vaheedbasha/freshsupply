@@ -17,6 +17,7 @@ try {
     require_once BASEPATH . '/includes/delivery.php';
     require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/chrome.php';
+require_once __DIR__ . '/../includes/areas.php';
     requireAdminLogin('order_manager');
     if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 } catch (Exception $e) {
@@ -261,6 +262,8 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
         $itemsLine = implode(', ', array_map(fn($i) => ($i['name'] ?? '') . ' ' . fsQtyText($i['qty'] ?? 0, (string)($i['unit'] ?? 'Kg')), $items));
         $waPhone = $phone !== '-' ? fs_phone_e164($phone) : '';
         $dateNice = date('D, d M', strtotime($o['delivery_date']));
+        $slotNice = fs_slot_label($o['delivery_slot'] ?? '');
+        if ($slotNice !== '') $dateNice .= ', ' . $slotNice;
       ?>
       <div class="order-card" data-order-id="<?= htmlspecialchars($o['order_id']) ?>" data-status="<?= htmlspecialchars($o['status']) ?>" data-wa-paidmode="<?= htmlspecialchars($paid['mode']) ?>"
            data-wa-phone="<?= htmlspecialchars($waPhone) ?>" data-wa-name="<?= htmlspecialchars($customerName) ?>" data-wa-total="<?= htmlspecialchars(fs_money($o['total'])) ?>"
@@ -334,7 +337,7 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
                     <?php if (isset($o['geo_lat']) && $o['geo_lat'] !== null && $o['geo_lng'] !== null): ?>
                       <a class="order-map-link" href="<?= htmlspecialchars(fs_maps_url((float)$o['geo_lat'], (float)$o['geo_lng'])) ?>" target="_blank" rel="noopener noreferrer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Open pin in Maps<?= !empty($o['geo_accuracy']) ? ' (about ' . (int)$o['geo_accuracy'] . ' m)' : '' ?></a>
                     <?php endif; ?></div></div>
-                  <div class="detail-info-item"><div class="detail-info-label">Delivery Date</div><div class="detail-info-value"><?= date('l, d M Y', strtotime($o['delivery_date'])) ?></div></div>
+                  <div class="detail-info-item"><div class="detail-info-label">Delivery Date</div><div class="detail-info-value"><?= date('l, d M Y', strtotime($o['delivery_date'])) ?><?= $slotNice !== '' ? '<br>' . htmlspecialchars($slotNice) : '' ?></div></div>
                   <div class="detail-info-item"><div class="detail-info-label">Payment</div><div class="detail-info-value"><span class="payment-badge payment-<?= strtolower($paymentMethod) ?>"><?= htmlspecialchars($payLabel) ?></span></div></div>
                   <?php if (in_array($paid['mode'], ['cash', 'upi'], true)): ?>
                   <div class="detail-info-item"><div class="detail-info-label">Payment received</div><div class="detail-info-value">

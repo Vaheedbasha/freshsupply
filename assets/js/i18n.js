@@ -413,6 +413,19 @@
     'Password Reset Successful': ['पासवर्ड बदल गया', 'పాస్‌వర్డ్ రీసెట్ విజయవంతం'],
     'Your password has been updated. Please login with your new password.': ['आपका पासवर्ड बदल दिया गया है। कृपया नए पासवर्ड से लॉगिन करें।', 'మీ పాస్‌వర్డ్ అప్‌డేట్ అయింది. దయచేసి కొత్త పాస్‌వర్డ్‌తో లాగిన్ చేయండి.'],
 
+    'Area in Guntakal': ['गुंतकल में इलाका', 'గుంతకల్లులో ప్రాంతం'],
+    'Choose your area': ['अपना इलाका चुनें', 'మీ ప్రాంతాన్ని ఎంచుకోండి'],
+    'We deliver only in Guntakal.': ['हम सिर्फ़ गुंतकल में डिलीवरी करते हैं।', 'మేము గుంతకల్లులో మాత్రమే డెలివరీ చేస్తాము.'],
+    '{0}: about {1} minutes once your order is out for delivery.': ['{0}: ऑर्डर डिलीवरी के लिए निकलने के बाद लगभग {1} मिनट।', '{0}: ఆర్డర్ డెలివరీకి బయలుదేరాక సుమారు {1} నిమిషాలు.'],
+    'Time slot': ['समय', 'సమయం'],
+    'No time slots left today': ['आज कोई समय बाकी नहीं', 'ఈరోజు సమయాలు మిగలలేదు'],
+    'You seem to be outside Guntakal. We deliver only in Guntakal.': ['आप गुंतकल से बाहर लग रहे हैं। हम सिर्फ़ गुंतकल में डिलीवरी करते हैं।', 'మీరు గుంతకల్లు బయట ఉన్నట్టు ఉంది. మేము గుంతకల్లులో మాత్రమే డెలివరీ చేస్తాము.'],
+    'Sorry, we deliver only in Guntakal (PIN {0}).': ['माफ़ कीजिए, हम सिर्फ़ गुंतकल (PIN {0}) में डिलीवरी करते हैं।', 'క్షమించండి, మేము గుంతకల్లు (PIN {0}) లో మాత్రమే డెలివరీ చేస్తాము.'],
+    'Please pick a delivery time slot again.': ['कृपया डिलीवरी का समय दोबारा चुनें।', 'దయచేసి డెలివరీ సమయాన్ని మళ్ళీ ఎంచుకోండి.'],
+    'That time slot has passed for today. Please pick another.': ['आज का वह समय निकल चुका है। कोई दूसरा चुनें।', 'ఈరోజుకి ఆ సమయం దాటిపోయింది. వేరేది ఎంచుకోండి.'],
+    'Central': ['मुख्य इलाका', 'ప్రధాన ప్రాంతం'],
+    'Railway and residential': ['रेलवे और रिहायशी इलाके', 'రైల్వే, నివాస ప్రాంతాలు'],
+    'Old town and other areas': ['पुराना शहर और अन्य इलाके', 'పాత పట్టణం, ఇతర ప్రాంతాలు'],
     // tracking, support, guest account and order stages
     'You can cancel an order for 30 minutes after placing it.': ['ऑर्डर देने के 30 मिनट तक आप उसे रद्द कर सकते हैं।', 'ఆర్డర్ చేసిన 30 నిమిషాల వరకు రద్దు చేయవచ్చు.'],
     'Later, message us:': ['उसके बाद हमें संदेश भेजें:', 'ఆ తర్వాత మాకు మెసేజ్ చేయండి:'],
@@ -565,7 +578,7 @@
   }
 
   // ── Attributes ──
-  var ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+  var ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'label'];
   function doAttr(el, name) {
     if (!el.hasAttribute(name)) return;
     var all = store.get(el) || {}, rec = all[name], cur = el.getAttribute(name), en;

@@ -11,6 +11,7 @@
  */
 require_once __DIR__ . '/order_events.php';
 require_once __DIR__ . '/delivery.php';
+require_once __DIR__ . '/areas.php';
 require_once BASEPATH . '/vendor/tecnickcom/tcpdf/tcpdf.php';
 
 /** Colours of the site, as RGB for the PDF. */
@@ -99,6 +100,8 @@ function fs_invoice_data(array $o): array {
     $paidAt = $pay['paid_at'] ? date('d M Y, h:i A', strtotime(fs_local_time((string)$pay['paid_at']))) : '';
     $placed   = fs_local_time((string)($o['created_at'] ?? ''));
     $delivery = !empty($o['delivery_date']) ? date('d M Y', strtotime((string)$o['delivery_date'])) : '';
+    $slot = str_replace('–', '-', fs_slot_label($o['delivery_slot'] ?? ''));   // the PDF font has no long dash
+    if ($delivery !== '' && $slot !== '') $delivery .= ', ' . $slot;
     $statusMap = ['pending' => 'Received', 'confirmed' => 'Confirmed', 'processing' => 'Confirmed',
                   'out_for_delivery' => 'Out for delivery', 'delivered' => 'Delivered'];
 
