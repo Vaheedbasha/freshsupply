@@ -282,7 +282,7 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
                 <span class="badge order-card-badge" style="background:<?= $bg ?>;color:<?= $col ?>;"><?= ucfirst(str_replace('_',' ', $o['status'])) ?></span>
               </div>
               <div class="order-card-items"><?= htmlspecialchars($itemsLine) ?></div>
-              <div class="order-card-when">Deliver <?= htmlspecialchars($dateNice) ?> &middot; <?= htmlspecialchars($paid["mode"] !== "" ? fs_pay_mode_label($paid["mode"]) : "Cash or UPI") ?></div>
+              <div class="order-card-when">Deliver <?= htmlspecialchars($dateNice) ?> &middot; <?= htmlspecialchars($paid["mode"] !== "" ? fs_pay_mode_label($paid["mode"]) : "Cash or UPI") ?><?= !empty($o['rating']) ? ' &middot; Rated ' . (int)$o['rating'] . '/5' : '' ?></div>
             </div>
           </div>
           <div class="order-card-right">
@@ -338,6 +338,7 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
                       <a class="order-map-link" href="<?= htmlspecialchars(fs_maps_url((float)$o['geo_lat'], (float)$o['geo_lng'])) ?>" target="_blank" rel="noopener noreferrer"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Open pin in Maps<?= !empty($o['geo_accuracy']) ? ' (about ' . (int)$o['geo_accuracy'] . ' m)' : '' ?></a>
                     <?php endif; ?></div></div>
                   <div class="detail-info-item"><div class="detail-info-label">Delivery Date</div><div class="detail-info-value"><?= date('l, d M Y', strtotime($o['delivery_date'])) ?><?= $slotNice !== '' ? '<br>' . htmlspecialchars($slotNice) : '' ?></div></div>
+                  <?php if (!empty($o['rating'])): ?><div class="detail-info-item"><div class="detail-info-label">Customer rating</div><div class="detail-info-value"><?= (int)$o['rating'] ?> of 5 stars<?= !empty($o['rating_note']) ? '<br>' . htmlspecialchars($o['rating_note']) : '' ?></div></div><?php endif; ?>
                   <div class="detail-info-item"><div class="detail-info-label">Payment</div><div class="detail-info-value"><span class="payment-badge payment-<?= strtolower($paymentMethod) ?>"><?= htmlspecialchars($payLabel) ?></span></div></div>
                   <?php if (in_array($paid['mode'], ['cash', 'upi'], true)): ?>
                   <div class="detail-info-item"><div class="detail-info-label">Payment received</div><div class="detail-info-value">

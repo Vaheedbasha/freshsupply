@@ -2414,9 +2414,11 @@ t('route list: orders from earlier days sit in their own section; offers can be 
 echo "\nGuntakal areas and time slots\n";
 t('areas: a name written twice is listed once, and is added to an address only if missing', function () {
     $list = fs_area_list("# A\nV.V. Nagar | 30-45\nVV Nagar\nv v nagar\nTilak Nagar | soon | 15.16,77.38");
-    ok(count($list) === 2 && $list[0]['minutes'] === '30-45' && $list[1]['minutes'] === '' && $list[1]['lat'] === 15.16, 'list wrong: ' . json_encode($list));
+    ok(count($list) === 2 && $list[0]['minutes'] === '30-45' && $list[1]['minutes'] === '30-40' && $list[1]['lat'] === 15.16, 'list wrong: ' . json_encode($list));
     $all = array_map(fn($a) => fs_area_key($a['name']), fs_area_list(FS_DEFAULT_AREAS));
-    ok(count($all) === count(array_unique($all)) && count($all) > 30, 'the built-in list repeats an area');
+    ok(count($all) === count(array_unique($all)) && count($all) === 26, 'the built-in list is wrong');
+    ok(!fs_area_find('Kuruva Geri') && !fs_area_find('BSS Colony') && fs_area_find('Tin Line')['minutes'] === '30-40', 'removed area or default time wrong');
+    ok(count(fs_slot_list(FS_DEFAULT_SLOTS)) === 13, 'the default slots are not hourly');
     ok(fs_address_with_area('12 Road, VV Nagar, Guntakal', 'V.V. Nagar') === '12 Road, VV Nagar, Guntakal', 'the area was added twice');
     ok(fs_address_with_area('12 Road, ', 'Tilak Nagar') === '12 Road, Tilak Nagar', 'the area was not added');
     ok(fs_slot_label('07:00-10:00') === '7 AM – 10 AM' && fs_slot_label('16:30-19:00') === '4:30 PM – 7 PM' && fs_slot_label('x') === '', 'slot label wrong');
@@ -2426,11 +2428,11 @@ t('areas: a name written twice is listed once, and is added to an address only i
 t('orders: area and slot are saved once; other towns, unknown slots and far pins are not accepted', function () use ($BASE, $pdo) {
     $g = (new Client($BASE))->withCsrf();
     $place = fn(array $o) => $g->req('POST', '/api/place-order.php', order($o))[2];
-    $j = $place(['delivery_address' => '5 Area Test Street, Guntakal 515801', 'delivery_area' => 'tilak nagar', 'delivery_slot' => '07:00-10:00']);
-    ok(!empty($j['success']) && ($j['delivery_slot'] ?? '') === '7 AM – 10 AM', 'refused: ' . json_encode($j));
+    $j = $place(['delivery_address' => '5 Area Test Street, Guntakal 515801', 'delivery_area' => 'tilak nagar', 'delivery_slot' => '07:00-08:00']);
+    ok(!empty($j['success']) && ($j['delivery_slot'] ?? '') === '7 AM – 8 AM', 'refused: ' . json_encode($j));
     $q = $pdo->prepare('SELECT delivery_address, delivery_area, delivery_slot, geo_lat FROM orders WHERE order_id=?');
     $q->execute([$j['order_id']]); $r = $q->fetch(PDO::FETCH_ASSOC);
-    ok($r['delivery_area'] === 'Tilak Nagar' && $r['delivery_slot'] === '07:00-10:00' && $r['delivery_address'] === '5 Area Test Street, Guntakal 515801, Tilak Nagar', 'saved wrongly: ' . json_encode($r));
+    ok($r['delivery_area'] === 'Tilak Nagar' && $r['delivery_slot'] === '07:00-08:00' && $r['delivery_address'] === '5 Area Test Street, Guntakal 515801, Tilak Nagar', 'saved wrongly: ' . json_encode($r));
     $sheet = fs_sheet_payload(fs_order_row($j['order_id']), 'new');
     ok(strpos($sheet['instructions'], 'Time slot: 7 AM') === 0, 'the sheet does not get the slot');
 
@@ -2448,12 +2450,35 @@ t('orders: area and slot are saved once; other towns, unknown slots and far pins
 
 t('cart page offers the optional area and the slots; reverse lookup drops the map\'s town-wide labels', function () use ($BASE) {
     [, , , $html] = (new Client($BASE))->req('GET', '/cart.php');
-    ok(strpos($html, 'id="deliveryArea"') !== false && strpos($html, 'name="deliverySlot"') !== false && substr_count($html, '>Tilak Nagar</option>') === 1, 'area or slot picker missing');
+    ok(strpos($html, 'id="deliveryArea"') !== false && strpos($html, 'id="deliverySlot"') !== false && strpos($html, '<optgroup') === false && substr_count($html, '>Tilak Nagar</option>') === 1, 'area or slot picker missing');
     $p = fs_parse_reverse_geocode(['address' => ['residential' => 'Guntakal Urban', 'suburb' => 'Timmanacherla', 'town' => 'Guntakal', 'county' => 'Guntakal Mandal', 'state' => 'Andhra Pradesh', 'postcode' => '515801']]);
     ok($p && $p['line'] === '' && $p['city'] === 'Guntakal', 'town-wide labels kept: ' . json_encode($p));
     [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/reverse-geocode.php', ['lat' => 17.385, 'lng' => 78.486]);
     ok(!empty($j['outside']), 'a place far from town was looked up');
     ok(fs_nearest_area(15.1610, 77.3818) === 'Tilak Nagar' && fs_nearest_area(15.20, 77.30) === '', 'nearest area wrong');
+});
+
+t('rating an order: only the owner of a delivered order, and the shop sees it', function () use ($BASE, $pdo) {
+    publicUser($pdo, 'rate_a@example.test', 'Rate#Pass1');
+    publicUser($pdo, 'rate_b@example.test', 'Rate#Pass1');
+    $a = pubLoginClient($BASE, 'rate_a@example.test', 'Rate#Pass1');
+    $b = pubLoginClient($BASE, 'rate_b@example.test', 'Rate#Pass1');
+    [, , $j] = $a->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000088', 'delivery_address' => 'Rating Street']));
+    ok(!empty($j['success']), 'order refused: ' . json_encode($j));
+    $rate = ['order_id' => $j['order_id'], 'rating' => 4, 'review' => 'Fresh <b>and</b> quick'];
+    [, , $early] = $a->req('POST', '/api/user-features.php?action=rate_order', $rate);
+    ok(empty($early['success']), 'an order that is not delivered was rated');
+    $pdo->prepare("UPDATE orders SET status='delivered' WHERE order_id=?")->execute([$j['order_id']]);
+    [, , $other] = $b->req('POST', '/api/user-features.php?action=rate_order', $rate);
+    ok(empty($other['success']), 'someone else rated the order');
+    [, , $mine] = $a->req('POST', '/api/user-features.php?action=rate_order', $rate);
+    ok(!empty($mine['success']), 'the owner could not rate: ' . json_encode($mine));
+    [, , $hist] = $a->req('GET', '/api/orders.php?action=history');
+    ok((int)($hist['orders'][0]['rating'] ?? 0) === 4 && $hist['orders'][0]['rating_note'] === 'Fresh and quick', 'history lacks the rating');
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    [, , , $html] = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345')->req('GET', '/admin/orders.php?search=' . rawurlencode($j['order_id']));
+    ok(strpos($html, 'Customer rating') !== false && strpos($html, 'Fresh and quick') !== false, 'the shop does not see the rating');
+    $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
 });
 
 echo "\n$passed passed, $failed failed\n";

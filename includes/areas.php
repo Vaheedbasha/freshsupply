@@ -6,8 +6,7 @@
  * The owner edits the lists in Admin > Settings; the lists below are used while those boxes are empty.
  *
  * Area lines:  Area name | minutes to reach | latitude,longitude   (only the name is required)
- * A line that starts with # is a group heading in the customer's list.
- * Slot lines:  07:00-10:00
+ * Slot lines:  07:00-08:00
  */
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/store.php';
@@ -18,47 +17,39 @@ const FS_TOWN_RADIUS_KM = 12;       // the town and the villages around it
 
 const FS_DEFAULT_PINS = '515801, 515803';   // India Post: Guntakal town, and Old Guntakal with the villages
 
-const FS_DEFAULT_SLOTS = "07:00-10:00\n10:00-13:00\n16:00-19:00";
+// One-hour slots from 7 AM to 8 PM; for today the customer sees only the ones still to come
+const FS_DEFAULT_SLOTS = "07:00-08:00\n08:00-09:00\n09:00-10:00\n10:00-11:00\n11:00-12:00\n12:00-13:00\n13:00-14:00\n14:00-15:00\n15:00-16:00\n16:00-17:00\n17:00-18:00\n18:00-19:00\n19:00-20:00";
+
+const FS_DEFAULT_MINUTES = '30-40';   // how long a delivery takes once it is out
 
 // Coordinates are OpenStreetMap's points for the areas it knows.
 const FS_DEFAULT_AREAS = <<<'TXT'
-# Central
-Tilak Nagar | 30-45 | 15.1609,77.3817
-B.S.S. Colony | 30-45
-Hanumesh Nagar | 30-45 | 15.1590,77.3774
-Indira Colony | 30-45
-Aravinda Nagar | 30-45 | 15.1729,77.3652
-Anjaman Colony | 30-45
-# Railway and residential
-Shanti Nagar | 45-60
-Rajendra Nagar | 45-60 | 15.1638,77.3871
-V.V. Nagar | 45-60
-Bank Colony | 45-60
-Maruti Nagar | 45-60
-Tin Line | 45-60
-Housing Board (APHB) Colony | 45-60
-Kesava Colony | 45-60
-# Old town and other areas
-Modinabad | 45-75
-Hampaiah Colony | 45-75 | 15.1782,77.3726
-Mahaboob Nagar Colony | 45-75
-Old Guntakal | 45-75
-Nagappa Colony (Gutta) | 45-75
-Kuruva Geri | 45-75
-Acharamma Kottala | 45-75
-Porters Line | 45-75
-S.N. Pet | 45-75 | 15.1743,77.3818
-Sweepers Colony | 45-75
-Ambedkar Nagar | 45-75 | 15.1593,77.3917
-Bhagya Nagar | 45-75 | 15.1683,77.3675
-Prabhat Nagar | 45-75
-Sidheswar Nagar | 45-75
-Vijaya Nagar Colony | 45-75
-Rajiv Colony | 45-75
-A.C.S. Mill Colony | 45-75
-B.T. Pakirappa Colony | 45-75
-Maniyars Colony | 45-75
-Samsonpuram | 45-75
+A.C.S. Mill Colony | 30-40
+Acharamma Kottala | 30-40
+Ambedkar Nagar | 30-40 | 15.1593,77.3917
+Anjaman Colony | 30-40
+Aravinda Nagar | 30-40 | 15.1729,77.3652
+B.T. Pakirappa Colony | 30-40
+Bank Colony | 30-40
+Bhagya Nagar | 30-40 | 15.1683,77.3675
+Hampaiah Colony | 30-40 | 15.1782,77.3726
+Hanumesh Nagar | 30-40 | 15.1590,77.3774
+Housing Board (APHB) Colony | 30-40
+Indira Colony | 30-40
+Kesava Colony | 30-40
+Maniyars Colony | 30-40
+Maruti Nagar | 30-40
+Modinabad | 30-40
+Nagappa Colony (Gutta) | 30-40
+Old Guntakal | 30-40
+Porters Line | 30-40
+Rajendra Nagar | 30-40 | 15.1638,77.3871
+S.N. Pet | 30-40 | 15.1743,77.3818
+Shanti Nagar | 30-40
+Sidheswar Nagar | 30-40
+Tilak Nagar | 30-40 | 15.1609,77.3817
+Tin Line | 30-40
+V.V. Nagar | 30-40
 TXT;
 
 /** An area name or address reduced to plain words, so "V.V. Nagar", "VV Nagar" and "v v nagar" are the same. */
@@ -73,20 +64,19 @@ function fs_area_key(string $text): string {
 function fs_area_list(?string $text = null): array {
     if ($text === null) $text = trim(getStoreSetting('delivery_areas', ''));
     if ($text === '') $text = FS_DEFAULT_AREAS;
-    $out = []; $seen = []; $group = '';
+    $out = []; $seen = [];
     foreach (preg_split('/\R/', $text) as $line) {
         $line = trim($line);
-        if ($line === '') continue;
-        if ($line[0] === '#') { $group = mb_substr(trim(ltrim($line, '#')), 0, 60); continue; }
+        if ($line === '' || $line[0] === '#') continue;
         $p = array_map('trim', explode('|', $line));
         $name = mb_substr($p[0], 0, 80);
         $key = fs_area_key($name);
         if ($key === '' || isset($seen[$key])) continue;
         $seen[$key] = true;
-        $minutes = preg_match('/^\d{1,3}(?:\s*-\s*\d{1,3})?$/', $p[1] ?? '') ? str_replace(' ', '', $p[1]) : '';
+        $minutes = preg_match('/^\d{1,3}(?:\s*-\s*\d{1,3})?$/', $p[1] ?? '') ? str_replace(' ', '', $p[1]) : FS_DEFAULT_MINUTES;
         $lat = null; $lng = null;
         if (preg_match('/^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/', $p[2] ?? '', $m)) { $lat = (float)$m[1]; $lng = (float)$m[2]; }
-        $out[] = ['name' => $name, 'group' => $group, 'minutes' => $minutes, 'lat' => $lat, 'lng' => $lng];
+        $out[] = ['name' => $name, 'minutes' => $minutes, 'lat' => $lat, 'lng' => $lng];
     }
     return $out;
 }

@@ -423,9 +423,12 @@
     'Sorry, we deliver only in Guntakal (PIN {0}).': ['माफ़ कीजिए, हम सिर्फ़ गुंतकल (PIN {0}) में डिलीवरी करते हैं।', 'క్షమించండి, మేము గుంతకల్లు (PIN {0}) లో మాత్రమే డెలివరీ చేస్తాము.'],
     'Please pick a delivery time slot again.': ['कृपया डिलीवरी का समय दोबारा चुनें।', 'దయచేసి డెలివరీ సమయాన్ని మళ్ళీ ఎంచుకోండి.'],
     'That time slot has passed for today. Please pick another.': ['आज का वह समय निकल चुका है। कोई दूसरा चुनें।', 'ఈరోజుకి ఆ సమయం దాటిపోయింది. వేరేది ఎంచుకోండి.'],
-    'Central': ['मुख्य इलाका', 'ప్రధాన ప్రాంతం'],
-    'Railway and residential': ['रेलवे और रिहायशी इलाके', 'రైల్వే, నివాస ప్రాంతాలు'],
-    'Old town and other areas': ['पुराना शहर और अन्य इलाके', 'పాత పట్టణం, ఇతర ప్రాంతాలు'],
+    'About {0} minutes once your order is out for delivery.': ['ऑर्डर डिलीवरी के लिए निकलने के बाद लगभग {0} मिनट।', 'ఆర్డర్ డెలివరీకి బయలుదేరాక సుమారు {0} నిమిషాలు.'],
+    'Your rating': ['आपकी रेटिंग', 'మీ రేటింగ్'],
+    'You can rate only your own delivered orders.': ['आप सिर्फ़ अपने डिलीवर हुए ऑर्डर को रेट कर सकते हैं।', 'మీకు డెలివరీ అయిన ఆర్డర్లకు మాత్రమే రేటింగ్ ఇవ్వగలరు.'],
+    'Rate Your Delivery': ['अपनी डिलीवरी को रेट करें', 'మీ డెలివరీకి రేటింగ్ ఇవ్వండి'],
+    'Tap a star to rate': ['रेट करने के लिए तारे पर टैप करें', 'రేటింగ్ కోసం నక్షత్రంపై నొక్కండి'],
+    'Please tap a star to rate your delivery.': ['डिलीवरी रेट करने के लिए तारे पर टैप करें।', 'డెలివరీకి రేటింగ్ ఇవ్వడానికి నక్షత్రంపై నొక్కండి.'],
     // tracking, support, guest account and order stages
     'You can cancel an order for 30 minutes after placing it.': ['ऑर्डर देने के 30 मिनट तक आप उसे रद्द कर सकते हैं।', 'ఆర్డర్ చేసిన 30 నిమిషాల వరకు రద్దు చేయవచ్చు.'],
     'Later, message us:': ['उसके बाद हमें संदेश भेजें:', 'ఆ తర్వాత మాకు మెసేజ్ చేయండి:'],
@@ -578,7 +581,7 @@
   }
 
   // ── Attributes ──
-  var ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'label'];
+  var ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
   function doAttr(el, name) {
     if (!el.hasAttribute(name)) return;
     var all = store.get(el) || {}, rec = all[name], cur = el.getAttribute(name), en;

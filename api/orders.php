@@ -9,6 +9,7 @@ require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/order_events.php';
 require_once BASEPATH . '/includes/areas.php';
+require_once BASEPATH . '/includes/ratings.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? '';
@@ -24,8 +25,9 @@ if ($method === 'GET' && $action === 'history') {
     try {
         require_once BASEPATH . '/includes/refunds.php';
         fs_ensure_order_area_columns();
+        fs_ensure_order_rating_columns();
         $stmt = db()->prepare(
-            'SELECT order_id, delivery_date, delivery_slot, items_text, items, subtotal, transport, total,
+            'SELECT order_id, delivery_date, delivery_slot, rating, rating_note, items_text, items, subtotal, transport, total,
                     instructions, status, edited, created_at, updated_at
              FROM orders
              WHERE hotel_id = ?

@@ -536,6 +536,9 @@ body.fs-auth .auth-guest-btn { padding: 8px 16px; font-size: 13.5px; line-height
 
 /* Install app (hidden until the phone can actually install) */
 .acc-install { margin-top: 12px; }
+.acc-list[data-push-row] { margin-top: 12px; }   /* keep it off the card above */
+.acc-push { flex-wrap: wrap; }   /* a long state such as "Blocked in browser settings" goes under the text */
+.acc-push > span:first-child { flex: 1 1 200px; min-width: 0; }
 button.acc-row { width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
 .acc-install-help { margin: 0; padding: 0 16px 12px; font-size: 13px; line-height: 1.45; color: var(--fs-ink-2); }
 .install-bar { display: flex; align-items: center; gap: 10px; margin: 8px 12px 0; padding: 6px 4px 6px 8px;
@@ -924,18 +927,11 @@ main.page-wrapper.c3 { max-width: 1100px; margin: 0 auto; padding: 8px 12px calc
 .c3-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .c3-opts > .c3-opt:only-child { grid-column: 1 / -1; }   /* a single choice (payment) takes the whole row */
 .c3-area { margin: 10px 0 0; }
-.c3-area select.form-control { -webkit-appearance: none; appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236B7280' d='M1.4 0L6 4.6 10.6 0 12 1.4l-6 6-6-6z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+select.form-control.c3-pick { -webkit-appearance: none; appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236B7280' d='M1.4 0L6 4.6 10.6 0 12 1.4l-6 6-6-6z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 .c3-area em { margin-left: 4px; font-style: normal; font-weight: 500; font-size: 11.5px; color: var(--fs-ink-3); }
 .c3-area-note { margin: 6px 0 0; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--fs-leaf); }
 .c3-town { margin: 6px 0 0; font-size: 12px; color: var(--fs-ink-3); }
-.c3-sub { margin: 12px 0 8px; font-size: 13px; font-weight: 700; color: var(--fs-ink); }
-.c3-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
-.c3-slot { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 8px; border: 1.5px solid var(--fs-line); border-radius: 12px; background: var(--fs-surface); font-size: 13px; font-weight: 700; text-align: center; color: var(--fs-ink); cursor: pointer; }
-.c3-slot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.c3-slot:has(input:checked) { border-color: var(--fs-leaf); background: var(--fs-leaf-tint); color: var(--fs-leaf); }
-.c3-slot:has(input:focus-visible) { outline: 2px solid var(--fs-leaf); outline-offset: 2px; }
-.c3-slot:has(input:disabled) { opacity: .45; cursor: not-allowed; text-decoration: line-through; }
-.c3-slot input:disabled { cursor: not-allowed; }
+.c3-sub { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: var(--fs-ink); }
 .c3-opt { position: relative; display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 9px 30px 9px 12px; border: 1.5px solid var(--fs-line); border-radius: 12px; background: var(--fs-surface); cursor: pointer; transition: border-color .15s, background .15s; }
 .c3-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .c3-opt::after { content: ""; position: absolute; right: 10px; top: 11px; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--fs-line-strong); background: var(--fs-surface); }

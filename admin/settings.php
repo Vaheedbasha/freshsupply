@@ -238,12 +238,12 @@ $settingMeta = [
       <div class="form-group">
         <label for="s_delivery_slots">Time slots</label>
         <textarea id="s_delivery_slots" name="setting[delivery_slots]" class="form-control" rows="4" maxlength="300" style="height:auto;padding:10px 14px;"><?= htmlspecialchars(trim($settings['delivery_slots'] ?? '') !== '' ? $settings['delivery_slots'] : FS_DEFAULT_SLOTS) ?></textarea>
-        <div class="hint">One slot per line, on the 24-hour clock: 07:00-10:00</div>
+        <div class="hint">One slot per line, on the 24-hour clock: 07:00-08:00. For today, customers see only the slots that have not started. Same day closes at the cutoff time above.</div>
       </div>
       <div class="form-group">
         <label for="s_delivery_areas">Areas</label>
         <textarea id="s_delivery_areas" name="setting[delivery_areas]" class="form-control" rows="14" maxlength="6000" style="height:auto;padding:10px 14px;"><?= htmlspecialchars(trim($settings['delivery_areas'] ?? '') !== '' ? $settings['delivery_areas'] : FS_DEFAULT_AREAS) ?></textarea>
-        <div class="hint">One area per line: <strong>Name | minutes to reach | latitude,longitude</strong>. Only the name is required. A line starting with # is a group heading. A name written twice is shown once. The point lets "use my location" suggest the area.</div>
+        <div class="hint">One area per line: <strong>Name | minutes to reach | latitude,longitude</strong>. Only the name is required; without minutes it is 30-40. A name written twice is shown once. The point lets "use my location" suggest the area.</div>
       </div>
       <div class="form-group">
         <label for="s_delivery_pins">PIN codes you deliver to</label>

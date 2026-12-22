@@ -8,6 +8,7 @@ require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/areas.php';
+require_once BASEPATH . '/includes/ratings.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
@@ -130,10 +131,12 @@ if ($method === 'POST' && $action === 'delete_account') {
 
         require_once BASEPATH . '/includes/saved_carts.php';
         fs_forget_saved_cart($userId);   // before the transaction: creating the table would end it early
+        $rated = fs_ensure_order_rating_columns();   // same reason
         try { db()->prepare('DELETE FROM user_favourites WHERE user_id = ?')->execute([$userId]); } catch (Throwable $e) { /* the old favourites table is gone or never existed */ }
         db()->beginTransaction();
         db()->prepare('DELETE FROM vegetable_reviews WHERE user_id = ?')->execute([$userId]);
         db()->prepare('DELETE FROM user_addresses WHERE user_id = ?')->execute([$userId]);
+        if ($rated) db()->prepare('UPDATE orders SET rating = NULL, rating_note = NULL, rated_at = NULL WHERE hotel_id = ?')->execute([publicOrderKey($userId)]);
         db()->prepare("UPDATE orders SET hotel_id = CONCAT('DELETED-', order_id) WHERE hotel_id = ?")->execute([publicOrderKey($userId)]);
         db()->prepare('DELETE FROM public_users WHERE id = ?')->execute([$userId]);
         db()->commit();
@@ -322,6 +325,34 @@ if ($method === 'GET' && $action === 'get_reviews') {
         ]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => 'Could not load reviews.']);
+    }
+    exit;
+}
+
+// ── Rate a delivered order ───────────────────────────────────
+if ($method === 'POST' && $action === 'rate_order') {
+    $data    = json_decode((string)file_get_contents('php://input'), true) ?: [];
+    $orderId = trim((string)($data['order_id'] ?? ''));
+    $rating  = (int)($data['rating'] ?? 0);
+    $note    = mb_substr(trim(strip_tags((string)($data['review'] ?? ''))), 0, 500);
+    if ($orderId === '' || $rating < 1 || $rating > 5) {
+        echo json_encode(['success' => false, 'message' => 'Please tap a star to rate your delivery.']);
+        exit;
+    }
+    try {
+        if (!fs_ensure_order_rating_columns()) throw new RuntimeException('no rating columns');
+        $own = db()->prepare("SELECT 1 FROM orders WHERE order_id = ? AND hotel_id = ? AND status = 'delivered' LIMIT 1");
+        $own->execute([$orderId, publicOrderKey($userId)]);
+        if (!$own->fetchColumn()) {
+            echo json_encode(['success' => false, 'message' => 'You can rate only your own delivered orders.']);
+            exit;
+        }
+        db()->prepare('UPDATE orders SET rating = ?, rating_note = ?, rated_at = NOW() WHERE order_id = ? AND hotel_id = ?')
+            ->execute([$rating, $note !== '' ? $note : null, $orderId, publicOrderKey($userId)]);
+        echo json_encode(['success' => true]);
+    } catch (Throwable $e) {
+        error_log('[FreshSupply] rating failed: ' . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'Could not submit rating.']);
     }
     exit;
 }

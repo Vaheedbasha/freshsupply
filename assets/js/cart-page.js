@@ -109,8 +109,7 @@ function initDeliveryType() {
   const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
   if (nextText) nextText.textContent = dayText(tomorrow);
 
-  const slotsLeft = !document.querySelector('input[name="deliverySlot"]') ||
-    Array.prototype.some.call(document.querySelectorAll('input[name="deliverySlot"]'), r => r.dataset.start > clockNow());
+  const slotsLeft = !allSlots().length || allSlots().some(slot => slot.start > clockNow());
 
   if (isBeforeCutoff && slotsLeft) {
     sameInput.disabled = false;
@@ -130,22 +129,34 @@ function clockNow() {
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
-/** For today, slots that already started cannot be picked. One slot is always selected. */
-function updateSlots() {
-  const type = (document.querySelector('input[name="deliveryType"]:checked') || {}).value;
-  const now = clockNow();
-  let first = null;
-  document.querySelectorAll('input[name="deliverySlot"]').forEach(r => {
-    r.disabled = type === 'same_day' && r.dataset.start <= now;
-    if (!r.disabled && !first) first = r;
-  });
-  const cur = document.querySelector('input[name="deliverySlot"]:checked');
-  if ((!cur || cur.disabled) && first) first.checked = true;
+/** Every slot of the day, read once from the list the page came with. */
+let _allSlots = null;
+function allSlots() {
+  if (!_allSlots) {
+    const sel = document.getElementById('deliverySlot');
+    _allSlots = sel ? Array.prototype.map.call(sel.options, o => ({ id: o.value, start: o.dataset.start, label: o.textContent.trim() })) : [];
+  }
+  return _allSlots;
 }
 
-function chosenSlot() { return document.querySelector('input[name="deliverySlot"]:checked'); }
+/** For today only the slots still to come are offered; the next one is picked unless the customer chose another. */
+function updateSlots() {
+  const sel = document.getElementById('deliverySlot');
+  if (!sel) return;
+  const slots = allSlots();   // read before the list is rebuilt
+  const today = (document.querySelector('input[name="deliveryType"]:checked') || {}).value === 'same_day';
+  const now = clockNow(), keep = sel.dataset.byHand ? sel.value : '';
+  sel.textContent = '';
+  slots.filter(s => !today || s.start > now).forEach(s => sel.add(new Option(s.label, s.id)));
+  if (keep && Array.prototype.some.call(sel.options, o => o.value === keep)) sel.value = keep;
+}
 
-/** The selected look comes from the stylesheet (:checked / :disabled). */
+function chosenSlot() {
+  const sel = document.getElementById('deliverySlot');
+  return sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+}
+
+/** The selected look comes from the stylesheet (:checked / :disabled); the slots depend on the day. */
 function onDeliveryTypeChange() { updateSlots(); }
 
 // ══════════════════════════════════════════════════════════════
@@ -184,9 +195,9 @@ function showAreaNote() {
   const sel = document.getElementById('deliveryArea'), note = document.getElementById('areaNote');
   if (!sel || !note) return;
   const o = sel.options[sel.selectedIndex];
-  const mins = sel.value && o ? o.dataset.minutes : '';
+  const mins = (sel.value && o && o.dataset.minutes) || note.dataset.minutes;
   note.hidden = !mins;
-  note.textContent = mins ? sel.value + ': about ' + mins + ' minutes once your order is out for delivery.' : '';
+  note.textContent = !mins ? '' : (sel.value ? sel.value + ': about ' : 'About ') + mins + ' minutes once your order is out for delivery.';
 }
 
 function setArea(name, from) {
@@ -210,11 +221,14 @@ function initArea() {
   const sel = document.getElementById('deliveryArea');
   if (!sel) return;
   sel.addEventListener('change', () => { areaFrom = 'hand'; showAreaNote(); });
+  const slot = document.getElementById('deliverySlot');
+  if (slot) slot.addEventListener('change', () => { slot.dataset.byHand = '1'; });
   ['deliveryAddress', 'guestAddress'].forEach(id => {
     const box = document.getElementById(id);
     if (box) box.addEventListener('input', autoArea);
   });
   autoArea();
+  showAreaNote();
 }
 
 /** Kilometres between two points (good enough for a town). */
@@ -854,6 +868,8 @@ async function submitOrder() {
     return;
   }
 
+  updateSlots();   // the page may have been open long enough for a slot to pass
+
   // ── Delivery type + date (auto-computed) ──────────────────
   const deliveryType = document.querySelector('input[name="deliveryType"]:checked')?.value || 'next_day';
   const deliveryDate = getDeliveryDate();
@@ -928,7 +944,7 @@ function showSubmitConfirm(itemCount, deliveryDate, total) {
   document.getElementById('confirmItemCount').textContent = itemCount + ' ' + (itemCount === 1 ? 'item' : 'items');
   const slot = chosenSlot();
   document.getElementById('confirmDeliveryDate').textContent = new Date(deliveryDate + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) +
-    (slot ? ', ' + slot.parentElement.textContent.trim() : '');
+    (slot ? ', ' + slot.textContent.trim() : '');
   document.getElementById('confirmTotal').textContent = fsMoney(total);
   document.getElementById('submitConfirmBackdrop').classList.add('visible');
   document.getElementById('submitConfirmDialog').classList.add('visible');
@@ -1347,7 +1363,7 @@ function saveDraft() {
       name: val('guestName'), phone: val('guestPhone'), guestAddr: val('guestAddress'),
       note: val('orderInstructions'),
       area: areaFrom === 'hand' ? val('deliveryArea') : '', areaByHand: areaFrom === 'hand',
-      slot: (chosenSlot() || {}).value || '',
+      slot: (document.getElementById('deliverySlot') || {}).dataset?.byHand ? val('deliverySlot') : '',
       dtype: (document.querySelector('input[name="deliveryType"]:checked') || {}).value || '',
       saved: sel && sel.value ? sel.value : '',
       // an address the page filled in itself and nobody touched is not remembered: it would outrank a saved one later
@@ -1381,9 +1397,9 @@ function applyDraft(d) {
     if (r && !r.disabled) r.checked = true;
   }
 
+  const slot = document.getElementById('deliverySlot');
+  if (slot && d.slot) { slot.value = d.slot; slot.dataset.byHand = '1'; }
   updateSlots();
-  const slot = Array.prototype.find.call(document.querySelectorAll('input[name="deliverySlot"]'), r => r.value === d.slot);
-  if (slot && !slot.disabled) slot.checked = true;
 
   const geo = validGeo(d.geo);
   const box = document.getElementById('deliveryAddress');

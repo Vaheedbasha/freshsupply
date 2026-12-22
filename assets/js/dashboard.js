@@ -256,12 +256,14 @@ function orderCard(order) {
   const isDelivered = order.status === 'delivered';
   
   // ── Rate button (appears for delivered orders) ──
+  const stars = Number(order.rating) || 0;
+  if (stars) _orderRatings[order.order_id] = { rating: stars, note: order.rating_note || '' };
   const rateBtn = isDelivered
     ? `<button class="dash-reorder-btn" onclick="openRateDialog('${esc(order.order_id)}')" style="margin-top:6px;background:#F6E7D0;color:#B85C0A;border-color:#E6C99A;">
          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
          </svg>
-         Rate Delivery
+         ${stars ? '<span>Your rating</span> ' + '★'.repeat(stars) : 'Rate Delivery'}
        </button>`
     : '';
   
@@ -810,6 +812,7 @@ async function doDeleteAddress() {
 // ── Reorder ─────────────────────────────────────────────────────
 // ── Rating ─────────────────────────────────────────────────────
 let _selectedRating = 0;
+const _orderRatings = {};   // order id -> { rating, note } already given
 
 function openRateDialog(orderId) {
   _selectedRating = 0;
@@ -824,6 +827,12 @@ function openRateDialog(orderId) {
     s.style.transform = 'scale(1)';
   });
   
+  const given = _orderRatings[orderId];   // rated before: show it, ready to change
+  if (given) {
+    document.getElementById('rateReview').value = given.note;
+    setRating(given.rating);
+  }
+
   document.getElementById('rateDialogBackdrop').classList.add('visible');
   document.getElementById('rateDialog').classList.add('visible');
 }
@@ -888,13 +897,10 @@ async function submitRating() {
   spn.style.display = 'inline-block';
   
   try {
-    // Submit rating to the API
-    // We submit a generic review for the order as a whole
-    const res = await fetch(fsUrl('api/user-features.php?action=submit_review'), {
+    const res = await fetch(fsUrl('api/user-features.php?action=rate_order'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        veg_id: orderId.substring(0,10),
         order_id: orderId,
         rating: rating,
         review: review || ''
@@ -905,6 +911,9 @@ async function submitRating() {
     if (data.success) {
       closeRateDialog();
       showToast('Thanks for rating! Your feedback helps us improve.');
+      _orderRatings[orderId] = { rating: rating, note: review };
+      const btnLabel = document.querySelector('#card-' + CSS.escape(orderId) + ' button[onclick^="openRateDialog"]');
+      if (btnLabel) btnLabel.innerHTML = '<span>Your rating</span> ' + '★'.repeat(rating);
     } else {
       showFsDialog('Rating Failed', data.message || 'Could not submit rating.');
     }

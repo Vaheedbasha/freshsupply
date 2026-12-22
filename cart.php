@@ -396,19 +396,14 @@ ob_start();
             <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
           </div>
 
-          <?php $areaGroups = []; foreach (fs_area_list() as $a) $areaGroups[$a['group']][] = $a; ?>
           <div class="form-group c3-area">
             <label class="form-label" for="deliveryArea"><span>Area in Guntakal</span> <em>Optional</em></label>
-            <select class="form-control" id="deliveryArea">
+            <select class="form-control c3-pick" id="deliveryArea">
               <option value="">Choose your area</option>
-              <?php foreach ($areaGroups as $group => $list): ?>
-              <?php if ($group !== ''): ?><optgroup label="<?= htmlspecialchars($group) ?>"><?php endif; ?>
-              <?php foreach ($list as $a): ?><option value="<?= htmlspecialchars($a['name']) ?>" data-minutes="<?= htmlspecialchars($a['minutes']) ?>"><?= htmlspecialchars($a['name']) ?></option>
-              <?php endforeach; ?>
-              <?php if ($group !== ''): ?></optgroup><?php endif; ?>
+              <?php foreach (fs_area_list() as $a): ?><option value="<?= htmlspecialchars($a['name']) ?>" data-minutes="<?= htmlspecialchars($a['minutes']) ?>"><?= htmlspecialchars($a['name']) ?></option>
               <?php endforeach; ?>
             </select>
-            <p class="c3-area-note" id="areaNote" role="status" hidden></p>
+            <p class="c3-area-note" id="areaNote" role="status" data-minutes="<?= FS_DEFAULT_MINUTES ?>" hidden></p>
             <p class="c3-town">We deliver only in Guntakal.</p>
           </div>
 
@@ -435,15 +430,11 @@ ob_start();
               <span class="c3-opt-s" id="dtypeNextLabelText">Tomorrow delivery</span>
             </label>
           </div>
-          <h3 class="c3-sub" id="slotHead">Time slot</h3>
-          <div class="c3-slots" role="radiogroup" aria-labelledby="slotHead">
-            <?php foreach (fs_slot_list() as $slot): ?>
-            <label class="c3-slot">
-              <input type="radio" name="deliverySlot" value="<?= htmlspecialchars($slot['id']) ?>" data-start="<?= htmlspecialchars($slot['start']) ?>">
-              <span><?= htmlspecialchars($slot['label']) ?></span>
-            </label>
+          <label class="c3-sub" for="deliverySlot">Time slot</label>
+          <select class="form-control c3-pick" id="deliverySlot">
+            <?php foreach (fs_slot_list() as $slot): ?><option value="<?= htmlspecialchars($slot['id']) ?>" data-start="<?= htmlspecialchars($slot['start']) ?>"><?= htmlspecialchars($slot['label']) ?></option>
             <?php endforeach; ?>
-          </div>
+          </select>
         </section>
 
         <!-- 3. Payment -->
