@@ -16,7 +16,7 @@ $faqs = [
   ['q' => 'Can I change my order after placing it?', 'a' => 'You cannot change an order yourself. Call or WhatsApp us with your Order ID and what to change, and we will change it for you before it is delivered.'],
   ['q' => 'What payment methods are accepted?', 'a' => fs_upi_account() ? 'Pay by any UPI app after ordering, or pay in cash or by UPI when your order arrives.' : 'Pay in cash or by UPI when your order arrives.'],
   ['q' => 'Is there a delivery charge?', 'a' => 'A delivery charge of ₹' . TRANSPORT_FEE . ' applies to orders below ₹' . number_format((int)getStoreSetting('free_delivery_threshold', '500')) . '. Orders above this amount get free delivery.'],
-  ['q' => 'What areas do you deliver to?', 'a' => 'We deliver to select areas. Enter your delivery address at checkout, or call us to check your area.'],
+  ['q' => 'What areas do you deliver to?', 'a' => 'We deliver only in Guntakal, to the areas listed at checkout. If yours is not listed, pick the nearest one.'],
   ['q' => 'How can I track my order?', 'a' => 'Open the Track Order page and enter your Order ID and phone number. If you are logged in, all your orders are in My Account.'],
   ['q' => 'What if an item is damaged or not fresh?', 'a' => 'Contact us by phone or WhatsApp as soon as you notice it, with your Order ID, and we will look into it.'],
   ['q' => 'Can I link a guest order to an account later?', 'a' => 'No. Guest orders cannot be linked to an account afterwards. Create an account before ordering if you want to see your order history.'],

@@ -733,7 +733,7 @@ t('header: Contact menu offers Call and WhatsApp, Language menu offers English, 
     ok(strpos($l, 'assets/js/i18n.js') !== false && strpos($l, 'assets/js/header-menus.js') !== false, 'layout does not load the language and menu scripts');
     $js = file_get_contents(BASEPATH_T . '/assets/js/i18n.js');
     ok(strpos($js, "'Hindi'") === false || strpos($js, 'fs_lang') !== false, 'language choice is not saved');
-    ok(strpos($js, 'Fresh vegetables, delivered tomorrow') !== false && strpos($js, 'తాజా కూరగాయలు') !== false && strpos($js, 'ताज़ी सब्ज़ियाँ') !== false, 'hero line is not translated');
+    ok(strpos($js, 'Fresh vegetables, delivered to your door') !== false && strpos($js, 'తాజా కూరగాయలు') !== false && strpos($js, 'ताज़ी सब्ज़ियाँ') !== false, 'hero line is not translated');
 });
 t('About, FAQ and Support: no emoji, no long dashes, no shadows, old colours or Poppins', function () {
     $re = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B50}\x{FE0F}]/u';
@@ -2588,6 +2588,27 @@ t('admin can change the vegetables on an order; money is worked out on the serve
     [, , , $faq] = $g->req('GET', '/faq.php');
     ok(strpos($faq, 'You cannot change an order yourself') !== false, 'the FAQ still promises changes');
     $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
+});
+
+t('every FAQ line and built-in area name has Hindi and Telugu, and nothing still says "tomorrow"', function () use ($BASE) {
+    require_once BASEPATH_T . '/includes/areas.php';
+    $js = file_get_contents(BASEPATH_T . '/assets/js/i18n.js');
+    preg_match_all("/^\\s*'((?:[^'\\\\]|\\\\.)*)':\\s*\\['/m", $js, $m);
+    $res = array_map(function ($k) {
+        $parts = preg_split('/\{\d\}/', stripslashes($k));
+        return '/^' . implode('(.+?)', array_map(fn($p) => preg_quote($p, '/'), $parts)) . '$/u';
+    }, $m[1]);
+    $has = function (string $line) use ($res) { foreach ($res as $re) if (preg_match($re, $line)) return true; return false; };
+    [, , , $html] = (new Client($BASE))->req('GET', '/faq.php');
+    preg_match_all('/<(summary|p|h1)>(.*?)<\/\1>/s', substr($html, strpos($html, 'class="info-page"')), $lines);
+    ok(count($lines[2]) >= 20, 'the FAQ was not read');
+    foreach ($lines[2] as $line) {
+        $text = trim(html_entity_decode($line, ENT_QUOTES, 'UTF-8'));
+        ok($has($text), "no translation for: $text");
+    }
+    foreach (fs_area_list(FS_DEFAULT_AREAS) as $a) ok(in_array($a['name'], $m[1], true), 'no translation for the area ' . $a['name']);
+    [, , , $login] = (new Client($BASE))->req('GET', '/login.php');
+    ok(strpos($login, 'delivered tomorrow') === false && strpos(file_get_contents(BASEPATH_T . '/manifest.json'), 'next-day') === false, 'still promises next-day only');
 });
 
 echo "\n$passed passed, $failed failed\n";

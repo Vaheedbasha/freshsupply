@@ -1,7 +1,7 @@
 {
   "name": "FreshSupply — Vegetable Ordering",
   "short_name": "FreshSupply",
-  "description": "Order fresh vegetables for next-day delivery",
+  "description": "Order fresh vegetables for delivery in Guntakal",
   "start_url": "./index.php",
   "scope": "./",
   "display": "standalone",
