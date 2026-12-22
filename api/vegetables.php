@@ -153,8 +153,12 @@ if ($method === 'POST' && $action === 'update') {
         if (array_key_exists('max_qty', $data)) {   // older screens do not send it; leave the limit alone then
             db()->prepare('UPDATE vegetables SET max_qty=? WHERE id=?')->execute([fs_clean_max_qty($data['max_qty']), $id]);
         }
-        if ($old && array_key_exists('stock_qty', $data)) {   // the count and the alert line; blank = not counted
-            $newStock = fs_stock_set((string)$old['veg_id'], $data['stock_qty'], $data['low_stock_at'] ?? '');
+        // The screen sends the count and the minimum only when the admin typed them, so a count shown a while ago
+        // cannot undo the orders placed since. Blank count = not counted; blank minimum = shop default.
+        $line = array_key_exists('low_stock_at', $data) ? $data['low_stock_at'] : ($old['low_stock_at'] ?? '');
+        if ($old && !array_key_exists('stock_qty', $data) && array_key_exists('low_stock_at', $data)) fs_stock_set_line((string)$old['veg_id'], $line);
+        if ($old && array_key_exists('stock_qty', $data)) {
+            $newStock = fs_stock_set((string)$old['veg_id'], $data['stock_qty'], $line);
             $was = $old['stock_qty'] === null ? null : (float)$old['stock_qty'];
             if ($was !== $newStock) fs_audit('stock.set', $name, 'Stock ' . ($was === null ? 'not counted' : fs_stock_text($was, $unit)) . ' to ' . ($newStock === null ? 'not counted' : fs_stock_text($newStock, $unit)) . '.');
         }

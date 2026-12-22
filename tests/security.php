@@ -778,7 +778,7 @@ t('compact mobile: phone rules exist for page padding, headings and cards', func
 });
 
 echo "\nAdmin panel (Phase 5)\n";
-$adminFiles = ['admin/index.php', 'admin/orders.php', 'admin/vegetables.php', 'admin/settings.php', 'admin/security.php', 'admin/chrome.php'];
+$adminFiles = ['admin/index.php', 'admin/orders.php', 'admin/vegetables.php', 'admin/settings.php', 'admin/security.php', 'admin/chrome.php', 'admin/inventory.php'];
 t('admin pages carry no emoji, arrows or em dashes', function () use ($adminFiles) {
     foreach ($adminFiles as $f) {
         $n = 0;
@@ -2609,6 +2609,62 @@ t('every FAQ line and built-in area name has Hindi and Telugu, and nothing still
     foreach (fs_area_list(FS_DEFAULT_AREAS) as $a) ok(in_array($a['name'], $m[1], true), 'no translation for the area ' . $a['name']);
     [, , , $login] = (new Client($BASE))->req('GET', '/login.php');
     ok(strpos($login, 'delivered tomorrow') === false && strpos(file_get_contents(BASEPATH_T . '/manifest.json'), 'next-day') === false, 'still promises next-day only');
+});
+
+t('inventory: add, remove, total, minimum and in/out work, for full admins only', function () use ($BASE, $pdo) {
+    $tid = (int)$GLOBALS['tomato']['id'];
+    fs_ensure_stock_columns();
+    $orig = $pdo->query("SELECT veg_id, max_qty, is_available FROM vegetables WHERE id=$tid")->fetch();
+    ensureAdmin($pdo, 'invpage_admin', 'InvPage#Test-12345');
+    $admin = adminLogin($BASE, 'invpage_admin', 'InvPage#Test-12345');
+    $form = fn(Client $c, string $do, $amount = '') => $c->req('POST', '/admin/inventory.php', http_build_query(['do' => $do, 'id' => $orig['veg_id'], 'amount' => $amount]), ['Content-Type: application/x-www-form-urlencoded'], false);
+    try {
+        $pdo->exec("UPDATE vegetables SET stock_qty=NULL, low_stock_at=NULL, stock_off=0, is_available=1 WHERE id=$tid");
+        $form($admin, 'remove', 2);
+        ok(stockRow($pdo, $tid)['stock_qty'] === null, 'removing started a count');
+        $form($admin, 'add', 10);
+        ok((float)stockRow($pdo, $tid)['stock_qty'] === 10.0, 'adding did not set the count');
+        $form($admin, 'remove', 4);
+        ok((float)stockRow($pdo, $tid)['stock_qty'] === 6.0, 'removing did not take off');
+        $form($admin, 'add', -3);
+        ok((float)stockRow($pdo, $tid)['stock_qty'] === 6.0, 'a negative quantity was accepted');
+        $form($admin, 'remove', 100);
+        $row = stockRow($pdo, $tid);
+        ok((float)$row['stock_qty'] === 0.0 && (int)$row['is_available'] === 0, 'zero did not switch it off: ' . json_encode($row));
+        $form($admin, 'on');
+        ok((int)stockRow($pdo, $tid)['is_available'] === 0, 'a vegetable with no stock was marked in stock');
+        $form($admin, 'add', 5);
+        ok((int)stockRow($pdo, $tid)['is_available'] === 1, 'adding stock did not switch it back on');
+        $form($admin, 'min', 8);
+        $row = stockRow($pdo, $tid);
+        ok((float)$row['low_stock_at'] === 8.0 && (float)$row['stock_qty'] === 5.0, 'the minimum was not saved on its own');
+        $page = $admin->req('GET', '/admin/inventory.php?show=low')[3];
+        ok(strpos($page, 'id="v-' . $orig['veg_id'] . '"') !== false && strpos($page, 'class="inv low"') !== false, 'a vegetable under its minimum is not listed as low');
+        ok(strpos($page, 'Added 5 kg') !== false, 'the change is not in the history');
+        $form($admin, 'off');
+        $form($admin, 'add', 1);
+        ok((int)stockRow($pdo, $tid)['is_available'] === 0, 'adding stock overrode "out of stock" set by hand');
+        $form($admin, 'on');
+        ok((int)stockRow($pdo, $tid)['is_available'] === 1, 'could not mark it in stock again');
+        $form($admin, 'count', 20);
+        ok((float)stockRow($pdo, $tid)['stock_qty'] === 20.0, 'set total did not work');
+        // saving the price, or only the minimum, leaves the count alone
+        $save = fn(array $b) => $admin->req('POST', '/api/vegetables.php?action=update', array_merge(['id' => $tid, 'name' => 'Tomato', 'price' => (float)$GLOBALS['tomato']['price'], 'unit' => 'Kg'], $b));
+        $save([]);
+        $save(['low_stock_at' => 2]);
+        $row = stockRow($pdo, $tid);
+        ok((float)$row['stock_qty'] === 20.0 && (float)$row['low_stock_at'] === 2.0, 'saving the vegetable changed the count: ' . json_encode($row));
+        $form((new Client($BASE))->withCsrf(), 'add', 7);
+        $pdo->prepare("UPDATE admins SET role='order_manager' WHERE username=?")->execute(['invpage_admin']);
+        $form($admin, 'add', 7);
+        ok((float)stockRow($pdo, $tid)['stock_qty'] === 20.0, 'a visitor or an order manager changed the stock');
+        $pdo->prepare("UPDATE admins SET role='full_admin' WHERE username=?")->execute(['invpage_admin']);
+        $form($admin, 'uncount');
+        ok(stockRow($pdo, $tid)['stock_qty'] === null, 'stop counting did not work');
+    } finally {
+        $pdo->exec("UPDATE vegetables SET stock_qty=NULL, low_stock_at=NULL, stock_off=0, is_available=" . (int)$orig['is_available'] . ", max_qty=" . (int)$orig['max_qty'] . " WHERE id=$tid");
+        $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['invpage_admin']);
+    }
 });
 
 echo "\n$passed passed, $failed failed\n";

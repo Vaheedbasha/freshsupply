@@ -31,6 +31,7 @@ function adminIcon(string $name, int $size = 20): string
         'megaphone' => '<path d="M3 11v3a1 1 0 0 0 1 1h2l8 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
         'activity'  => '<polyline points="3 12 7 12 10 4 14 20 17 12 21 12"/>',
         'team'      => '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M19 4l2 2-2 2"/>',
+        'inventory' => '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
         'more'      => '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
         'alert'     => '<path d="M12 3l10 18H2z"/><line x1="12" y1="10" x2="12" y2="14"/><line x1="12" y1="17.5" x2="12" y2="17.6"/>',
     ];
@@ -55,8 +56,9 @@ function adminNavItems(bool $isFull, string $role = ''): array
         $items[] = ['key' => 'delivery', 'href' => 'delivery.php', 'label' => 'Route list', 'icon' => 'truck', 'tab' => true];
         return $items;
     }
-    $items[] = ['key' => 'vegetables', 'href' => 'vegetables.php', 'label' => 'Vegetables', 'icon' => 'vegetables', 'stock' => true, 'tab' => true];
-    $items[] = ['key' => 'customers',  'href' => 'customers.php',  'label' => 'Customers',  'icon' => 'users', 'tab' => true];
+    $items[] = ['key' => 'vegetables', 'href' => 'vegetables.php', 'label' => 'Vegetables', 'icon' => 'vegetables', 'tab' => true];
+    $items[] = ['key' => 'inventory',  'href' => 'inventory.php',  'label' => 'Inventory', 'icon' => 'inventory', 'stock' => true, 'tab' => true];
+    $items[] = ['key' => 'customers',  'href' => 'customers.php',  'label' => 'Customers',  'icon' => 'users'];
     $items[] = ['key' => 'delivery',   'href' => 'delivery.php',   'label' => 'Route list', 'icon' => 'truck'];
     $items[] = ['key' => 'offers',     'href' => 'offers.php',     'label' => 'Offers',     'icon' => 'offers'];
     $items[] = ['key' => 'reports',    'href' => 'reports.php',    'label' => 'Reports',    'icon' => 'chart'];
@@ -70,7 +72,7 @@ function adminNavItems(bool $isFull, string $role = ''): array
 /**
  * Print the top bar, side menu and phone tab bar.
  *
- * @param string   $active       key of the current page: index, orders, vegetables, customers, offers, settings, security
+ * @param string   $active       key of the current page: index, orders, vegetables, inventory, customers, offers, settings, security
  * @param string   $title        page name shown in the top bar
  * @param array    $admin        currentAdmin()
  * @param bool     $isFull       full admin or order manager

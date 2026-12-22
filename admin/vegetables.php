@@ -395,7 +395,11 @@ async function saveVeg(id) {
   const mx=parseInt(document.getElementById('vmax-'+id).value,10); const s=document.getElementById('vsave-'+id);
   const stockEl=document.getElementById('vstock-'+id), alertEl=document.getElementById('valert-'+id);
   if(!(mx>=1&&mx<=100)){s.style.color='var(--fs-danger)';s.textContent='Max per order must be 1 to 100.';return;}
-  try { const r=await fetch('../api/vegetables.php?action=update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,name:n,price:p,unit:u,image_url:i,max_qty:mx,stock_qty:stockEl?stockEl.value:'',low_stock_at:alertEl?alertEl.value:''})}); const d=await r.json();
+  const body={id:id,name:n,price:p,unit:u,image_url:i,max_qty:mx};
+  // only what was typed: the count on screen may be older than the orders placed since
+  if(stockEl && stockEl.value!==stockEl.defaultValue) body.stock_qty=stockEl.value;
+  if(alertEl && alertEl.value!==alertEl.defaultValue) body.low_stock_at=alertEl.value;
+  try { const r=await fetch('../api/vegetables.php?action=update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const d=await r.json();
     if(d.success){s.textContent='Saved';setTimeout(()=>{s.textContent='';},2000);loadInventory();}else{s.style.color='var(--fs-danger)';s.textContent=d.message;} }catch(e){s.style.color='var(--fs-danger)';s.textContent='Error';}
 }
 

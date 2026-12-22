@@ -122,9 +122,59 @@ function fs_stock_set(string $vegId, $qty, $line): ?float {
     $q = ($qty === '' || $qty === null || !is_numeric($qty)) ? null : max(0.0, min(100000.0, round((float)$qty, 2)));
     $l = ($line === '' || $line === null || !is_numeric($line)) ? null : max(0.0, min(100000.0, round((float)$line, 2)));
     db()->prepare('UPDATE vegetables SET stock_qty = ?, low_stock_at = ? WHERE veg_id = ?')->execute([$q, $l, $vegId]);
-    // adding stock switches back on what the count switched off; a count of zero switches it off
+    fs_stock_sync($vegId, $q);
+    return $q;
+}
+
+/** Adding stock switches back on what the count switched off; a count of zero switches it off. */
+function fs_stock_sync(string $vegId, ?float $q): void {
     if ($q !== null && $q > 0) db()->prepare('UPDATE vegetables SET is_available = 1, stock_off = 0 WHERE veg_id = ? AND stock_off = 1')->execute([$vegId]);
     if ($q !== null && $q <= 0) db()->prepare('UPDATE vegetables SET is_available = 0, stock_off = 1 WHERE veg_id = ? AND is_available = 1')->execute([$vegId]);
     if ($q === null) db()->prepare('UPDATE vegetables SET stock_off = 0 WHERE veg_id = ?')->execute([$vegId]);
-    return $q;
+}
+
+/**
+ * Add (+) or remove (-) from a count, with the row locked so an order placed at the same moment is not lost.
+ * Adding to a vegetable that is not counted starts its count. Returns [old, new], or null when there is nothing to change.
+ */
+function fs_stock_adjust(string $vegId, float $delta): ?array {
+    if (!fs_ensure_stock_columns()) return null;
+    $delta = max(-100000.0, min(100000.0, round($delta, 2)));
+    if ($delta == 0.0) return null;
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $q = $pdo->prepare('SELECT stock_qty FROM vegetables WHERE veg_id = ? FOR UPDATE');
+        $q->execute([$vegId]);
+        $old = $q->fetchColumn();
+        if ($old === false || ($old === null && $delta < 0)) { $pdo->rollBack(); return null; }
+        $new = max(0.0, min(100000.0, round((float)$old + $delta, 2)));
+        $pdo->prepare('UPDATE vegetables SET stock_qty = ? WHERE veg_id = ?')->execute([$new, $vegId]);
+        fs_stock_sync($vegId, $new);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    return [$old === null ? null : (float)$old, $new];
+}
+
+/** Only the minimum (the low-stock alert line). '' goes back to the shop default. The count is not touched. */
+function fs_stock_set_line(string $vegId, $line): void {
+    fs_ensure_stock_columns();
+    $l = ($line === '' || $line === null || !is_numeric($line)) ? null : max(0.0, min(100000.0, round((float)$line, 2)));
+    db()->prepare('UPDATE vegetables SET low_stock_at = ? WHERE veg_id = ?')->execute([$l, $vegId]);
+}
+
+/** Switched by hand: the count no longer decides. */
+function fs_stock_available(string $vegId, bool $on): void {
+    db()->prepare('UPDATE vegetables SET is_available = ?, stock_off = 0 WHERE veg_id = ?')->execute([$on ? 1 : 0, $vegId]);
+}
+
+/** 'out' (switched off, or counted at zero), 'low' (at or under the minimum) or 'ok'. */
+function fs_stock_state(array $v, float $default): string {
+    $counted = $v['stock_qty'] !== null;
+    if (!(int)$v['is_available'] || ($counted && (float)$v['stock_qty'] <= 0)) return 'out';
+    $line = $v['low_stock_at'] !== null ? (float)$v['low_stock_at'] : $default;
+    return $counted && (float)$v['stock_qty'] <= $line ? 'low' : 'ok';
 }

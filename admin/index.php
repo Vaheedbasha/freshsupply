@@ -142,7 +142,7 @@ catch (Exception $e) {}
   if ($isFull) { require_once BASEPATH . '/includes/stock.php'; try { $stockRows = fs_stock_alerts(); } catch (Throwable $e) {} }
   if ($stockRows): ?>
   <section class="stock-panel" aria-label="Stock alerts">
-    <div class="stock-panel-head"><strong><span class="stock-dot" aria-hidden="true"></span><?= count($stockRows) ?> <?= count($stockRows) === 1 ? 'vegetable needs' : 'vegetables need' ?> stock</strong><a href="vegetables.php">Update stock</a></div>
+    <div class="stock-panel-head"><strong><span class="stock-dot" aria-hidden="true"></span><?= count($stockRows) ?> <?= count($stockRows) === 1 ? 'vegetable needs' : 'vegetables need' ?> stock</strong><a href="inventory.php">Update stock</a></div>
     <ul>
       <?php foreach ($stockRows as $r): ?>
       <li class="<?= !empty($r['out']) ? 'out' : 'low' ?>"><span><?= htmlspecialchars($r['name']) ?></span><b><?= !empty($r['out']) ? 'Out of stock' : htmlspecialchars(fs_stock_text((float)$r['stock_qty'], (string)$r['unit'])) . ' left' ?></b></li>
