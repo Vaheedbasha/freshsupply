@@ -60,7 +60,7 @@ try {
     foreach (db()->query('SELECT * FROM vegetables WHERE is_available = 1 ORDER BY sort_order ASC, id ASC')->fetchAll() as $v) {
         $price = (float)$v['price'];
         if (isset($offers[$v['veg_id']])) $price = min($price, (float)$offers[$v['veg_id']]['price']);
-        $max = max(1, (int)($v['max_qty'] ?? FS_DEFAULT_MAX_QTY));
+        $max = fs_order_limit($v);
         $left = $v['stock_qty'] === null ? null : (float)$v['stock_qty'];
         if ($left !== null) $max = min($max, $left);
         $choices = strcasecmp((string)$v['unit'], 'Kg') === 0 ? [0.25, 0.5, 0.75] : [];

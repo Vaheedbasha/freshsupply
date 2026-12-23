@@ -597,7 +597,7 @@ function buildRow(item) {
     : '<button type="button" class="cqty-btn cqty-minus" id="cbtn-minus-' + item.id + '" onclick="' + change + '-1)" aria-label="Decrease quantity of ' + esc(item.name) + '">\u2212</button>';
   const input = weight
     ? '<input class="cqty-input cqty-weight-input" type="text" readonly value="' + weightLabel(item.qty) + '" id="cqty-' + item.id + '" aria-label="Quantity of ' + esc(item.name) + '">'
-    : '<input class="cqty-input" type="number" inputmode="numeric" min="1" max="' + (item.max || 100) + '" value="' + item.qty + '" id="cqty-' + item.id + '" aria-label="Quantity of ' + esc(item.name) + '" onchange="cartQtyInputChange(\'' + item.id + '\',this.value)">';
+    : '<input class="cqty-input" type="number" inputmode="numeric" min="1" max="' + fsQtyCap(item.unit, item.max) + '" value="' + item.qty + '" id="cqty-' + item.id + '" aria-label="Quantity of ' + esc(item.name) + '" onchange="cartQtyInputChange(\'' + item.id + '\',this.value)">';
 
   return [
     '<div class="c3-row" id="row-' + item.id + '">',
@@ -625,7 +625,7 @@ function cartCycleQty(id, delta) {
   if (!item) return;
   const newQty = nextWeight(item.qty, delta);
   if (newQty === item.qty) return;
-  if (delta > 0 && item.max && newQty > item.max) { showMaxDialog(item); return; }
+  if (delta > 0 && newQty > fsQtyCap(item.unit, item.max)) { showMaxDialog(item); return; }
   if (newQty <= 0) {
     Cart.remove(id);
     renderCart();
@@ -644,7 +644,7 @@ function cartQtyChange(id, delta) {
   const items = Cart.get();
   const item  = items.find(i => i.id === id);
   if (!item) return;
-  const newQty = item.qty + delta;
+  const newQty = delta < 0 ? Math.min(item.qty + delta, fsQtyCap(item.unit, item.max)) : item.qty + delta;
   if (newQty <= 0) {
     Cart.remove(id);
     renderCart();
@@ -652,7 +652,7 @@ function cartQtyChange(id, delta) {
     updateStickyBar();
     return;
   }
-  if (newQty > (item.max || 100)) {
+  if (newQty > fsQtyCap(item.unit, item.max)) {
     showMaxDialog(item);
     return;
   }
@@ -669,7 +669,7 @@ function cartQtyInputChange(id, rawVal) {
   const items = Cart.get();
   const item  = items.find(i => i.id === id);
   if (!item) return;
-  const cap = item.max || 100;
+  const cap = fsQtyCap(item.unit, item.max);
   if (qty > cap) { qty = cap; showMaxDialog(item); }
   Cart.set(id, item.name, item.img, qty, item.price, item.unit);
   patchRow(id, qty, item.price);
@@ -686,9 +686,10 @@ function limitUnitWord(unit, n) {
   return u === 'piece' ? 'pieces' : (u === 'bunch' ? 'bunches' : u);
 }
 function showMaxDialog(item) {
-  const cap = item.max || 100;
+  const cap = fsQtyCap(item.unit, item.max);
   const label = cap + ' ' + limitUnitWord(item.unit, cap);
-  showFsDialog('Maximum Quantity', 'Maximum ' + label + ' of ' + item.name + ' per order. Please call us if you need more.', null, 'ok');
+  const more = isWeightBased(item.unit) && cap >= FS_KG_MAX_QTY ? '' : ' Please call us if you need more.';
+  showFsDialog('Maximum Quantity', 'Maximum ' + label + ' of ' + item.name + ' per order.' + more, null, 'ok');
 }
 
 /** Pick up the latest "max per order" limits and reduce anything over them. */

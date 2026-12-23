@@ -196,7 +196,7 @@ function vegAdminThumb(array $v): string {
       <div><label for="newVegName">Name</label><input type="text" id="newVegName" placeholder="e.g. Drumstick"></div>
       <div><label for="newVegPrice">Price (&#8377;)</label><input type="number" id="newVegPrice" inputmode="decimal" placeholder="0" min="0" step="0.5"></div>
       <div><label for="newVegUnit">Unit</label><select id="newVegUnit"><?php foreach ($units as $u): ?><option value="<?= $u ?>"><?= $u ?></option><?php endforeach; ?></select></div>
-      <div><label for="newVegMax">Max per order</label><input type="number" id="newVegMax" value="10" min="1" max="100" step="1" title="The most a customer can order of this vegetable in one order"></div>
+      <div><label for="newVegMax">Max per order</label><input type="number" id="newVegMax" value="10" min="1" max="<?= fs_unit_ceiling((string)reset($units)) ?>" step="1" title="The most a customer can order of this vegetable in one order"></div>
       <div class="full-width">
         <label for="newVegFile">Photo</label>
         <div class="vg-photo-pick">
@@ -254,7 +254,7 @@ function vegAdminThumb(array $v): string {
           $word = ['out' => 'Sold out', 'low' => 'Running low', 'ok' => 'Selling'][$v['state']];
           $key = (string)$v['veg_id'];
           $id = (int)$v['id'];
-          $max = (int)($v['max_qty'] ?? 0) > 0 ? (int)$v['max_qty'] : FS_DEFAULT_MAX_QTY;
+          $max = (int)($v['max_qty'] ?? 0) > 0 ? fs_order_limit($v) : FS_DEFAULT_MAX_QTY;
       ?>
       <li class="inv <?= $v['state'] ?>" id="v-<?= $h($key) ?>" data-id="<?= $id ?>" data-title="<?= $h($v['name']) ?>" data-name="<?= $h(mb_strtolower((string)$v['name'])) ?>" data-price="<?= $h($plain($v['price'])) ?>">
         <details class="inv-more"<?= $open === $key ? ' open' : '' ?>>
@@ -305,7 +305,7 @@ function vegAdminThumb(array $v): string {
               <div class="veg-card-field"><label for="vname-<?= $id ?>">Name</label><input type="text" id="vname-<?= $id ?>" value="<?= $h($v['name']) ?>"></div>
               <div class="veg-card-two">
                 <div class="veg-card-field"><label for="vunit-<?= $id ?>">Unit</label><select id="vunit-<?= $id ?>"><?php foreach ($units as $u): ?><option value="<?= $u ?>"<?= $u === $unit ? ' selected' : '' ?>><?= $u ?></option><?php endforeach; ?></select></div>
-                <div class="veg-card-field"><label for="vmax-<?= $id ?>">Max per order</label><input type="number" id="vmax-<?= $id ?>" value="<?= $max ?>" min="1" max="100" step="1"></div>
+                <div class="veg-card-field"><label for="vmax-<?= $id ?>">Max per order</label><input type="number" id="vmax-<?= $id ?>" value="<?= $max ?>" min="1" max="<?= fs_unit_ceiling((string)$unit) ?>" step="1"></div>
               </div>
               <div class="veg-card-field"><label for="vimg-<?= $id ?>">Photo link</label>
                 <div class="vt-img">

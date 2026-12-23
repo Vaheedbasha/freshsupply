@@ -44,14 +44,10 @@ function fs_price_cart(array $items): array {
     if (!$items || count($items) > FS_MAX_LINES) {
         return ['ok' => false, 'error' => 'Cart is empty or too large.'];
     }
-    // Merge duplicate lines so one item cannot dodge the quantity limits.
-    $wanted = [];
     foreach ($items as $it) {
         if (!is_array($it) || !isset($it['id']) || !is_numeric($it['qty'] ?? null)) {
             return ['ok' => false, 'error' => 'Invalid item in cart.'];
         }
-        $key = (string)$it['id'];
-        $wanted[$key] = ($wanted[$key] ?? 0.0) + (float)$it['qty'];
     }
 
     $lines = [];
@@ -59,22 +55,31 @@ function fs_price_cart(array $items): array {
     fs_ensure_veg_limit_column();
     $offerPrices = fs_offer_price_map();   // a live offer on a vegetable lowers its price here, the one place money is worked out
     $find = db()->prepare('SELECT id, veg_id, name, price, unit, is_available, max_qty FROM vegetables WHERE id = ? OR veg_id = ? LIMIT 1');
-    foreach ($wanted as $key => $qty) {
-        $key = (string)$key; // PHP turns numeric array keys into ints
+
+    // Add up every line of the same vegetable, however it was named (number or code), so none can dodge the limits.
+    $wanted = [];
+    foreach ($items as $it) {
+        $key = (string)$it['id'];
         $find->execute([ctype_digit($key) ? (int)$key : 0, $key]);
         $veg = $find->fetch();
         if (!$veg) {
             return ['ok' => false, 'error' => 'An item in your cart is no longer available.'];
         }
+        $id = (int)$veg['id'];
+        $wanted[$id] = ['veg' => $veg, 'qty' => ($wanted[$id]['qty'] ?? 0.0) + (float)$it['qty']];
+    }
+
+    foreach ($wanted as ['veg' => $veg, 'qty' => $qty]) {
         if (!(int)$veg['is_available']) {
             return ['ok' => false, 'error' => $veg['name'] . ' is currently unavailable. Please remove it and try again.'];
         }
         if (!fs_valid_qty($qty, (string)$veg['unit'])) {
             return ['ok' => false, 'error' => 'Invalid quantity for ' . $veg['name'] . '.'];
         }
-        $limit = max(1, (int)($veg['max_qty'] ?? FS_DEFAULT_MAX_QTY));
+        $limit = fs_order_limit($veg);
         if ($qty > $limit) {
-            return ['ok' => false, 'error' => 'The most you can order of ' . $veg['name'] . ' is ' . fs_qty_text((float)$limit, (string)$veg['unit']) . ' per order. Please reduce it, or call us for a larger order.'];
+            $more = $limit < fs_unit_ceiling((string)$veg['unit']) || strcasecmp((string)$veg['unit'], 'Kg') !== 0 ? ', or call us for a larger order' : '';
+            return ['ok' => false, 'error' => 'The most you can order of ' . $veg['name'] . ' is ' . fs_qty_text((float)$limit, (string)$veg['unit']) . ' per order. Please reduce it' . $more . '.'];
         }
         $listPrice = (float)$veg['price'];
         $price = isset($offerPrices[$veg['veg_id']]) ? min($listPrice, $offerPrices[$veg['veg_id']]['price']) : $listPrice;

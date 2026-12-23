@@ -51,6 +51,11 @@ if ($method === 'GET' && in_array($action, ['list', 'active', ''])) {
             }
             unset($v);
         }
+        // A limit saved before the Kg ceiling existed is never handed out above it.
+        foreach ($vegetables as &$v) {
+            if (isset($v['max_qty'])) $v['max_qty'] = (string)min((int)$v['max_qty'], fs_unit_ceiling((string)($v['unit'] ?? '')));
+        }
+        unset($v);
         if (!$isAdmin) {
             // Customers never see the counts. A counted vegetable can only be ordered up to what is left.
             foreach ($vegetables as &$v) {
@@ -94,7 +99,7 @@ if ($method === 'POST' && $action === 'add') {
     $unit      = trim($data['unit']      ?? 'Kg');
     $imageUrl  = trim($data['image_url'] ?? '');
     $available = isset($data['is_available']) ? (int)$data['is_available'] : 1;
-    $maxQty    = fs_clean_max_qty($data['max_qty'] ?? FS_DEFAULT_MAX_QTY);
+    $maxQty    = fs_clean_max_qty($data['max_qty'] ?? FS_DEFAULT_MAX_QTY, $unit);
 
     if (!$name || $price <= 0) {
         echo json_encode(['success' => false, 'message' => 'Name and price are required.']);
@@ -154,7 +159,7 @@ if ($method === 'POST' && $action === 'update') {
         );
         $stmt->execute([$name, $price, $unit, $imageUrl, $id]);
         if (array_key_exists('max_qty', $data)) {   // older screens do not send it; leave the limit alone then
-            db()->prepare('UPDATE vegetables SET max_qty=? WHERE id=?')->execute([fs_clean_max_qty($data['max_qty']), $id]);
+            db()->prepare('UPDATE vegetables SET max_qty=? WHERE id=?')->execute([fs_clean_max_qty($data['max_qty'], $unit), $id]);
         }
         // The screen sends the count and the minimum only when the admin typed them, so a count shown a while ago
         // cannot undo the orders placed since. Blank count = not counted; blank minimum = shop default.
@@ -170,7 +175,7 @@ if ($method === 'POST' && $action === 'update') {
             if ((float)$old['price'] !== $price) $chg[] = 'price ' . fs_money($old['price']) . ' to ' . fs_money($price);
             if ($old['name'] !== $name) $chg[] = 'name "' . $old['name'] . '" to "' . $name . '"';
             if ($old['unit'] !== $unit) $chg[] = 'unit ' . $old['unit'] . ' to ' . $unit;
-            if (array_key_exists('max_qty', $data) && (int)$old['max_qty'] !== fs_clean_max_qty($data['max_qty'])) $chg[] = 'max per order ' . (int)$old['max_qty'] . ' to ' . fs_clean_max_qty($data['max_qty']);
+            if (array_key_exists('max_qty', $data) && (int)$old['max_qty'] !== fs_clean_max_qty($data['max_qty'], $unit)) $chg[] = 'max per order ' . (int)$old['max_qty'] . ' to ' . fs_clean_max_qty($data['max_qty'], $unit);
             if ($chg) fs_audit('veg.update', $name, ucfirst(implode('; ', $chg)) . '.');
         }
         echo json_encode(['success' => true]);

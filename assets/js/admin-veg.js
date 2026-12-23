@@ -108,6 +108,16 @@
     });
   }
 
+  /* ── max per order: Kg vegetables stop at 10 (includes/veg_limits.php) ── */
+  function ceiling(unit) { return unit === 'Kg' ? 10 : 100; }
+  root.addEventListener('change', function (e) {
+    var id = e.target.id || '';
+    var box = id === 'newVegUnit' ? $('newVegMax') : (id.indexOf('vunit-') === 0 ? $('vmax-' + id.slice(6)) : null);
+    if (!box) return;
+    box.max = ceiling(e.target.value);
+    if (Number(box.value) > Number(box.max)) box.value = box.max;
+  });
+
   /* ── details, delete ── */
   root.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-act]');
@@ -116,7 +126,8 @@
     if (btn.dataset.act === 'details') {
       var n = $('vname-' + id).value.trim(), max = parseInt($('vmax-' + id).value, 10);
       if (!n) { adminToast('Enter a name.', 'bad'); return; }
-      if (!(max >= 1 && max <= 100)) { adminToast('Max per order must be 1 to 100.', 'bad'); return; }
+      var top = ceiling($('vunit-' + id).value);
+      if (!(max >= 1 && max <= top)) { adminToast('Max per order must be 1 to ' + top + '.', 'bad'); return; }
       btn.classList.add('is-busy');
       post('update', { id: id, name: n, price: parseFloat(li.dataset.price), unit: $('vunit-' + id).value, image_url: $('vimg-' + id).value.trim(), max_qty: max }).then(function (d) {
         btn.classList.remove('is-busy');
@@ -197,7 +208,8 @@
       var msg = $('addVegMsg');
       var say = function (text, bad) { msg.classList.toggle('bad', !!bad); msg.textContent = text; };
       if (!name || !(price > 0)) { say('Name and price are needed.', true); return; }
-      if (max < 1 || max > 100) { say('Max per order must be 1 to 100.', true); return; }
+      var top = ceiling($('newVegUnit').value);
+      if (max < 1 || max > top) { say('Max per order must be 1 to ' + top + '.', true); return; }
       var btn = this, file = fileInput.files[0];
       btn.disabled = true; say('Saving\u2026');   // one tap, one vegetable
       post('add', { name: name, price: price, unit: $('newVegUnit').value, image_url: $('newVegImageUrl').value.trim(), is_available: 1, max_qty: max })

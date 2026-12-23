@@ -20,6 +20,16 @@ function fsLineTotal(price, qty) {
   return Math.round(v * 100 + (v >= 0 ? 1e-7 : -1e-7)) / 100;
 }
 
+/** One order never takes more than this of a vegetable sold by Kg (includes/veg_limits.php has the same number). */
+const FS_KG_MAX_QTY = 10;
+
+/** The most one order may take of a vegetable: its own limit (`max`, if known), never above the Kg ceiling. */
+function fsQtyCap(unit, max) {
+  const own = parseInt(max, 10) > 0 ? parseInt(max, 10) : 0;
+  if (String(unit).toLowerCase() === 'kg') return own ? Math.min(own, FS_KG_MAX_QTY) : FS_KG_MAX_QTY;
+  return own || 100;
+}
+
 const Cart = {
 
   KEY: 'fs_cart',
@@ -65,6 +75,8 @@ const Cart = {
   set(id, name, img, qty, price, unit, max) {
     const items = this.get();
     const idx   = items.findIndex(i => i.id === id);
+    // Every way into the cart passes here, so no button can put more in than one order may take.
+    qty = Math.min(qty, fsQtyCap(unit || (idx >= 0 ? items[idx].unit : ''), max || (idx >= 0 ? items[idx].max : 0)));
     if (idx >= 0) {
       items[idx].qty   = qty;
       items[idx].price = price;
@@ -87,10 +99,9 @@ const Cart = {
     items.forEach(it => {
       const veg = list.find(v => v.veg_id === it.id);
       const max = veg ? parseInt(veg.max_qty, 10) : 0;
-      if (max > 0) {
-        it.max = max;
-        if (it.qty > max) { it.qty = max; cut.push(it.name); }
-      }
+      if (max > 0) it.max = fsQtyCap(veg.unit, max);
+      const cap = fsQtyCap(it.unit, it.max);
+      if (it.qty > cap) { it.qty = cap; cut.push(it.name); }
     });
     this._save(items);
     return cut;

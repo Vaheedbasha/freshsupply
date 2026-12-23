@@ -188,6 +188,9 @@ if ($method === 'POST' && $action === 'change_items') {
         $fee  = $subtotal >= $free ? 0.0 : ((float)$order['transport'] > 0 ? (float)$order['transport'] : max(0.0, (float)getTransportFee()));
         $total = round($subtotal + $fee, 2);
 
+        $over = fs_kg_over(fs_stock_lines(array_values($old)), fs_stock_lines($lines));
+        if ($over !== '') jsonOut(['success' => false, 'message' => 'One order can take at most ' . FS_KG_MAX_QTY . ' kg of ' . $over . '.']);
+
         // stock: what is newly needed is taken first (all or nothing), what is no longer needed goes back after saving
         $count = function (array $ls) { $m = []; foreach (fs_stock_lines($ls) as $l) { $q = ($m[$l['veg_id']]['qty'] ?? 0) + $l['qty']; $m[$l['veg_id']] = ['qty' => $q] + $l; } return $m; };
         $was = $count(array_values($old)); $now = $count($lines); $more = []; $less = [];
@@ -254,6 +257,8 @@ if ($method === 'POST' && $action === 'update') {
         $dead = fn($s) => in_array($s, ['cancelled', 'failed'], true);
         $oldLines = fs_stock_lines(json_decode((string)$order['items'], true) ?: []);
         $newLines = fs_stock_lines(is_array($items) ? $items : []);
+        $over = fs_kg_over($oldLines, $newLines);
+        if ($over !== '') jsonOut(['success' => false, 'message' => 'One order can take at most ' . FS_KG_MAX_QTY . ' kg of ' . $over . '.']);
 
         // Build update
         $sets   = ['items = ?', 'items_text = ?', 'subtotal = ?', 'transport = ?',

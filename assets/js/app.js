@@ -34,7 +34,7 @@ function isWeightBased(unit) { return unit === 'Kg'; }
 /** Most a customer may order of this vegetable in one order (set per vegetable in admin). */
 function vegMax(veg) {
   const n = parseInt(veg && veg.max_qty, 10);
-  return n > 0 ? n : 10;
+  return fsQtyCap(veg && veg.unit, n > 0 ? n : 10);
 }
 function limitUnitWord(unit, n) {
   const u = String(unit || '').toLowerCase();
@@ -44,7 +44,8 @@ function limitUnitWord(unit, n) {
 }
 function maxMessage(veg) {
   const unit = limitUnitWord(veg.unit, vegMax(veg));
-  return 'Maximum ' + vegMax(veg) + ' ' + unit + ' of ' + veg.name + ' per order. Please call us for more.';
+  const more = isWeightBased(veg.unit) && vegMax(veg) >= FS_KG_MAX_QTY ? '' : ' Please call us for more.';
+  return 'Maximum ' + vegMax(veg) + ' ' + unit + ' of ' + veg.name + ' per order.' + more;
 }
 
 function weightLabel(qty) {

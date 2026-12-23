@@ -943,18 +943,22 @@ window.reorderOrder = async function(orderId) {
     }
     
     // Add each item from the order to cart using the existing Cart API
+    const limited = [];
     order.items.forEach(item => {
       const vegId = item.id || item.veg_id;
       if (!vegId) return;
-      const existingQty = parseFloat(Cart.qty(vegId)) || 0;
-      const addQty = parseFloat(item.qty) || 1;
-      Cart.set(vegId, item.name || 'Item', '', existingQty + addQty, parseFloat(item.price) || 0, item.unit || 'Kg');
+      const unit = item.unit || 'Kg';
+      let want = (parseFloat(Cart.qty(vegId)) || 0) + (parseFloat(item.qty) || 1);
+      if (unit === 'Kg' && want > 1) want = Math.round(want);   // above 1 kg the shop sells whole kilos only
+      Cart.set(vegId, item.name || 'Item', '', want, parseFloat(item.price) || 0, unit);
+      if (Cart.qty(vegId) < want) limited.push(item.name || 'Item');
     });
     showToast('Items added to cart!');
     
     // Show notification with option to go to cart
     setTimeout(() => {
-      showFsDialog('Items Added', 'Items from this order have been added to your cart.', function() {
+      const note = limited.length ? ' ' + limited.join(', ') + (limited.length > 1 ? ' are' : ' is') + ' at the most one order can take.' : '';
+      showFsDialog('Items Added', 'Items from this order have been added to your cart.' + note, function() {
         window.location.href = 'cart.php';
       }, 'confirm');
     }, 500);

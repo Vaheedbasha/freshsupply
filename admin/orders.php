@@ -20,6 +20,7 @@ require_once __DIR__ . '/chrome.php';
 require_once __DIR__ . '/../includes/refunds.php';
 require_once __DIR__ . '/refund-box.php';
 require_once __DIR__ . '/../includes/areas.php';
+require_once __DIR__ . '/../includes/veg_limits.php';
 require_once __DIR__ . '/../includes/upi.php';
     requireAdminLogin('orders');
     if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
@@ -655,6 +656,7 @@ function changeRow(line) {
   qty.type = 'number';
   qty.min = '0';
   qty.step = line.unit.toLowerCase() === 'kg' ? '0.25' : '1';
+  if (line.unit.toLowerCase() === 'kg') qty.max = '<?= FS_KG_MAX_QTY ?>';
   qty.value = line.qty;
   qty.setAttribute('aria-label', 'Quantity of ' + line.name);
   const unit = document.createElement('small');
@@ -681,7 +683,7 @@ function openChangeOrder(btn) {
     (there || rows.lastElementChild).querySelector('input').focus();
   });
   const hint = document.createElement('p');
-  hint.textContent = 'Set a quantity to 0 to take it off. Kg can be 0.25, 0.5, 0.75 or whole kilos.';
+  hint.textContent = 'Set a quantity to 0 to take it off. Kg can be 0.25, 0.5, 0.75 or whole kilos, up to <?= FS_KG_MAX_QTY ?>.';
   const msg = document.createElement('p');
   msg.className = 'change-msg';
   msg.setAttribute('role', 'status');
