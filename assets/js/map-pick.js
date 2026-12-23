@@ -46,6 +46,8 @@ function mapCheck() {
 async function openMapPicker() {
   const sheet = document.getElementById('mapSheet');
   if (!sheet || !sheet.hidden) return;
+  // Outside <main>, so nothing on the page can put the header or bottom bar over it.
+  if (sheet.parentNode !== document.body) document.body.appendChild(sheet);
   sheet.hidden = false;
   document.body.classList.add('map-open');
   history.pushState({ fsMap: true }, '');   // the phone's Back button closes the map

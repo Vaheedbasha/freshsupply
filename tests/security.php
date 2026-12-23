@@ -2438,6 +2438,9 @@ t('a saved address keeps its area and an exact pin; a rough, far or removed one 
     ok(strpos($cp, "saved && areaFrom === 'saved' ? 'none' : ''") !== false, 'a saved address with its area still asks for it');
     $map = file_get_contents(BASEPATH_T . '/assets/js/map-pick.js');
     ok(strpos($cp, "textContent = 'See on map'") !== false && strpos($cart, 'id="mapSheet"') !== false && strpos($cart, 'map-pick.js') !== false, 'the location cannot be seen on a map');
+    ok(strpos($map, 'document.body.appendChild(sheet)') !== false
+        && strpos(file_get_contents(BASEPATH_T . '/assets/css/fs-premium.css'), 'animation: fsFade .35s ease backwards;') !== false,
+        'the header or bottom bar can cover the map');
     ok(substr_count($map, "integrity: 'sha256-") === 2 && strpos($map, 'https://tile.openstreetmap.org/') !== false, 'the map library is not pinned to a known file');
     ok(strpos($map, 'Address') === false, 'the map touches the address');
     ok(strpos(file_get_contents(BASEPATH_T . '/assets/css/fs-premium.css'), '.loc-btn[hidden]') !== false, 'the hidden button would still be drawn');

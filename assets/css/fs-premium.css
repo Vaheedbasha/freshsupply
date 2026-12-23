@@ -343,7 +343,8 @@ body.fs-auth .auth-card, body.fs-auth .reset-card {
 .auth-guest-btn { border-radius: var(--fs-r-pill) !important; min-height: 48px; }
 
 /* ---------------- motion ---------------- */
-.page-wrapper, .info-page, .policy { animation: fsFade .35s ease both; }
+/* "backwards", not "both": a fade that stays applied keeps fixed overlays inside the page under the header and bottom bar */
+.page-wrapper, .info-page, .policy { animation: fsFade .35s ease backwards; }
 .fs-fly { position: fixed; z-index: 11000; border-radius: 16px; object-fit: contain; background: #fff; pointer-events: none; box-shadow: var(--fs-shadow-2); }
 @keyframes fsRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes fsFade { from { opacity: 0; } to { opacity: 1; } }
