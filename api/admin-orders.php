@@ -326,7 +326,11 @@ if ($method === 'POST' && $action === 'status') {
     $before->execute([$orderId]);
     $prev = $before->fetch();
     if (!$prev) jsonOut(['success' => false, 'message' => 'Order not found.']);
-    if ($deliverOnly && $status === 'out_for_delivery' && !in_array($prev['status'], ['pending', 'confirmed', 'processing'], true)) {
+    // A delivery account works only on orders that have been confirmed.
+    if ($deliverOnly && $prev['status'] === 'pending') {
+        jsonOut(['success' => false, 'message' => 'This order is not confirmed yet.']);
+    }
+    if ($deliverOnly && $status === 'out_for_delivery' && !in_array($prev['status'], ['confirmed', 'processing'], true)) {
         jsonOut(['success' => false, 'message' => 'This order cannot be started now.']);
     }
 

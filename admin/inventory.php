@@ -130,13 +130,13 @@ try {
     $dbError = true;
 }
 $tabs = ['all' => 'All', 'in' => 'In stock', 'low' => 'Low', 'out' => 'Out of stock', 'uncounted' => 'Not counted'];
-?><?php adminHead('Inventory'); ?>
+?><?php adminHead('Stock'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('inventory', 'Stock', $admin, null); ?>
 <div class="app-content">
   <?php adminHelp('inventory'); ?>
 <div class="card">
-  <h2>Inventory <span style="font-weight:600;color:var(--fs-ink-3);font-size:14px;">(<?= (int)$counts['all'] ?> vegetables)</span></h2>
+  <h2>Stock <span style="font-weight:600;color:var(--fs-ink-3);font-size:14px;">(<?= (int)$counts['all'] ?> vegetables)</span></h2>
   <?php if ($flash): ?><div class="app-alert app-alert-<?= $flash[0] === 'ok' ? 'success' : 'error' ?>" role="<?= $flash[0] === 'ok' ? 'status' : 'alert' ?>"><?= $h($flash[1]) ?></div><?php endif; ?>
   <?php if ($dbError): ?><div class="app-alert app-alert-error" role="alert">The stock list could not be loaded. Please try again.</div><?php endif; ?>
   <p class="inv-note">Orders take stock off by themselves, and cancelled orders give it back. A vegetable is Low at or below its minimum. The shop default minimum is <?= $h(rtrim(rtrim(number_format($default, 2, '.', ''), '0'), '.')) ?> (<a href="settings.php">change</a>).</p>

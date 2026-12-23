@@ -60,7 +60,7 @@ if (adminCan('orders')) {
     $todo[] = ['orders.php?when=tomorrow', $count($due, [$tomorrow]), 'To deliver tomorrow', 'Open it for the shopping list', false];
 }
 if (adminCan('delivery')) {
-    $left = $count("SELECT COUNT(*) FROM orders WHERE delivery_date <= ? AND status IN ('pending','confirmed','processing','out_for_delivery')", [$today]);
+    $left = $count("SELECT COUNT(*) FROM orders WHERE delivery_date <= ? AND status IN ('confirmed','processing','out_for_delivery')", [$today]);
     $todo[] = ['delivery.php', $left, 'Stops left to deliver', 'Call, map and mark delivered', $left > 0];
 }
 $stockRows = [];
@@ -106,12 +106,14 @@ if (adminCan('orders')) {
     try { $recent = db()->query('SELECT order_id, hotel_name, contact, total, status, delivery_date FROM orders ORDER BY created_at DESC LIMIT 5')->fetchAll(); }
     catch (Throwable $e) {}
 }
-// New orders, oldest first: they can be confirmed right here.
+// New orders can be confirmed right here: the ones due today first, then later days, then any left over.
 $queue = []; $queueTotal = 0;
 if (adminCan('orders')) {
     try {
         $queueTotal = $count("SELECT COUNT(*) FROM orders WHERE status='pending'");
-        $queue = db()->query("SELECT * FROM orders WHERE status='pending' ORDER BY created_at DESC LIMIT 3")->fetchAll();
+        $next = db()->prepare("SELECT * FROM orders WHERE status='pending' ORDER BY (delivery_date < ?), delivery_date, created_at LIMIT 3");
+        $next->execute([$today]);
+        $queue = $next->fetchAll();
     } catch (Throwable $e) { error_log('[FreshSupply] home queue failed: ' . $e->getMessage()); }
 }
 $shopOpen = isStoreOpen();

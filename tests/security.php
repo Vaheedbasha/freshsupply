@@ -1893,8 +1893,15 @@ t('delivery role: made on the Team page, sees only the route list, can start and
 
     [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000095', 'delivery_address' => '12 Test Lane, Guntakal 515801']));
     $oid = $j['order_id'];
-    $pdo->prepare("UPDATE orders SET status='confirmed', delivery_date=? WHERE order_id=?")->execute([(new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'), $oid]);
+    $pdo->prepare("UPDATE orders SET delivery_date=? WHERE order_id=?")->execute([(new DateTime('now', new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'), $oid]);
     $drv = adminLogin($BASE, 'van_driver', 'Longenough-123');
+    [, , , $route] = $drv->req('GET', '/admin/delivery.php');
+    ok(strpos($route, 'data-order="' . $oid . '"') === false && strpos($route, 'class="rt-wait"') !== false, 'an unconfirmed order is on the route list, or nothing says one is waiting');
+    foreach (['out_for_delivery', 'delivered'] as $st) {
+        [, , $r] = $drv->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid, 'status' => $st, 'pay_mode' => 'cash']);
+        ok(empty($r['success']) && $pdo->query("SELECT status FROM orders WHERE order_id='$oid'")->fetchColumn() === 'pending', "a delivery person could set an unconfirmed order to $st");
+    }
+    $pdo->prepare("UPDATE orders SET status='confirmed' WHERE order_id=?")->execute([$oid]);
     [$s, , , $route] = $drv->req('GET', '/admin/delivery.php');
     ok($s === 200 && strpos($route, $oid) !== false && strpos($route, '<div class="rt-pin"><span>Tilak Nagar') !== false && strpos($route, 'data-start') !== false, "the route list does not show the order grouped by area (HTTP $s)");
     ok(strpos($route, 'vegetables.php') === false && strpos($route, 'customers.php') === false && strpos($route, 'settings.php') === false, 'the delivery menu shows pages that are not theirs');

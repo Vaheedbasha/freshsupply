@@ -61,13 +61,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db()->prepare('UPDATE admins SET totp_secret = ? WHERE id = ?')->execute([$_SESSION['mfa_setup_secret'], $admin['id']]);
             unset($_SESSION['mfa_setup_secret']);
             fs_admin_forget_all((int)$admin['id']); // remembered devices must pass the new code
-            $enabled = true; $msg = 'Two-factor sign-in is now on.';
+            $enabled = true; $msg = 'Two-step sign-in is now on.';
         } else { $err = 'That code did not match. Check the time on your phone and try again.'; }
     } elseif ($act === 'disable' && $enabled) {
         $s = db()->prepare('SELECT totp_secret FROM admins WHERE id = ?'); $s->execute([$admin['id']]);
         if (fs_totp_verify((string)$s->fetchColumn(), (string)($_POST['code'] ?? ''))) {
             db()->prepare('UPDATE admins SET totp_secret = NULL WHERE id = ?')->execute([$admin['id']]);
-            $enabled = false; $msg = 'Two-factor sign-in is now off.';
+            $enabled = false; $msg = 'Two-step sign-in is now off.';
         } else { $err = 'That code did not match, so it stays on.'; }
     }
 }
@@ -85,7 +85,7 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 <?php if ($msg): ?><div class="app-alert app-alert-success" role="status"><?= $h($msg) ?></div><?php endif; ?>
 <?php if ($err): ?><div class="app-alert app-alert-error" role="alert"><?= $h($err) ?></div><?php endif; ?>
 <?php if ($enabled): ?>
-  <p>Two-factor sign-in is <strong>on</strong> for <?= $h($admin['username']) ?>. To turn it off, enter a current code.</p>
+  <p>Two-step sign-in is <strong>on</strong> for <?= $h($admin['username']) ?>. To turn it off, enter a current code.</p>
   <form method="post"><input type="hidden" name="act" value="disable"><input type="text" name="code" inputmode="numeric" maxlength="7" placeholder="6-digit code" aria-label="6-digit code" autocomplete="one-time-code"> <button class="btn-outline">Turn off</button></form>
 <?php elseif ($setup): ?>
   <p>1. In your authenticator app choose <em>Add account</em> and <em>Enter a setup key</em>.<br>2. Account: <code><?= $h($admin['username']) ?></code>, key (time based):</p>
@@ -93,9 +93,9 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
   <p>3. Type the 6-digit code the app shows:</p>
   <form method="post"><input type="hidden" name="act" value="confirm"><input type="text" name="code" inputmode="numeric" maxlength="7" placeholder="6-digit code" aria-label="6-digit code" autocomplete="one-time-code"> <button class="btn-green">Turn on</button></form>
 <?php else: ?>
-  <p>Two-factor sign-in is <strong>off</strong>. When on, signing in needs your password and a 6-digit code from an app on your phone, so a stolen password alone is not enough.</p>
-  <p>Keep a second way back in: ask whoever manages the database to clear <code>totp_secret</code> if you lose your phone.</p>
-  <form method="post"><input type="hidden" name="act" value="start"><button class="btn-green">Set up two-factor</button></form>
+  <p>Two-step sign-in is <strong>off</strong>. When on, signing in needs your password and a 6-digit code from an app on your phone, so a stolen password alone is not enough.</p>
+  <p>If you lose your phone, the person who looks after your website can switch this off for you.</p>
+  <form method="post"><input type="hidden" name="act" value="start"><button class="btn-green">Set up two-step sign-in</button></form>
 <?php endif; ?>
 </div>
 <div class="card sec-card">

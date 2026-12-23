@@ -112,7 +112,7 @@ $self = fn(array $x = []) => 'reports.php?' . http_build_query(array_filter(arra
 
     <?php if ($dbError): ?><div class="rp-empty">The report could not be loaded. Please try again.</div><?php else: ?>
     <div class="rp-kpis">
-      <div class="rp-k"><b>&#8377;<?= $h(fs_money($net)) ?></b><span>Net revenue</span></div>
+      <div class="rp-k"><b><?= $net < 0 ? '-' : '' ?>&#8377;<?= $h(fs_money(abs($net))) ?></b><span>Net revenue</span></div>
       <div class="rp-k"><b><?= (int)$orders ?></b><span>Delivered orders</span></div>
       <div class="rp-k"><b>&#8377;<?= $h(fs_money($orders ? $sales / $orders : 0)) ?></b><span>Average order</span></div>
       <div class="rp-k"><b>&#8377;<?= $h(fs_money($refunds)) ?></b><span>Refunded</span></div>
@@ -123,10 +123,10 @@ $self = fn(array $x = []) => 'reports.php?' . http_build_query(array_filter(arra
       <thead><tr><th><?= $view === 'month' ? 'Month' : 'Day' ?></th><th class="n">Orders</th><th class="n">Sales</th><th class="n">Refunds</th><th class="n">Net</th></tr></thead>
       <tbody>
         <?php foreach ($buckets as $k => $b): ?>
-        <tr><td><?= $h($label($k)) ?><span class="rp-bar" style="width:<?= (int)round($b['sales'] / $maxSales * 100) ?>%"></span></td><td class="n"><?= (int)$b['orders'] ?></td><td class="n">&#8377;<?= $h(fs_money($b['sales'])) ?></td><td class="n"><?= $b['refunds'] > 0 ? '&#8377;' . $h(fs_money($b['refunds'])) : '-' ?></td><td class="n"><b>&#8377;<?= $h(fs_money($b['sales'] - $b['refunds'])) ?></b></td></tr>
+        <tr><td><?= $h($label($k)) ?><span class="rp-bar" style="width:<?= (int)round($b['sales'] / $maxSales * 100) ?>%"></span></td><td class="n"><?= (int)$b['orders'] ?></td><td class="n">&#8377;<?= $h(fs_money($b['sales'])) ?></td><td class="n"><?= $b['refunds'] > 0 ? '&#8377;' . $h(fs_money($b['refunds'])) : '-' ?></td><td class="n"><b><?= $b['sales'] < $b['refunds'] ? '-' : '' ?>&#8377;<?= $h(fs_money(abs($b['sales'] - $b['refunds']))) ?></b></td></tr>
         <?php endforeach; ?>
       </tbody>
-      <tfoot><tr><td>Total</td><td class="n"><?= (int)$orders ?></td><td class="n">&#8377;<?= $h(fs_money($sales)) ?></td><td class="n">&#8377;<?= $h(fs_money($refunds)) ?></td><td class="n">&#8377;<?= $h(fs_money($net)) ?></td></tr></tfoot>
+      <tfoot><tr><td>Total</td><td class="n"><?= (int)$orders ?></td><td class="n">&#8377;<?= $h(fs_money($sales)) ?></td><td class="n">&#8377;<?= $h(fs_money($refunds)) ?></td><td class="n"><?= $net < 0 ? '-' : '' ?>&#8377;<?= $h(fs_money(abs($net))) ?></td></tr></tfoot>
     </table></div>
     <p style="margin:12px 0 0"><a class="rp-dl btn-outline" href="<?= $h($self(['csv' => '1'])) ?>">Download CSV</a></p>
     <?php endif; endif; ?>

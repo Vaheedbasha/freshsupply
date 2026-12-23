@@ -1,7 +1,7 @@
 <?php
 /**
  * FreshSupply Admin: Route list.
- * What is left to deliver, grouped by PIN code so one trip covers one area. Made for a phone in the van:
+ * Confirmed orders left to deliver (a new order joins once it is confirmed), grouped by PIN code so one trip covers one area. Made for a phone in the van:
  * call, WhatsApp, open the map, start the delivery, and confirm it with Cash or UPI.
  * Open to delivery people, order managers and full admins. A delivery person sees nothing else.
  */
@@ -29,20 +29,23 @@ $ist  = new DateTime('now', new DateTimeZone('Asia/Kolkata'));
 $day  = ($_GET['day'] ?? 'today') === 'tomorrow' ? 'tomorrow' : 'today';
 $date = ($day === 'tomorrow' ? (clone $ist)->modify('+1 day') : $ist)->format('Y-m-d');
 
-$stops = []; $dbError = false; $doneToday = 0; $counts = ['today' => 0, 'tomorrow' => 0];
+$stops = []; $dbError = false; $doneToday = 0; $waiting = 0; $counts = ['today' => 0, 'tomorrow' => 0];
 try {
     $tomorrow = (clone $ist)->modify('+1 day')->format('Y-m-d');
-    $c = db()->prepare("SELECT COUNT(*) FROM orders WHERE delivery_date = ? AND status IN ('pending','confirmed','processing','out_for_delivery')");
+    $c = db()->prepare("SELECT COUNT(*) FROM orders WHERE delivery_date = ? AND status IN ('confirmed','processing','out_for_delivery')");
     $c->execute([$ist->format('Y-m-d')]);   $counts['today'] = (int)$c->fetchColumn();
     $c->execute([$tomorrow]);               $counts['tomorrow'] = (int)$c->fetchColumn();
     // Today also shows anything from earlier days that never got delivered
     $where = $day === 'today' ? 'delivery_date <= ?' : 'delivery_date = ?';
     fs_ensure_order_area_columns(); fs_ensure_order_upi_columns();
     $q = db()->prepare("SELECT order_id, hotel_name, contact, delivery_address, delivery_date, delivery_area, delivery_slot, eta_at, items, total, instructions, status, geo_lat, geo_lng, pay_mode, upi_claimed_at, upi_claim_ref
-                        FROM orders WHERE $where AND status IN ('pending','confirmed','processing','out_for_delivery')
+                        FROM orders WHERE $where AND status IN ('confirmed','processing','out_for_delivery')
                         ORDER BY delivery_date ASC, COALESCE(TIME(eta_at), LEFT(delivery_slot, 5), '99') ASC, created_at ASC");
     $q->execute([$date]);
     $stops = $q->fetchAll();
+    $w = db()->prepare("SELECT COUNT(*) FROM orders WHERE $where AND status = 'pending'");
+    $w->execute([$date]);
+    $waiting = (int)$w->fetchColumn();
     $d = db()->prepare("SELECT COUNT(*) FROM orders WHERE delivery_date = ? AND status = 'delivered'");
     $d->execute([$ist->format('Y-m-d')]);
     $doneToday = (int)$d->fetchColumn();
@@ -85,7 +88,11 @@ $totalDue = $due($current);
   </div>
 
   <?php if ($dbError): ?><div class="app-alert app-alert-error" role="alert">The route list could not be loaded. Please try again.</div>
-  <?php elseif (!$current): ?><div class="rt-empty"><?= $day === 'today' ? 'Nothing left to deliver. Good work.' : 'No deliveries are planned for tomorrow yet.' ?></div>
+  <?php else: ?>
+    <?php if ($waiting): ?>
+    <div class="rt-wait" role="status"><span><?= $waiting ?> <?= $waiting === 1 ? 'order is' : 'orders are' ?> not confirmed yet, so <?= $waiting === 1 ? 'it is' : 'they are' ?> not on this list.</span><?php if (adminCan('orders')): ?> <a href="orders.php?status=pending&amp;sort=old">Confirm orders</a><?php endif; ?></div>
+    <?php endif; ?>
+    <?php if (!$current): ?><div class="rt-empty"><?= $waiting || $late ? 'No confirmed deliveries ' . ($day === 'today' ? 'for today.' : 'for tomorrow.') : ($day === 'today' ? 'Nothing left to deliver. Good work.' : 'No deliveries are planned for tomorrow yet.') ?></div><?php endif; ?>
   <?php endif; ?>
 
   <?php foreach (['current' => $current, 'late' => $late] as $section => $sectionStops): if (!$sectionStops) continue; ?>
@@ -112,7 +119,7 @@ $totalDue = $due($current);
     <li class="rt-stop<?= $out ? ' is-out' : '' ?>" data-order="<?= $h($s['order_id']) ?>" data-status="<?= $h($st) ?>">
       <div class="rt-row1">
         <div><div class="rt-name"><?= $h($s['hotel_name']) ?></div><div class="rt-id"><?= $h($s['order_id']) ?><?= $isLate ? ' &middot; was for ' . $h(date('j M', strtotime($s['delivery_date']))) : '' ?></div></div>
-        <span class="rt-st" style="background:<?= $out ? 'var(--st-out-bg)' : 'var(--st-confirmed-bg)' ?>;color:<?= $out ? 'var(--st-out-fg)' : 'var(--st-confirmed-fg)' ?>"><?= $out ? 'On the way' : ($st === 'pending' ? 'Not confirmed' : 'Ready') ?></span>
+        <span class="rt-st" style="background:<?= $out ? 'var(--st-out-bg)' : 'var(--st-confirmed-bg)' ?>;color:<?= $out ? 'var(--st-out-fg)' : 'var(--st-confirmed-fg)' ?>"><?= $out ? 'On the way' : 'Ready' ?></span>
       </div>
       <?php if (fs_slot_label($s['delivery_slot'] ?? '') !== ''): ?><p class="rt-slot"><?= $h(fs_slot_label($s['delivery_slot'])) ?></p><?php endif; ?>
       <?php if (fs_eta_label($s['eta_at'] ?? null) !== ''): ?><p class="rt-slot">Arrive by <?= $h(fs_eta_label($s['eta_at'])) ?></p><?php endif; ?>

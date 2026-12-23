@@ -240,7 +240,7 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
       <?php if ($itemsText !== ''): ?><div class="cd-o-items"><?= $h($itemsText) ?></div><?php endif; ?>
       <div class="cd-o-bot">
         <span><span class="cd-o-total">&#8377;<?= $h(fs_money($o['total'])) ?></span><?php if ($payLine !== ''): ?> <span class="cd-o-pay">&middot; <?= $h($payLine) ?></span><?php endif; ?></span>
-        <?php if ($st === 'delivered'): ?><a class="inv" href="../invoice.php?order=<?= rawurlencode($o['order_id']) ?>" download>Download invoice</a><?php endif; ?>
+        <?php if ($st === 'delivered'): ?><a class="cd-inv" href="../invoice.php?order=<?= rawurlencode($o['order_id']) ?>" download>Download invoice</a><?php endif; ?>
       </div>
       <?php if ($st === 'delivered') adminRefundBox($o, $refundsBy[$o['order_id']] ?? [], adminCan('refunds')); ?>
     </li>
