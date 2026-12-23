@@ -2434,6 +2434,7 @@ t('a saved address keeps its area and an exact pin; a rough, far or removed one 
     $cp = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
     ok(strpos($cp, 'function startNewAddress') !== false, '"Enter new address" does not open the fields');
     ok(strpos($cp, 'btn.hidden = !!(saved && curAddr.geo_lat != null)') !== false, 'a saved address with its pin still shows Fetch location');
+    ok(strpos($cp, "saved && areaFrom === 'saved' ? 'none' : ''") !== false, 'a saved address with its area still asks for it');
     ok(strpos(file_get_contents(BASEPATH_T . '/assets/css/fs-premium.css'), '.loc-btn[hidden]') !== false, 'the hidden button would still be drawn');
     $pdo->prepare('DELETE FROM user_addresses WHERE user_id=?')->execute([$uid]);
     $pdo->prepare('DELETE FROM public_users WHERE id IN (?,?)')->execute([$uid, $oid]);

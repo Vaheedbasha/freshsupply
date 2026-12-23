@@ -408,13 +408,16 @@ function markAddrOption(el) {
 }
 
 /**
- * A saved address is already shown on its card, so there is no second address box, and no Fetch location once it
- * has its pin (the pencil on the card is where either is changed).
+ * A saved address is already shown on its card, so there is no second address box, no area list once it has its
+ * area, and no Fetch location once it has its pin (the pencil on the card is where they are changed).
  */
 function showPlaceFields() {
   const saved = curAddr && !formOpen();
   const wrap = document.getElementById('deliveryAddressWrap');
   if (wrap) wrap.style.display = saved || formOpen() ? 'none' : 'block';
+  const area = document.querySelector('.c3-area');
+  // only the area that came with the address: one being picked now stays, so a wrong tap can be put right
+  if (area) area.style.display = saved && areaFrom === 'saved' ? 'none' : '';
   const btn = document.getElementById('locBtn');
   if (btn) btn.hidden = !!(saved && curAddr.geo_lat != null);
 }
@@ -1282,7 +1285,7 @@ async function pinAt(c, auto) {
   showPin();
   saveDraftSoon();
   if (kept && fsGeo.acc <= FS_ROUGH_M) savePlace(kept, { geo: { lat: fsGeo.lat, lng: fsGeo.lng, accuracy: fsGeo.acc } });
-  if (fsGeo.acc > FS_ROUGH_M || areaFrom === 'hand' || (auto && areaFrom)) return;
+  if (fsGeo.acc > FS_ROUGH_M || areaFrom === 'hand' || areaFrom === 'saved' || (auto && areaFrom)) return;
   const ctl = new AbortController(), cut = setTimeout(function () { ctl.abort(); }, 15000);   // a dropped connection must not hold the button
   try {
     const res = await fetch(fsUrl('api/reverse-geocode.php'), {
