@@ -98,7 +98,7 @@ $lowDefault = fs_low_stock_default();
 <div class="app-content">
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
-      <h2 style="margin:0;">Vegetable Inventory</h2>
+      <h2 style="margin:0;">Vegetables</h2>
       <button onclick="toggleAddForm()" class="btn-green"><span id="addFormToggleIcon">+</span> Add vegetable</button>
     </div>
 
@@ -292,7 +292,7 @@ function renderCards() {
   container.innerHTML = vegData.map(v => `<div class="veg-card ${v.is_available ? '' : 'inactive'}" id="vcard-${v.id}">
     <div class="veg-card-header">
       ${vegThumb(v)}
-      <div class="veg-card-info"><div class="veg-card-name">${esc(v.name)}</div><div class="veg-card-meta">&#8377;${v.price} / ${esc(v.unit)}</div></div>
+      <div class="veg-card-info"><div class="veg-card-name">${esc(v.name)}</div><div class="veg-card-meta"><span class="veg-meta-price">&#8377;${v.price} / </span><span class="veg-meta-per">per </span>${esc(v.unit)}</div></div>
       <button type="button" onclick="toggleVeg(${v.id})" class="badge ${v.is_available ? 'status-confirmed' : 'status-failed'}">${v.is_available ? 'Active' : 'Off'}</button>
     </div>
     <div class="veg-quick">

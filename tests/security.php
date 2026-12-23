@@ -2667,6 +2667,22 @@ t('inventory: add, remove, total, minimum and in/out work, for full admins only'
     }
 });
 
+t('admin phone layout: compact styles are in, orders has a Filters button, inventory rows open on a tap', function () use ($BASE, $pdo) {
+    $css = file_get_contents(BASEPATH_T . '/assets/css/fs-admin.css');
+    ok(strpos($css, 'Phone layout') !== false && strpos($css, '.orders-filters:not(.open) select') !== false, 'the phone layout styles are missing');
+    ensureAdmin($pdo, 'compact_admin', 'Compact#Test-12345');
+    try {
+        $admin = adminLogin($BASE, 'compact_admin', 'Compact#Test-12345');
+        $orders = $admin->req('GET', '/admin/orders.php')[3];
+        ok(strpos($orders, 'class="of-more"') !== false && strpos($orders, 'class="orders-filters"') !== false, 'no Filters button, or the filters start open');
+        ok(strpos($admin->req('GET', '/admin/orders.php?pay=cash')[3], 'class="orders-filters open"') !== false, 'a chosen filter is hidden');
+        $inv = $admin->req('GET', '/admin/inventory.php')[3];
+        ok(strpos($inv, '<details class="inv-more">') !== false && strpos($inv, '<details class="inv-more" open') === false, 'inventory rows do not start closed');
+    } finally {
+        $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['compact_admin']);
+    }
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

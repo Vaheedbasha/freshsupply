@@ -98,10 +98,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         error_log('[FreshSupply] inventory change failed: ' . $e->getMessage());
     }
     $_SESSION['inv_flash'] = $flash;
+    $_SESSION['inv_open'] = $vid;   // the one just changed stays open
     header('Location: ' . $self . '#v-' . rawurlencode($vid));
     exit;
 }
 $flash = $_SESSION['inv_flash'] ?? null; unset($_SESSION['inv_flash']);
+$open  = (string)($_SESSION['inv_open'] ?? ''); unset($_SESSION['inv_open']);
 
 $default = fs_low_stock_default();
 $rows = []; $history = []; $dbError = false;
@@ -148,10 +150,13 @@ $tabs = ['all' => 'All', 'in' => 'In stock', 'low' => 'Low', 'out' => 'Out of st
 .inv input,.inv-search{min-height:44px;padding:0 12px;font-size:16px;border:1px solid var(--fs-line-strong);border-radius:10px;background:var(--fs-surface);color:var(--fs-ink)}
 .inv-search{width:100%;border-radius:var(--fs-r-pill)}
 .inv-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
-.inv{padding:12px 14px;background:var(--fs-surface);border:1px solid var(--fs-line);border-left:5px solid var(--st-confirmed-fg);border-radius:var(--fs-r-card);box-shadow:var(--fs-shadow-1);scroll-margin-top:76px}
+.inv{padding:0;background:var(--fs-surface);border:1px solid var(--fs-line);border-left:5px solid var(--st-confirmed-fg);border-radius:var(--fs-r-card);box-shadow:var(--fs-shadow-1);scroll-margin-top:76px}
 .inv.low{border-left-color:var(--st-pending-fg)} .inv.out{border-left-color:var(--st-failed-fg)}
 .inv[hidden]{display:none}
-.inv-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.inv-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:6px 12px;cursor:pointer;list-style:none}
+.inv-head::after{content:"";width:7px;height:7px;border:solid var(--fs-ink-3);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 3px 4px;flex:0 0 auto}
+.inv-more[open] .inv-head::after{transform:rotate(225deg);margin-bottom:-3px}
+.inv-body{padding:0 12px 10px}
 .inv-name{font-weight:800;color:var(--fs-ink);overflow-wrap:anywhere}
 .inv-qty{margin-left:auto;font-weight:800;font-size:18px;color:var(--fs-ink);white-space:nowrap}
 .inv-qty.none{font-size:13px;color:var(--fs-ink-3)}
@@ -205,11 +210,13 @@ $tabs = ['all' => 'All', 'in' => 'In stock', 'low' => 'Low', 'out' => 'Out of st
         $key = (string)$v['veg_id'];
     ?>
     <li class="inv <?= $v['state'] ?>" id="v-<?= $h($key) ?>" data-name="<?= $h(mb_strtolower((string)$v['name'])) ?>">
-      <div class="inv-head">
+      <details class="inv-more"<?= $open === $key ? ' open' : '' ?>>
+      <summary class="inv-head">
         <span class="inv-name"><?= $h($v['name']) ?></span>
         <span class="pill <?= $v['state'] ?>"><?= $label ?></span>
         <span class="inv-qty<?= $qty === null ? ' none' : '' ?>"><?= $qty === null ? 'Not counted' : $h(fs_stock_text($qty, $unit)) ?></span>
-      </div>
+      </summary>
+      <div class="inv-body">
       <div class="inv-sub">
         <?php if ($offByHand): ?>Marked out of stock by you.<?php elseif ($qty === null): ?>No count, so orders are not limited.<?php else: ?>Minimum <?= $h(fs_stock_text($v['low_stock_at'] === null ? $default : (float)$v['low_stock_at'], $unit)) ?><?= $v['low_stock_at'] === null ? ' (shop default)' : '' ?>.<?php endif; ?>
       </div>
@@ -233,6 +240,8 @@ $tabs = ['all' => 'All', 'in' => 'In stock', 'low' => 'Low', 'out' => 'Out of st
           <?php elseif ($qty === null || $qty > 0): ?><button type="submit" name="do" value="on" class="btn-green" formnovalidate>Mark in stock</button><?php endif; ?>
         </span>
       </form>
+      </div>
+      </details>
     </li>
     <?php endforeach; ?>
   </ul>

@@ -177,12 +177,13 @@ catch (Throwable $e) { error_log('[FreshSupply] vegetable list for order changes
       <a class="carts-link" href="carts.php">Unfinished carts</a>
     </div>
 
-    <form class="orders-filters" method="GET" id="filterForm" action="orders.php">
+    <form class="orders-filters<?= ($payF !== '' || $whenF !== '' || $sortF !== 'new') ? ' open' : '' ?>" method="GET" id="filterForm" action="orders.php">
       <input type="hidden" name="status" value="<?= htmlspecialchars($statusF) ?>">
       <input type="hidden" name="when" value="<?= htmlspecialchars($whenF) ?>">
       <input type="hidden" name="page" value="1">
       <div class="of-row">
         <input type="search" name="search" id="orderSearch" placeholder="Search ID / name / phone…" value="<?= htmlspecialchars($searchQ) ?>" autocomplete="off" aria-label="Search orders">
+        <button type="button" class="of-more" aria-label="Show more filters" onclick="this.form.classList.toggle('open')">Filters</button>
         <select name="pay" id="payFilter" aria-label="Payment">
           <option value="">Any payment</option>
           <option value="due" <?= $payF === 'due' ? 'selected' : '' ?>>To collect on delivery</option>
