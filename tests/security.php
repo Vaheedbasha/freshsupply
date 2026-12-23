@@ -2420,6 +2420,7 @@ t('a saved address keeps its area and an exact pin; a rough, far or removed one 
     ok($r['geo_lat'] === null && (int)$r['geo_off'] === 1 && $r['area'] === 'Tilak Nagar', 'the pin was not removed: ' . json_encode($r));
     $r = $place(['geo' => $pin]);
     ok((int)$r['geo_off'] === 0 && $r['geo_lat'] !== null, 'a fetched pin did not come back');
+    ok((float)$place(['geo' => ['lat' => 15.1612, 'lng' => 77.3820, 'accuracy' => 0]])['geo_lat'] === 15.1612, 'a pin set on the map was not kept');
     $u->req('POST', '/api/user-features.php?action=update_address', ['id' => $a['id'], 'phone' => '9000000000'] + $addr);
     ok($row()['geo_lat'] !== null, 'changing the phone number dropped the pin');
     $u->req('POST', '/api/user-features.php?action=update_address', ['id' => $a['id'], 'address_line1' => '9 New Street'] + $addr);
@@ -2435,6 +2436,10 @@ t('a saved address keeps its area and an exact pin; a rough, far or removed one 
     ok(strpos($cp, 'function startNewAddress') !== false, '"Enter new address" does not open the fields');
     ok(strpos($cp, 'btn.hidden = !!(saved && curAddr.geo_lat != null)') !== false, 'a saved address with its pin still shows Fetch location');
     ok(strpos($cp, "saved && areaFrom === 'saved' ? 'none' : ''") !== false, 'a saved address with its area still asks for it');
+    $map = file_get_contents(BASEPATH_T . '/assets/js/map-pick.js');
+    ok(strpos($cp, "textContent = 'See on map'") !== false && strpos($cart, 'id="mapSheet"') !== false && strpos($cart, 'map-pick.js') !== false, 'the location cannot be seen on a map');
+    ok(substr_count($map, "integrity: 'sha256-") === 2 && strpos($map, 'https://tile.openstreetmap.org/') !== false, 'the map library is not pinned to a known file');
+    ok(strpos($map, 'Address') === false, 'the map touches the address');
     ok(strpos(file_get_contents(BASEPATH_T . '/assets/css/fs-premium.css'), '.loc-btn[hidden]') !== false, 'the hidden button would still be drawn');
     $pdo->prepare('DELETE FROM user_addresses WHERE user_id=?')->execute([$uid]);
     $pdo->prepare('DELETE FROM public_users WHERE id IN (?,?)')->execute([$uid, $oid]);

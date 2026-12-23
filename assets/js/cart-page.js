@@ -1224,7 +1224,15 @@ function setLocStatus(text, kind, withRemove) {
   if (!box) return;
   box.className = 'loc-status' + (kind ? ' ' + kind : '');
   box.textContent = text || '';
+  const pick = document.getElementById('mapBtn');
+  if (pick) pick.hidden = !!fsGeo;   // with a pin, "See on map" in this line does the same
   if (text && withRemove) {
+    if (fsGeo) {   // where the pin really is, and the place to move it
+      const m = document.createElement('button');
+      m.type = 'button'; m.className = 'loc-map'; m.textContent = 'See on map';
+      m.onclick = function () { openMapPicker(); };
+      box.appendChild(m);
+    }
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'loc-remove'; b.textContent = 'Remove';
     b.onclick = removePin;
@@ -1236,9 +1244,10 @@ function setLocStatus(text, kind, withRemove) {
 /** What the pin line says. A signed-in customer's new pin stays with the address, so it asks them to check. */
 function pinText(g) {
   if (g.saved) return 'Location saved with this address.';
+  if (!g.acc) return 'Pin set on the map.';
   const acc = g.acc >= 1000 ? (g.acc / 1000).toFixed(1) + ' km' : g.acc + ' m';
-  if (g.acc > FS_ROUGH_M) return 'We got your location, but only roughly (about ' + acc + '). Tap Fetch again near a window.';
-  return window.CUSTOMER_TYPE === 'public' ? 'We got your location. Not at this address now?' : 'We got your location.';
+  if (g.acc > FS_ROUGH_M) return 'Your location is rough (about ' + acc + '). Set the pin on the map.';
+  return 'We got your location.';
 }
 
 function showPin() {
@@ -1319,6 +1328,7 @@ function useCurrentLocation(auto) {
       // meanwhile the pin may have been removed, or another address picked (a tap was for the one on screen then)
       if (auto ? pinIsOff() || (fsGeo && fsGeo.saved) : (curAddr ? curAddr.id : 0) !== forAddr) return;
       await pinAt(c, auto);
+      if (!auto && fsGeo && !fsGeo.saved) openMapPicker();   // a tap on Fetch shows the spot, to check or move
     })
     .catch(function (err) {
       if (auto) return;

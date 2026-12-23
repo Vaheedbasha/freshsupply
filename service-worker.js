@@ -48,7 +48,8 @@ self.addEventListener('fetch', (event) => {
 
   // Never touch anything but GET, and never cache API answers: they hold order history,
   // account details and CSRF tokens that must not be stored or replayed from a cache.
-  if (event.request.method !== 'GET' || url.pathname.includes('/api/')) {
+  // Map pictures keep to the browser's own cache, as OpenStreetMap asks
+  if (event.request.method !== 'GET' || url.pathname.includes('/api/') || url.hostname === 'tile.openstreetmap.org') {
     return;
   }
 

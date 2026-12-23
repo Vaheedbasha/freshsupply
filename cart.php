@@ -13,7 +13,7 @@ $pubLoggedIn = isPublicLoggedIn();
 $isGuest     = !$pubLoggedIn;
 
 $pageTitle   = "Review Order";
-$pageScripts = ['assets/js/fs-upi.js', 'assets/js/cart-page.js'];
+$pageScripts = ['assets/js/fs-upi.js', 'assets/js/cart-page.js', 'assets/js/map-pick.js'];
 
 // A signed-in customer with saved addresses picks one; otherwise the address box starts empty and is typed
 $hasSavedAddr = false;
@@ -396,10 +396,16 @@ ob_start();
           <?php endif; ?>
 
           <div class="loc-row">
-            <button type="button" class="loc-btn" id="locBtn" onclick="useCurrentLocation()">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.3" fill="currentColor"/><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-              <span id="locBtnText">Fetch location</span>
-            </button>
+            <div class="loc-actions">
+              <button type="button" class="loc-btn" id="locBtn" onclick="useCurrentLocation()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.3" fill="currentColor"/><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                <span id="locBtnText">Fetch location</span>
+              </button>
+              <button type="button" class="loc-btn" id="mapBtn" onclick="openMapPicker()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.500z"/><path d="M9 4v13.500M15 6.5V20"/></svg>
+                <span>Pick on map</span>
+              </button>
+            </div>
             <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
           </div>
 
@@ -484,6 +490,25 @@ ob_start();
         </div>
 
       </div>
+    </div>
+  </div>
+
+  <!-- ── Map: see and move the delivery pin ── -->
+  <div class="map-sheet" id="mapSheet" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+    <div class="map-head">
+      <h2 id="mapTitle">Pin your location</h2>
+      <button type="button" class="map-close" onclick="closeMapPicker()" aria-label="Close">&times;</button>
+    </div>
+    <div class="map-box">
+      <div id="mapCanvas"></div>
+      <svg class="map-pin" width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23C12 23 4 15.4 4 9.6a8 8 0 0 1 16 0C20 15.4 12 23 12 23z" fill="#D93025" stroke="#fff" stroke-width="1.2"/><circle cx="12" cy="9.5" r="3" fill="#fff"/></svg>
+      <button type="button" class="map-gps" id="mapGpsBtn" onclick="mapGps()" aria-label="Use my current location">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.3" fill="currentColor"/><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="map-foot">
+      <p class="map-hint" id="mapHint" role="status"></p>
+      <button type="button" class="map-save" id="mapSaveBtn" onclick="mapUseSpot()" disabled>Use this spot</button>
     </div>
   </div>
 
