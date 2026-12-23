@@ -8,6 +8,8 @@ require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/totp.php';
 require_once __DIR__ . '/chrome.php';
+require_once __DIR__ . '/../includes/admin_recovery.php';
+require_once __DIR__ . '/../includes/audit.php';
 requireAdminLogin();
 
 $admin = currentAdmin();
@@ -26,7 +28,21 @@ $msg = ''; $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['act'] ?? '';
     if (!fs_rate_limit('admin_mfa_setup', fs_client_ip(), 10, 900)) { fs_too_many(900); }
-    if ($act === 'email') {
+    if ($act === 'password') {
+        $q = db()->prepare('SELECT password_hash FROM admins WHERE id = ?'); $q->execute([$admin['id']]);
+        $new = (string)($_POST['new_password'] ?? '');
+        if (!password_verify((string)($_POST['password'] ?? ''), (string)$q->fetchColumn())) {
+            $err = 'The current password is not right, so nothing was changed.';
+        } elseif (strlen($new) < 10) {
+            $err = 'The new password needs at least 10 characters.';
+        } else {
+            db()->prepare('UPDATE admins SET password_hash = ? WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $admin['id']]);
+            fs_admin_forget_all((int)$admin['id']);   // other remembered devices must sign in again
+            session_regenerate_id(true);
+            fs_audit('staff.password', (string)$admin['username'], 'Changed their own password.');
+            $msg = 'Your new password is saved.';
+        }
+    } elseif ($act === 'email') {
         // The current password is needed, so an unlocked screen cannot redirect recovery.
         $new = trim((string)($_POST['email'] ?? ''));
         $q = db()->prepare('SELECT password_hash FROM admins WHERE id = ?'); $q->execute([$admin['id']]);
@@ -63,7 +79,7 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 ?><!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Security</title>
+<title>FreshSupply Admin: My account</title>
   <?= fs_brand_icons() ?>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -81,9 +97,10 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 .sec-card + .sec-card{margin-top:14px}
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('security', 'Security', $admin, isFullAdmin(), null); ?>
-<div class="app-content"><div class="card sec-card">
-<h2>Two-factor sign-in</h2>
+<?php adminChrome('security', 'My account', $admin); ?>
+<div class="app-content"><?php adminHelp('security'); ?>
+<div class="card sec-card">
+<h2>Two-step sign-in</h2>
 <?php if ($msg): ?><div class="app-alert app-alert-success" role="status"><?= $h($msg) ?></div><?php endif; ?>
 <?php if ($err): ?><div class="app-alert app-alert-error" role="alert"><?= $h($err) ?></div><?php endif; ?>
 <?php if ($enabled): ?>
@@ -101,13 +118,19 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 <?php endif; ?>
 </div>
 <div class="card sec-card">
+<h2>Change my password</h2>
+<form method="post"><input type="hidden" name="act" value="password">
+  <input type="password" name="password" placeholder="Current password" aria-label="Current password" autocomplete="current-password" required>
+  <input type="password" name="new_password" placeholder="New password (10 or more characters)" aria-label="New password" autocomplete="new-password" minlength="10" required>
+  <button class="btn-green">Change password</button></form>
+</div>
+<div class="card sec-card">
 <h2>Password recovery email</h2>
 <p><?= $recovery !== '' ? 'Reset links for ' . $h($admin['username']) . ' go to <strong>' . $h($recovery) . '</strong>.' : 'No address is set, so reset links go to the shop\'s own email.' ?></p>
 <form method="post"><input type="hidden" name="act" value="email">
   <input type="email" name="email" value="<?= $h($recovery) ?>" placeholder="your@email.com" aria-label="Recovery email" autocomplete="email" maxlength="190">
   <input type="password" name="password" placeholder="Your current password" aria-label="Your current password" autocomplete="current-password" required>
   <button class="btn-green">Save email</button></form>
-<p style="margin:16px 0 0;"><a href="settings.php">Back to settings</a></p>
 </div></div>
 <?php adminThemeScript(); ?>
 </body></html>

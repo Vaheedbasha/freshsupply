@@ -13,7 +13,7 @@ require_once BASEPATH . '/includes/delivery.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('full_admin');
+requireAdminLogin('owner');
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
 $admin = currentAdmin();
@@ -74,8 +74,9 @@ $link = fn(array $x) => 'activity.php' . (($p = array_filter(array_merge(['g' =>
 .ac-empty{padding:24px 4px;color:var(--fs-ink-3);font-size:14px}
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('activity', 'Activity', $admin, true, null); ?>
+<?php adminChrome('activity', 'Activity', $admin, null); ?>
 <div class="app-content">
+  <?php adminHelp('activity'); ?>
   <div class="card">
     <h2>Who changed what <span style="font-weight:600;color:var(--fs-ink-3);font-size:14px;">(<?= (int)$total ?>)</span></h2>
     <nav class="ac-chips" aria-label="Kind of change">

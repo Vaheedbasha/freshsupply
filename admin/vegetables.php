@@ -11,7 +11,7 @@ require_once BASEPATH . '/includes/stock.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('full_admin');
+requireAdminLogin('prices');
 
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
@@ -93,9 +93,11 @@ $lowDefault = fs_low_stock_default();
 </head>
 <body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('vegetables', 'Vegetables', $admin, true, null); ?>
+<?php adminChrome('vegetables', 'Prices', $admin, null); ?>
 
+<?php if (!adminCan('stock')): ?><style>.vt-stock{display:none !important}</style><?php endif; ?>
 <div class="app-content">
+  <?php adminHelp('vegetables'); ?>
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
       <h2 style="margin:0;">Vegetables</h2>
@@ -146,7 +148,7 @@ $lowDefault = fs_low_stock_default();
             <th style="width:80px;">Price</th>
             <th style="width:70px;">Unit</th>
             <th style="width:64px;" title="The most a customer can order of this vegetable in one order">Max</th>
-            <th style="width:96px;" title="Leave empty if you do not count this vegetable. The second box is the level that raises the low-stock alert.">Stock</th>
+            <th class="vt-stock" style="width:96px;" title="Leave empty if you do not count this vegetable. The second box is the level that raises the low-stock alert.">Stock</th>
             <th style="width:60px;">Status</th>
             <th style="width:180px;">Image URL</th>
             <th style="width:100px;">Actions</th>
@@ -309,8 +311,8 @@ function renderCards() {
         <div class="veg-card-field"><label for="cmax-${v.id}">Max per order</label><input type="number" value="${maxOf(v)}" id="cmax-${v.id}" min="1" max="100" step="1"></div>
       </div>
       <div class="veg-card-two">
-        <div class="veg-card-field"><label for="cstock-${v.id}">Stock (${esc(v.unit)})</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${v.stock_qty === null || v.stock_qty === undefined ? '' : v.stock_qty}" id="cstock-${v.id}" placeholder="Not counted"></div>
-        <div class="veg-card-field"><label for="calert-${v.id}">Alert at</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${v.low_stock_at === null || v.low_stock_at === undefined ? '' : v.low_stock_at}" id="calert-${v.id}" placeholder="${LOW_DEFAULT}"></div>
+        <div class="veg-card-field vt-stock"><label for="cstock-${v.id}">Stock (${esc(v.unit)})</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${v.stock_qty === null || v.stock_qty === undefined ? '' : v.stock_qty}" id="cstock-${v.id}" placeholder="Not counted"></div>
+        <div class="veg-card-field vt-stock"><label for="calert-${v.id}">Alert at</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${v.low_stock_at === null || v.low_stock_at === undefined ? '' : v.low_stock_at}" id="calert-${v.id}" placeholder="${LOW_DEFAULT}"></div>
       </div>
       <div class="veg-card-field"><label for="cimg-${v.id}">Image URL</label>
         <div class="vt-img">

@@ -30,8 +30,11 @@ if (!isAdminLoggedIn()) {
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? '';
-// A delivery person can only start a delivery and confirm it (with how it was paid). Nothing else here is theirs.
-if (adminRole() === 'delivery' && !($method === 'POST' && $action === 'status')) {
+// What each action needs (any one of these). Someone who only delivers can do nothing but the last two steps of an order.
+$needs = ['dashboard_stats' => ['orders', 'reports'], 'export_csv' => ['orders'], 'list' => ['orders'], 'change_items' => ['orders'],
+          'update' => ['orders'], 'status' => ['orders', 'delivery'], 'refund' => ['refunds']];
+$deliverOnly = $action === 'status' && !adminCan('orders');
+if (!array_filter($needs[$action] ?? [], 'adminCan')) {
     ob_clean();
     http_response_code(403);
     echo json_encode(['success' => false, 'message' => 'Not allowed for this account.']);
@@ -75,7 +78,7 @@ if ($method === 'GET' && $action === 'dashboard_stats') {
             'confirmed' => (int)$confirmed,
             'delivered' => (int)$delivered,
             'cancelled' => (int)$cancelled,
-            'total_revenue' => (float)$revenue,
+            'total_revenue' => adminCan('reports') ? (float)$revenue : null,
             'weekly' => $weekly
         ]);
     } catch (Exception $e) {
@@ -316,14 +319,14 @@ if ($method === 'POST' && $action === 'status') {
         exit;
     }
 
-    if (adminRole() === 'delivery' && !in_array($status, ['out_for_delivery', 'delivered'], true)) {
+    if ($deliverOnly && !in_array($status, ['out_for_delivery', 'delivered'], true)) {
         jsonOut(['success' => false, 'message' => 'Not allowed for this account.'], 403);
     }
     $before = db()->prepare('SELECT status, items FROM orders WHERE order_id = ?');
     $before->execute([$orderId]);
     $prev = $before->fetch();
     if (!$prev) jsonOut(['success' => false, 'message' => 'Order not found.']);
-    if (adminRole() === 'delivery' && $status === 'out_for_delivery' && !in_array($prev['status'], ['pending', 'confirmed', 'processing'], true)) {
+    if ($deliverOnly && $status === 'out_for_delivery' && !in_array($prev['status'], ['pending', 'confirmed', 'processing'], true)) {
         jsonOut(['success' => false, 'message' => 'This order cannot be started now.']);
     }
 

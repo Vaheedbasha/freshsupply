@@ -17,9 +17,11 @@ try {
     require_once BASEPATH . '/includes/delivery.php';
     require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/chrome.php';
+require_once __DIR__ . '/../includes/refunds.php';
+require_once __DIR__ . '/refund-box.php';
 require_once __DIR__ . '/../includes/areas.php';
 require_once __DIR__ . '/../includes/upi.php';
-    requireAdminLogin('order_manager');
+    requireAdminLogin('orders');
     if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 } catch (Exception $e) {
     if (headers_sent()) echo '<script>window.location.href="login.php";</script>';
@@ -31,7 +33,7 @@ fs_ensure_delivery_columns();   // pay_mode, pay_ref ... on first use
 fs_ensure_order_upi_columns();
 fs_ensure_order_area_columns();
 $admin  = currentAdmin();
-$isFull = isFullAdmin();
+$isFull = adminCan('customers');   // the customer's name links to their page
 
 // Pending count
 $pendingCount = 0;
@@ -163,9 +165,10 @@ catch (Throwable $e) { error_log('[FreshSupply] vegetable list for order changes
 </head>
 <body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('orders', 'Orders', $admin, $isFull, $pendingCount); ?>
+<?php adminChrome('orders', 'Orders', $admin, $pendingCount); ?>
 
 <div class="app-content">
+  <?php adminHelp('orders'); ?>
 
   <?php if ($msg): ?>
     <div class="app-alert <?= strpos($msg, 'successfully') !== false ? 'app-alert-success' : 'app-alert-error' ?>"><?= htmlspecialchars($msg) ?></div>
@@ -406,6 +409,7 @@ catch (Throwable $e) { error_log('[FreshSupply] vegetable list for order changes
                   <?php endif; ?>
                   <span class="status-msg" data-order-id="<?= htmlspecialchars($o['order_id']) ?>"></span>
                 </div>
+                <?php if ($o['status'] === 'delivered') adminRefundBox($o, fs_order_refunds((string)$o['order_id']), adminCan('refunds')); ?>
               </div>
             </div>
           </div>
@@ -827,6 +831,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
+<?php adminRefundScript(); ?>
 <?php adminThemeScript(); ?>
 </body>
 </html>

@@ -15,7 +15,7 @@ require_once BASEPATH . '/includes/refunds.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('full_admin');
+requireAdminLogin('reports');
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
 $admin = currentAdmin();
@@ -124,8 +124,9 @@ $self = fn(array $x = []) => 'reports.php?' . http_build_query(array_filter(arra
 @media (min-width:768px){.rp-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.rp-two{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('reports', 'Reports', $admin, true, null); ?>
+<?php adminChrome('reports', 'Reports', $admin, null); ?>
 <div class="app-content">
+  <?php adminHelp('reports'); ?>
   <div class="card">
     <h2>Revenue</h2>
     <nav class="rp-tabs" aria-label="Report view">

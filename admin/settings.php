@@ -12,7 +12,7 @@ require_once __DIR__ . '/../includes/upi.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('full_admin');
+requireAdminLogin('settings');
 
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
@@ -120,9 +120,10 @@ $settingMeta = [
 </head>
 <body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('settings', 'Settings', $admin, true, null); ?>
+<?php adminChrome('settings', 'Settings', $admin, null); ?>
 
 <div class="app-content">
+  <?php adminHelp('settings'); ?>
 
   <?php if ($msg): ?><div class="app-alert app-alert-success"><?= htmlspecialchars($msg) ?></div><?php endif; ?>
   <?php if ($msgErr): ?><div class="app-alert app-alert-error"><?= htmlspecialchars($msgErr) ?></div><?php endif; ?>

@@ -12,7 +12,7 @@ require_once BASEPATH . '/includes/customer_notes.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('full_admin');
+requireAdminLogin('customers');
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
 $admin = currentAdmin();
@@ -131,8 +131,9 @@ $tabs  = ['all' => 'All', 'active' => 'Active', 'unverified' => 'Not verified', 
 }
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('customers', 'Customers', $admin, true, null); ?>
+<?php adminChrome('customers', 'Customers', $admin, null); ?>
 <div class="app-content">
+  <?php adminHelp('customers'); ?>
 <div class="card">
   <h2>Customers <span style="font-weight:600;color:var(--fs-ink-3);font-size:14px;">(<?= (int)$counts['all'] ?><?= $counts['off'] ? ', ' . (int)$counts['off'] . ' switched off' : '' ?>)</span></h2>
   <?php if ($flash): ?><div class="app-alert app-alert-<?= $flash[0] === 'ok' ? 'success' : 'error' ?>" role="<?= $flash[0] === 'ok' ? 'status' : 'alert' ?>"><?= $h($flash[1]) ?></div><?php endif; ?>

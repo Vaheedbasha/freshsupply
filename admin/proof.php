@@ -8,7 +8,7 @@ require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/delivery.php';
 
-if (!isAdminLoggedIn() || !isOrderManager()) { http_response_code(403); header('Content-Type: text/plain; charset=utf-8'); exit('Forbidden'); }
+if (!isAdminLoggedIn() || !adminCan('orders')) { http_response_code(403); header('Content-Type: text/plain; charset=utf-8'); exit('Forbidden'); }
 if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
 $name = is_string($_GET['f'] ?? null) ? $_GET['f'] : '';

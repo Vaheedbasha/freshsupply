@@ -13,7 +13,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('order_manager');
+requireAdminLogin('orders');
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
 $admin  = currentAdmin();
@@ -89,8 +89,9 @@ $shopUrl = fs_site_url() . '/index.php';
 @media (max-width:560px){.cart-item{flex-wrap:wrap}.cart-acts{width:100%}.cart-acts .btn-wa{flex:1;justify-content:center}}
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('orders', 'Unfinished carts', $admin, $isFull, $pendingCount); ?>
+<?php adminChrome('carts', 'Unfinished carts', $admin, $pendingCount); ?>
 <div class="app-content">
+  <?php adminHelp('carts'); ?>
 <div class="cart-tabs"><a href="orders.php">Orders</a><a href="carts.php" class="on" aria-current="page">Unfinished carts<?= $carts ? ' (' . count($carts) . ')' : '' ?></a></div>
 <div class="card">
   <h2>Unfinished carts</h2>

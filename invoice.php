@@ -36,8 +36,8 @@ try {
         if (!fs_rate_limit('invoice', fs_client_ip(), 15, 900)) fs_too_many(900);
         $q = db()->prepare('SELECT * FROM orders WHERE order_id = ? AND contact = ? LIMIT 1');
         $q->execute([$orderId, $phone]);
-    } elseif (($method === 'GET' || $method === 'HEAD') && isAdminLoggedIn() && isOrderManager()) {
-        // A signed-in admin (order manager or full admin) can open the invoice of any order.
+    } elseif (($method === 'GET' || $method === 'HEAD') && isAdminLoggedIn() && (adminCan('orders') || adminCan('customers'))) {
+        // Staff who handle orders or customers can open the invoice of any order.
         $q = db()->prepare('SELECT * FROM orders WHERE order_id = ? LIMIT 1');
         $q->execute([$orderId]);
     } elseif ($method === 'GET' || $method === 'HEAD') {

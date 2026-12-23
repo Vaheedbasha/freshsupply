@@ -17,7 +17,7 @@ require_once BASEPATH . '/includes/push.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('full_admin');
+requireAdminLogin('offers');
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
 $admin = currentAdmin();
@@ -136,8 +136,9 @@ $offersText = fs_offers_as_text();
 .bc-count{font-size:13px;color:var(--fs-ink-3);font-weight:600}
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('broadcast', 'Messages', $admin, true, null); ?>
+<?php adminChrome('broadcast', 'Messages', $admin, null); ?>
 <div class="app-content">
+  <?php adminHelp('broadcast'); ?>
   <?php if ($note): ?><div class="app-alert app-alert-<?= $note[0] === 'ok' ? 'success' : 'error' ?>" role="<?= $note[0] === 'ok' ? 'status' : 'alert' ?>"><?= $h($note[1]) ?></div><?php endif; ?>
   <?php if ($dbError): ?><div class="app-alert app-alert-error" role="alert">Some of this page could not be loaded. Please try again.</div><?php endif; ?>
 

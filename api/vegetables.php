@@ -24,7 +24,7 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? '';
-$isAdmin = isAdminLoggedIn() && isFullAdmin();   // only a full admin changes the catalogue (the list below is public)
+$isAdmin = isAdminLoggedIn() && adminCan('prices');   // changing the catalogue needs that access (the list below is public)
 
 // ── PUBLIC: Fetch vegetables for ordering page ─────────────────
 if ($method === 'GET' && in_array($action, ['list', 'active', ''])) {
@@ -86,6 +86,7 @@ if (!$isAdmin) {
 if ($method === 'POST' && $action === 'add') {
     $raw  = file_get_contents('php://input');
     $data = json_decode($raw, true) ?: $_POST;
+    if (!adminCan('stock')) unset($data['stock_qty'], $data['low_stock_at']);   // counting is its own job
 
     $name      = trim($data['name']      ?? '');
     $price     = (float)($data['price']  ?? 0);
@@ -129,6 +130,7 @@ if ($method === 'POST' && $action === 'add') {
 if ($method === 'POST' && $action === 'update') {
     $raw  = file_get_contents('php://input');
     $data = json_decode($raw, true) ?: $_POST;
+    if (!adminCan('stock')) unset($data['stock_qty'], $data['low_stock_at']);   // counting is its own job
 
     $id       = (int)($data['id']        ?? 0);
     $name     = trim($data['name']       ?? '');

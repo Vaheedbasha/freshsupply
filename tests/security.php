@@ -2683,6 +2683,68 @@ t('admin phone layout: compact styles are in, orders has a Filters button, inven
     }
 });
 
+t('custom access: the owner ticks what each person may do, and the server holds them to it', function () use ($BASE, $pdo) {
+    $names = ['acc_boss', 'acc_keeper', 'acc_desk', 'acc_price'];
+    $drop = fn() => $pdo->prepare('DELETE FROM admins WHERE username IN (?,?,?,?)')->execute($names);
+    ensureAdmin($pdo, 'acc_boss', 'Access#Test-12345'); $pdo->prepare('DELETE FROM admins WHERE username IN (?,?,?)')->execute(array_slice($names, 1));
+    $veg = $pdo->query('SELECT * FROM vegetables WHERE id=' . (int)$GLOBALS['tomato']['id'])->fetch(PDO::FETCH_ASSOC);
+    try {
+        $boss = adminLogin($BASE, 'acc_boss', 'Access#Test-12345');
+        $team = fn(array $f) => $boss->req('POST', '/admin/team.php', http_build_query($f), ['Content-Type: application/x-www-form-urlencoded'], false);
+        $row = fn(string $u) => $pdo->query("SELECT id, role, access FROM admins WHERE username=" . $pdo->quote($u))->fetch(PDO::FETCH_ASSOC);
+        $team(['do' => 'create', 'username' => 'acc_keeper', 'password' => 'Longenough-123', 'access' => ['stock', 'prices', 'team', 'owner']]);
+        $k = $row('acc_keeper');
+        ok($k && $k['access'] === 'stock,prices' && $k['role'] === 'delivery', 'the stock keeper was not saved with just stock and prices: ' . json_encode($k));
+        $keeper = adminLogin($BASE, 'acc_keeper', 'Longenough-123');
+        foreach (['/admin/inventory.php', '/admin/vegetables.php', '/admin/security.php'] as $p) { [$s] = $keeper->req('GET', $p); ok($s === 200, "$p HTTP $s for the stock keeper"); }
+        foreach (['/admin/orders.php', '/admin/delivery.php', '/admin/customers.php', '/admin/settings.php', '/admin/reports.php', '/admin/team.php', '/admin/activity.php', '/admin/offers.php', '/admin/carts.php'] as $p) { [$s] = $keeper->req('GET', $p); ok($s === 403, "$p HTTP $s for the stock keeper"); }
+        [$s, , , $home] = $keeper->req('GET', '/admin/index.php');
+        ok($s === 200 && strpos($home, 'Count stock') !== false && strpos($home, 'href="orders.php') === false && strpos($home, 'Latest orders') === false && strpos($home, 'Delivered sales') === false && strpos($home, 'href="settings.php') === false, 'the home screen shows things the stock keeper may not use');
+        foreach (['list', 'dashboard_stats', 'export_csv'] as $act) { [$s] = $keeper->req('GET', '/api/admin-orders.php?action=' . $act); ok($s === 403, "admin-orders $act HTTP $s for the stock keeper"); }
+
+        // prices without stock: the count cannot be changed
+        $team(['do' => 'create', 'username' => 'acc_price', 'password' => 'Longenough-123', 'access' => ['prices']]);
+        $pricer = adminLogin($BASE, 'acc_price', 'Longenough-123');
+        [, , $r] = $pricer->req('POST', '/api/vegetables.php?action=update', ['id' => (int)$veg['id'], 'name' => $veg['name'], 'price' => (float)$veg['price'], 'unit' => $veg['unit'], 'image_url' => (string)$veg['image_url'], 'stock_qty' => 777]);
+        ok(!empty($r['success']) && (string)$pdo->query('SELECT stock_qty FROM vegetables WHERE id=' . (int)$veg['id'])->fetchColumn() === (string)$veg['stock_qty'], 'someone without stock access changed a stock count');
+
+        // a change of access applies at the next request
+        $team(['do' => 'access', 'id' => (int)$k['id'], 'access' => ['orders']]);
+        [$s] = $keeper->req('GET', '/admin/orders.php'); ok($s === 200, "new access not applied (orders HTTP $s)");
+        [$s] = $keeper->req('GET', '/admin/inventory.php'); ok($s === 403, "old access not removed (inventory HTTP $s)");
+        [$s] = $keeper->req('POST', '/api/vegetables.php?action=toggle', ['id' => (int)$veg['id']]); ok($s === 403, "vegetable switched without access (HTTP $s)");
+        $team(['do' => 'access', 'id' => (int)$k['id']]);
+        ok($row('acc_keeper')['access'] === 'orders', 'saving nothing ticked changed the access');
+
+        // refunds and revenue are separate permissions
+        $team(['do' => 'create', 'username' => 'acc_desk', 'password' => 'Longenough-123', 'role' => 'order_manager']);
+        $desk = adminLogin($BASE, 'acc_desk', 'Longenough-123');
+        [$s] = $desk->req('POST', '/api/admin-orders.php?action=refund', ['order_id' => 'ORD-NONE', 'amount' => 1, 'reason' => 'x', 'method' => 'cash']); ok($s === 403, "an order manager reached refunds (HTTP $s)");
+        [, , $st] = $desk->req('GET', '/api/admin-orders.php?action=dashboard_stats'); ok(array_key_exists('total_revenue', $st) && $st['total_revenue'] === null, 'revenue is shown without the reports permission');
+        $team(['do' => 'access', 'id' => (int)$row('acc_desk')['id'], 'access' => ['orders', 'refunds']]);
+        [$s] = $desk->req('POST', '/api/admin-orders.php?action=refund', ['order_id' => 'ORD-NONE', 'amount' => 1, 'reason' => 'x', 'method' => 'cash']); ok($s === 200, "refund permission not honoured (HTTP $s)");
+
+        // the shop switch belongs to shop settings
+        [$s] = adminForm($desk, '/admin/index.php', ['do' => 'close_shop']); ok($s === 403, "someone without settings closed the shop (HTTP $s)");
+    } finally {
+        $pdo->prepare('UPDATE vegetables SET is_available=?, stock_qty=? WHERE id=?')->execute([$veg['is_available'], $veg['stock_qty'], $veg['id']]);
+        $drop();
+    }
+});
+t('my account: each person can change their own password, only with the current one', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'pw_admin', 'Pass#Test-12345');
+    try {
+        $a = adminLogin($BASE, 'pw_admin', 'Pass#Test-12345');
+        $a->req('GET', '/admin/security.php');
+        adminForm($a, '/admin/security.php', ['act' => 'password', 'password' => 'wrong-password', 'new_password' => 'Newer#Test-12345']);
+        ok(adminLogin($BASE, 'pw_admin', 'Pass#Test-12345')->req('GET', '/admin/index.php')[0] === 200, 'the password changed without the current one');
+        adminForm($a, '/admin/security.php', ['act' => 'password', 'password' => 'Pass#Test-12345', 'new_password' => 'Newer#Test-12345']);
+        ok(adminLogin($BASE, 'pw_admin', 'Newer#Test-12345')->req('GET', '/admin/index.php')[0] === 200, 'the new password does not work');
+    } finally {
+        $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['pw_admin']);
+    }
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

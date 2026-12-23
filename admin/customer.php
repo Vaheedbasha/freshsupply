@@ -13,10 +13,11 @@ require_once BASEPATH . '/includes/format.php';
 require_once BASEPATH . '/includes/audit.php';
 require_once BASEPATH . '/includes/customer_notes.php';
 require_once BASEPATH . '/includes/refunds.php';
+require_once __DIR__ . '/refund-box.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('full_admin');
+requireAdminLogin('customers');
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
 $admin = currentAdmin();
@@ -194,20 +195,12 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
 .cd-notes{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
 .cd-noteform textarea{width:100%;min-height:84px;padding:10px 12px;border:1.5px solid var(--fs-line-strong);border-radius:12px;font:inherit;font-size:16px;background:var(--fs-surface);color:var(--fs-ink);resize:vertical}
 .cd-noteform button{margin-top:8px}
-.cd-refund{margin-top:8px;border-top:1px dashed var(--fs-line);padding-top:6px}
-.cd-refund summary{cursor:pointer;min-height:38px;display:flex;align-items:center;font-size:13px;font-weight:700;color:var(--fs-ink-2)}
-.cd-refund-form{display:grid;gap:8px;padding:6px 0 4px}
-.cd-refund-form label{font-size:12px;font-weight:700;color:var(--fs-ink-3)}
-.cd-refund-form input,.cd-refund-form select{width:100%;min-height:44px;padding:0 12px;border:1.5px solid var(--fs-line-strong);border-radius:10px;font:inherit;font-size:16px;background:var(--fs-surface);color:var(--fs-ink)}
-.cd-refund-form .msg{font-size:13px;font-weight:700}
-.cd-refund-list{margin:4px 0 0;padding:0;list-style:none;font-size:13px;color:var(--fs-ink-2);display:grid;gap:4px}
-.cd-refund-list a{color:var(--fs-leaf);font-weight:700;text-decoration:none}
 .cd-guest summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:700;font-size:14px;color:var(--fs-ink-2)}
 .cd-guest a{color:var(--fs-leaf);font-weight:700;text-decoration:none}
 @media (min-width:768px){.cd-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.cd-av{flex-basis:60px;width:60px;height:60px}.cd-name{font-size:22px}}
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('customers', 'Customer', $admin, true, null); ?>
+<?php adminChrome('customers', 'Customer', $admin, null); ?>
 <div class="app-content">
 <a class="cd-back" href="customers.php">&larr; All customers</a>
 <?php if ($flash): ?><div class="app-alert app-alert-<?= $flash[0] === 'ok' ? 'success' : 'error' ?>" role="<?= $flash[0] === 'ok' ? 'status' : 'alert' ?>"><?= $h($flash[1]) ?></div><?php endif; ?>
@@ -318,27 +311,7 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
         <span><span class="cd-o-total">&#8377;<?= $h(fs_money($o['total'])) ?></span><?php if ($payLine !== ''): ?> <span class="cd-o-pay">&middot; <?= $h($payLine) ?></span><?php endif; ?></span>
         <?php if ($st === 'delivered'): ?><a class="inv" href="../invoice.php?order=<?= rawurlencode($o['order_id']) ?>" download>Download invoice</a><?php endif; ?>
       </div>
-      <?php if ($st === 'delivered'):
-          $rf = $refundsBy[$o['order_id']] ?? []; $refunded = 0.0; foreach ($rf as $x) $refunded += (float)$x['amount'];
-          $left = round((float)$o['total'] - $refunded, 2);
-      ?>
-      <details class="cd-refund">
-        <summary>Refund<?= $refunded > 0 ? ' (&#8377;' . $h(fs_money($refunded)) . ' given back)' : '' ?></summary>
-        <?php if ($rf): ?><ul class="cd-refund-list"><?php foreach ($rf as $x): ?>
-          <li><a href="../credit-note.php?id=<?= $h($x['credit_no']) ?>" download><?= $h($x['credit_no']) ?></a> &middot; &#8377;<?= $h(fs_money($x['amount'])) ?> by <?= $h(strtolower(FS_REFUND_METHODS[$x['method']] ?? $x['method'])) ?> &middot; <?= $h($x['reason']) ?></li>
-        <?php endforeach; ?></ul><?php endif; ?>
-        <?php if ($left > 0): ?>
-        <div class="cd-refund-form" data-order="<?= $h($o['order_id']) ?>">
-          <label>Amount (up to &#8377;<?= $h(fs_money($left)) ?>)<input type="number" inputmode="decimal" min="1" max="<?= $h($left) ?>" step="0.01" data-f="amount" value="<?= $h($left) ?>"></label>
-          <label>Why<select data-f="reason"><?php foreach (FS_REFUND_REASONS as $rs): ?><option><?= $h($rs) ?></option><?php endforeach; ?></select></label>
-          <label>Given back by<select data-f="method"><?php foreach (FS_REFUND_METHODS as $k => $lbl): ?><option value="<?= $h($k) ?>"><?= $h($lbl) ?></option><?php endforeach; ?></select></label>
-          <label>UPI reference (optional)<input type="text" maxlength="60" data-f="ref" autocomplete="off"></label>
-          <button type="button" class="btn-green" data-refund-go>Give refund and make credit note</button>
-          <div class="msg" role="status"></div>
-        </div>
-        <?php else: ?><div class="cd-o-meta">Fully refunded.</div><?php endif; ?>
-      </details>
-      <?php endif; ?>
+      <?php if ($st === 'delivered') adminRefundBox($o, $refundsBy[$o['order_id']] ?? [], adminCan('refunds')); ?>
     </li>
     <?php endforeach; ?>
   </ul>
@@ -365,22 +338,6 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
 </div>
 <?php endif; ?>
 </div>
-<script>
-document.querySelectorAll('[data-refund-go]').forEach(function (btn) {
-  btn.addEventListener('click', async function () {
-    var box = btn.closest('.cd-refund-form'), msg = box.querySelector('.msg'), f = function (k) { return box.querySelector('[data-f="' + k + '"]').value; };
-    var amount = parseFloat(f('amount'));
-    if (!(amount > 0)) { msg.style.color = 'var(--fs-danger)'; msg.textContent = 'Enter the amount.'; return; }
-    if (!confirm('Give back \u20B9' + amount.toFixed(2) + ' for ' + box.dataset.order + '? This makes a credit note and cannot be undone.')) return;
-    btn.disabled = true; msg.style.color = 'var(--fs-ink-2)'; msg.textContent = 'Saving...';
-    try {
-      var r = await fetch('../api/admin-orders.php?action=refund', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: box.dataset.order, amount: amount, reason: f('reason'), method: f('method'), ref: f('ref') }) });
-      var d = await r.json();
-      if (d.success) { msg.style.color = 'var(--fs-leaf)'; msg.textContent = 'Done. Credit note ' + d.credit_no + '.'; setTimeout(function () { location.reload(); }, 900); }
-      else { msg.style.color = 'var(--fs-danger)'; msg.textContent = d.message || 'Could not save.'; btn.disabled = false; }
-    } catch (e) { msg.style.color = 'var(--fs-danger)'; msg.textContent = 'Network problem. Try again.'; btn.disabled = false; }
-  });
-});
-</script>
+<?php adminRefundScript(); ?>
 <?php adminThemeScript(); ?>
 </body></html>

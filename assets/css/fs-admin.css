@@ -543,6 +543,65 @@ body.admin-login .ok-msg { margin-bottom: 14px; padding: 10px 14px; border-radiu
 .change-actions .btn-change-order { margin-top: 0; }
 .btn-change-save { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--fs-r-ctl); background: var(--fs-leaf); color: var(--fs-on-leaf); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 
+/* home */
+.home-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding: 14px 16px; border-radius: 16px; background: var(--fs-hero); color: #fff; }
+.home-top h1 { margin: 0; font-size: 20px; color: #fff; }
+.home-top p { margin: 2px 0 0; font-size: 12.5px; color: #E8D9A0; }
+.home-shop { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; }
+.home-shop > span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #7FD08A; }
+.home-shop.closed > span::before { background: #FF8A75; }
+.home-shop form { margin: 0; }
+.home-shop button { min-height: 36px; padding: 0 14px; border: 1px solid rgba(255,255,255,.4); border-radius: var(--fs-r-pill); background: rgba(255,255,255,.14); color: #fff; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+.home-h { margin: 0 2px 8px; font-size: 15px; font-weight: 800; color: var(--fs-ink); }
+.home-cols > div > * + .home-h { margin-top: 14px; }
+.home-todo, .home-recent { list-style: none; margin: 0 0 12px; padding: 0; overflow: hidden; border: 1px solid var(--fs-line); border-radius: 14px; background: var(--fs-surface); }
+.home-todo li + li, .home-recent li + li { border-top: 1px solid var(--fs-line); }
+.home-todo a, .home-recent a { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; color: var(--fs-ink); text-decoration: none; }
+.home-todo a::after { content: ""; width: 7px; height: 7px; margin-left: auto; flex: 0 0 auto; border: solid var(--fs-ink-3); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.home-todo b { flex: 0 0 46px; font-size: 20px; text-align: center; color: var(--fs-ink-3); }
+.home-todo a.hot b { color: var(--fs-danger); }
+.home-todo span, .home-recent span:first-child { display: grid; min-width: 0; }
+.home-todo strong, .home-recent strong { font-size: 14px; line-height: 1.3; }
+.home-todo small, .home-recent small { font-size: 12px; color: var(--fs-ink-3); }
+.home-recent span:first-child { flex: 1 1 auto; overflow-wrap: anywhere; }
+.home-recent b { min-width: 56px; text-align: right; font-size: 14px; color: var(--fs-leaf); }
+.home-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.home-quick a { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 72px; padding: 8px 6px; border: 1px solid var(--fs-line); border-radius: 14px; background: var(--fs-surface); color: var(--fs-leaf); text-align: center; text-decoration: none; }
+.home-quick span { font-size: 12px; font-weight: 700; line-height: 1.25; color: var(--fs-ink); }
+.home-money { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.home-money div { display: grid; padding: 10px; border: 1px solid var(--fs-line); border-radius: 14px; background: var(--fs-surface); }
+.home-money b { font-size: 17px; color: var(--fs-ink); overflow-wrap: anywhere; }
+.home-money span { font-size: 11.5px; color: var(--fs-ink-3); }
+.stock-panel { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: var(--fs-surface); border: 1.5px solid #E9B7B0; }
+.stock-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13.5px; color: var(--fs-danger); }
+.stock-panel-head a { display: inline-flex; align-items: center; min-height: 36px; font-weight: 800; color: var(--fs-leaf); }
+.stock-panel ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.stock-panel li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--fs-line); font-size: 13.5px; }
+.stock-panel li.out b { color: var(--fs-danger); }
+.stock-panel li.low b { color: #B4650F; }
+@media (min-width: 900px) { .home-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; } }
+@media (max-width: 600px) {
+  html body .home-top { margin-bottom: 8px; padding: 10px 12px; }
+  html body .home-top h1 { font-size: 16px; }
+  html body .home-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  html body .home-quick a { min-height: 62px; gap: 4px; }
+}
+
+/* menu groups and the one-line help at the top of a page */
+.sidebar-group { padding: 12px 16px 4px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--fs-ink-3); }
+.page-help { margin: 0 2px 12px; font-size: 13.5px; line-height: 1.4; color: var(--fs-ink-2); }
+@media (max-width: 600px) { html body .page-help { margin-bottom: 8px; font-size: 12.5px; } }
+
+/* refunds (orders page and customer page) */
+.cd-refund{margin-top:8px;border-top:1px dashed var(--fs-line);padding-top:6px}
+.cd-refund summary{cursor:pointer;min-height:38px;display:flex;align-items:center;font-size:13px;font-weight:700;color:var(--fs-ink-2)}
+.cd-refund-form{display:grid;gap:8px;padding:6px 0 4px}
+.cd-refund-form label{font-size:12px;font-weight:700;color:var(--fs-ink-3)}
+.cd-refund-form input,.cd-refund-form select{width:100%;min-height:44px;padding:0 12px;border:1.5px solid var(--fs-line-strong);border-radius:10px;font:inherit;font-size:16px;background:var(--fs-surface);color:var(--fs-ink)}
+.cd-refund-form .msg{font-size:13px;font-weight:700}
+.cd-refund-list{margin:4px 0 0;padding:0;list-style:none;font-size:13px;color:var(--fs-ink-2);display:grid;gap:4px}
+.cd-refund-list a{color:var(--fs-leaf);font-weight:700;text-decoration:none}
+
 /* ============================================================
    Phone layout: compact, one thumb, more on each screen.
    "html body" is there to win over the styles each page carries of its own.
@@ -564,25 +623,6 @@ body.admin-login .ok-msg { margin-bottom: 14px; padding: 10px 14px; border-radiu
   html body .app-content > .card:has(.orders-toolbar), html body .app-content > .card:has(.inv-list),
   html body .app-content > .card:has(#vegCardsContainer), html body .app-content > .card:has(.cust-list) { background: transparent !important; border: 0; padding: 0 !important; }
   html body .app-content .app-alert { padding: 8px 10px; margin-bottom: 8px; font-size: 13px; }
-
-  /* dashboard */
-  html body .admin-hero { padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; gap: 8px; }
-  html body .admin-hero h1 { font-size: 16px; margin: 0; }
-  html body .admin-hero p { font-size: 12px; margin: 0; }
-  html body .admin-hero-actions a { min-height: 36px; font-size: 12.5px; }
-  html body .stat-grid { gap: 6px; margin-bottom: 8px; }
-  html body .stat-grid .stat-card { padding: 8px 10px !important; border-radius: 12px !important; }
-  html body .stat-grid .stat-card .stat-icon { display: none !important; }
-  html body .stat-grid .stat-card .stat-value { font-size: 18px !important; margin: 0 !important; }
-  html body .stat-grid .stat-card .stat-label { font-size: 11.5px !important; line-height: 1.25; }
-  html body .todo-grid .stat-card { display: flex; flex-direction: row !important; align-items: center !important; gap: 8px; }
-  html body #statGrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  html body #statGrid .stat-card:last-child { grid-column: span 2; }
-  html body .recent-order-item { flex-wrap: nowrap; gap: 6px; padding: 5px 0 !important; }
-  html body .recent-order-item > div { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin: 0; }
-  html body .recent-order-item > div:last-child { flex: 0 0 auto; }
-  html body .recent-order-id, html body .recent-order-customer, html body .recent-order-date { font-size: 12px; }
-  html body .recent-order-item .badge { padding: 1px 8px; min-height: 0; font-size: 11px; }
 
   /* orders: search and one Filters button; the rest opens on demand */
   html body .orders-toolbar { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; }

@@ -121,8 +121,9 @@ $totalDue = $due($current);
 .rt-late>summary small{font-weight:600;color:var(--fs-ink-3);font-size:13px}
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('delivery', 'Route list', $admin, $isFull, null); ?>
+<?php adminChrome('delivery', 'Route list', $admin, null); ?>
 <div class="app-content">
+  <?php adminHelp('delivery'); ?>
   <div class="rt-top">
     <nav class="rt-tabs" aria-label="Day">
       <a href="delivery.php" class="<?= $day === 'today' ? 'on' : '' ?>"<?= $day === 'today' ? ' aria-current="page"' : '' ?>>Today (<?= (int)$counts['today'] ?>)</a>

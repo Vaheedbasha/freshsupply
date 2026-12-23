@@ -15,7 +15,7 @@ require_once BASEPATH . '/includes/order_events.php';   // fs_local_time
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('full_admin');
+requireAdminLogin('stock');
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
 $admin = currentAdmin();
@@ -183,8 +183,9 @@ $tabs = ['all' => 'All', 'in' => 'In stock', 'low' => 'Low', 'out' => 'Out of st
 }
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('inventory', 'Inventory', $admin, true, null); ?>
+<?php adminChrome('inventory', 'Stock', $admin, null); ?>
 <div class="app-content">
+  <?php adminHelp('inventory'); ?>
 <div class="card">
   <h2>Inventory <span style="font-weight:600;color:var(--fs-ink-3);font-size:14px;">(<?= (int)$counts['all'] ?> vegetables)</span></h2>
   <?php if ($flash): ?><div class="app-alert app-alert-<?= $flash[0] === 'ok' ? 'success' : 'error' ?>" role="<?= $flash[0] === 'ok' ? 'status' : 'alert' ?>"><?= $h($flash[1]) ?></div><?php endif; ?>

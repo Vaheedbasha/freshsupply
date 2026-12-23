@@ -28,7 +28,7 @@ $row = fs_refund_find($id);
 if (!$row) fs_cn_stop(404, 'Credit note not found.');
 
 $allowed = false;
-if (isAdminLoggedIn() && isOrderManager()) {
+if (isAdminLoggedIn() && (adminCan('orders') || adminCan('customers') || adminCan('refunds'))) {
     $allowed = true;
 } else {
     $key = orderOwnerKey();

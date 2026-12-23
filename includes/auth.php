@@ -152,12 +152,13 @@ function _adminAccountState(int $id): string {
     if (isset($seen[$id])) return $seen[$id];
     try {
         require_once BASEPATH.'/includes/db.php';
-        $q = db()->prepare('SELECT username, role FROM admins WHERE id = ? AND is_active = 1 LIMIT 1');
+        $q = db()->prepare('SELECT * FROM admins WHERE id = ? AND is_active = 1 LIMIT 1');
         $q->execute([$id]);
         $row = $q->fetch();
         if (!$row) return $seen[$id] = 'gone';
         $_SESSION['admin_username'] = $row['username'];
         $_SESSION['admin_role']     = $row['role'];
+        $_SESSION['admin_access']   = $row['access'] ?? null;
         return $seen[$id] = 'ok';
     } catch (Throwable $e) {
         error_log('[FreshSupply] admin account check failed: ' . $e->getMessage());
@@ -185,12 +186,65 @@ function isFullAdmin(): bool {
     return adminRole() === 'full_admin';
 }
 
-/** A delivery person: sees the route list and can start and confirm deliveries, nothing else. */
-function isDeliveryStaff(): bool {
-    return adminRole() === 'delivery';
+/**
+ * What a person can be allowed to do in the admin: label and what it means.
+ * The owner (full_admin) can do everything; only the owner manages the team and reads the activity log.
+ */
+const FS_ACCESS = [
+    'orders'    => ['Orders', 'See orders, move them along, change them, WhatsApp and invoices'],
+    'delivery'  => ['Deliveries', 'Route list: call, map, start and confirm deliveries'],
+    'refunds'   => ['Refunds', 'Give money back on a delivered order'],
+    'stock'     => ['Stock', 'Count vegetables, add and remove stock'],
+    'prices'    => ['Vegetables and prices', 'Change prices, add, hide or remove vegetables'],
+    'customers' => ['Customers', 'See customer details and switch accounts off'],
+    'offers'    => ['Offers and messages', 'Banners, coupons and messages to customers'],
+    'reports'   => ['Sales and money', 'Reports, revenue and totals'],
+    'settings'  => ['Shop settings', 'Fees, delivery times, areas, UPI, open or closed'],
+];
+/** Ready-made sets, so nobody has to tick boxes one by one. */
+const FS_ACCESS_PRESETS = [
+    'order_manager' => ['Order manager', ['orders', 'delivery']],
+    'delivery'      => ['Delivery person', ['delivery']],
+    'stock'         => ['Stock keeper', ['stock', 'prices']],
+    'manager'       => ['Shop manager', ['orders', 'delivery', 'refunds', 'stock', 'prices', 'customers', 'offers', 'reports']],
+];
+
+/** The areas the signed-in person may use. Nothing ticked by hand means the usual set for their role. */
+function adminAccess(): array {
+    if (empty($_SESSION['admin_auth'])) return [];
+    if (isFullAdmin()) return array_keys(FS_ACCESS);
+    _adminAccountState((int)($_SESSION['admin_id'] ?? 0));   // picks up a change made since the last page
+    $own = $_SESSION['admin_access'] ?? null;
+    if ($own === null) return FS_ACCESS_PRESETS[adminRole()][1] ?? [];
+    return array_values(array_intersect(array_keys(FS_ACCESS), explode(',', (string)$own)));
 }
 
-/** Make sure the admins table knows the 'delivery' role (older databases only had two). */
+/** May the signed-in person use this area? */
+function adminCan(string $area): bool {
+    return in_array($area, adminAccess(), true);
+}
+
+/** What to call someone's job: Owner, a ready-made set, or their own mix. */
+function fs_access_name(array $access, bool $owner = false): string {
+    if ($owner) return 'Owner';
+    foreach (FS_ACCESS_PRESETS as [$name, $areas]) {
+        if (!array_diff($areas, $access) && !array_diff($access, $areas)) return $name;
+    }
+    return 'Custom access';
+}
+
+/** A friendly "not yours" page, so nobody is left looking at a blank error. */
+function fs_admin_no_access(): void {
+    http_response_code(403);
+    header('Content-Type: text/html; charset=utf-8');
+    exit('<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>No access</title>'
+        . '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font:16px/1.5 system-ui,sans-serif;background:#F5F2EA;color:#1F3A2A;text-align:center}'
+        . 'a{display:inline-block;margin:6px;padding:12px 20px;border-radius:999px;background:#3E6B4B;color:#fff;text-decoration:none;font-weight:700}</style></head>'
+        . '<body><main><h1>Not available to you</h1><p>Your sign-in does not include this page.<br>Ask the shop owner to add it.</p>'
+        . '<a href="index.php">Go to my home page</a><a href="index.php?logout=1">Sign out</a></main></body></html>');
+}
+
+/** Make sure the admins table knows the 'delivery' role and per-person access (older databases have neither). */
 function fs_ensure_admin_roles(): bool {
     static $ok = null;
     if ($ok !== null) return $ok;
@@ -200,17 +254,12 @@ function fs_ensure_admin_roles(): bool {
         if ($c && strpos((string)$c['Type'], "'delivery'") === false) {
             db()->exec("ALTER TABLE admins MODIFY role ENUM('order_manager','full_admin','delivery') NOT NULL DEFAULT 'order_manager'");
         }
+        if (!db()->query("SHOW COLUMNS FROM admins LIKE 'access'")->fetch()) db()->exec('ALTER TABLE admins ADD COLUMN access VARCHAR(255) NULL');
         return $ok = true;
     } catch (Throwable $e) {
         error_log('[FreshSupply] admin roles update failed: ' . $e->getMessage());
         return $ok = false;
     }
-}
-
-/** Check if the current admin has at least order_manager access. */
-function isOrderManager(): bool {
-    $role = adminRole();
-    return $role === 'order_manager' || $role === 'full_admin';
 }
 
 /**
@@ -246,6 +295,7 @@ function fs_admin_start_session(array $admin): void {
     $_SESSION['admin_id']       = (int)$admin['id'];
     $_SESSION['admin_username'] = $admin['username'];
     $_SESSION['admin_role']     = $admin['role'];
+    unset($_SESSION['admin_access']);   // read fresh from the account on first use
 }
 
 /** True while an admin has passed the password step and still owes a 2FA code. */
@@ -271,27 +321,21 @@ function completeAdminMfa(string $code): bool {
 /** Log out the current admin. */
 function logoutAdmin(): void {
     fs_admin_forget();
-    unset($_SESSION['admin_auth'], $_SESSION['admin_id'], $_SESSION['admin_username'], $_SESSION['admin_role'], $_SESSION['mfa_pending']);
+    unset($_SESSION['admin_auth'], $_SESSION['admin_id'], $_SESSION['admin_username'], $_SESSION['admin_role'], $_SESSION['admin_access'], $_SESSION['mfa_pending']);
 }
 
 /**
- * Require admin login. Redirects to admin/login.php if not authenticated.
- * @param string $minimumRole 'delivery' (any signed-in staff), 'order_manager' or 'full_admin'
+ * Require a signed-in admin who may use this page.
+ * @param string $need '' (anyone signed in), 'owner', or a key of FS_ACCESS
  */
-function requireAdminLogin(string $minimumRole = 'order_manager'): void {
+function requireAdminLogin(string $need = ''): void {
     if (!isAdminLoggedIn()) {
         header('Location: login.php');
         exit;
     }
-    if ($minimumRole === 'full_admin' && !isFullAdmin()) {
-        http_response_code(403);
-        die('Access denied. Full admin privileges required.');
-    }
-    if ($minimumRole === 'order_manager' && !isOrderManager()) {
-        if (isDeliveryStaff()) { header('Location: delivery.php'); exit; }   // delivery people live on the route list
-        http_response_code(403);
-        die('Access denied.');
-    }
+    if ($need === '' || ($need === 'owner' ? isFullAdmin() : adminCan($need))) return;
+    if ($need === 'orders' && adminAccess() === ['delivery']) { header('Location: delivery.php'); exit; }   // delivering is their only job
+    fs_admin_no_access();
 }
 
 /**

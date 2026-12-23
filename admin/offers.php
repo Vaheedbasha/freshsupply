@@ -13,7 +13,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('full_admin');
+requireAdminLogin('offers');
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
 $admin = currentAdmin();
@@ -152,8 +152,9 @@ $today = date('Y-m-d');
 }
 </style></head><body>
 <?php adminThemeInit(); ?>
-<?php adminChrome('offers', 'Offers', $admin, true, null); ?>
+<?php adminChrome('offers', 'Offers', $admin, null); ?>
 <div class="app-content">
+  <?php adminHelp('offers'); ?>
 <div class="card">
   <h2>Add an offer</h2>
   <p class="off-help">Customers see live offers in a small strip above the vegetables. Several offers slide across one after another, and a customer can close the strip with the cross.</p>
