@@ -1184,11 +1184,6 @@ t('location pin: only real coordinates are kept, stored with the order, shown to
     ok(fs_clean_geo(10, 10, -5)[2] === null, 'a negative accuracy was kept');
     ok(strpos(fs_maps_url(17.385044, 78.486671), 'query=17.385044%2C78.486671') !== false, 'map link is wrong: ' . fs_maps_url(17.385044, 78.486671));
 
-    $parsed = fs_parse_reverse_geocode(['address' => ['road' => 'MG Road', 'house_number' => '12', 'suburb' => 'Indiranagar', 'city' => 'Bengaluru', 'state' => 'Karnataka', 'postcode' => '560038']]);
-    ok($parsed && $parsed['address'] === '12 MG Road, Indiranagar, Bengaluru, Karnataka - 560038', 'address lines wrong: ' . json_encode($parsed));
-    ok(fs_parse_reverse_geocode(['address' => ['country' => 'India']]) === null, 'an answer with no street or city was used');
-    ok(fs_parse_reverse_geocode(['address' => ['road' => 'X', 'postcode' => 'ABC']])['pincode'] === '', 'a bad postcode was kept');
-
     $guest = (new Client($BASE))->withCsrf();
     [, , $with] = $guest->req('POST', '/api/place-order.php', order(['geo_lat' => 15.170044, 'geo_lng' => 77.370671, 'geo_accuracy' => 42, 'delivery_address' => 'Geo Test Street 9']));
     ok(!empty($with['success']), 'an order with a pin was refused: ' . json_encode($with));
@@ -1477,13 +1472,16 @@ t('quantity picker: the page rounds a line exactly like the server, and every ca
     ok(substr_count($app, '${pickHtml(veg)}') === 2, 'phone and desktop cards do not both show the pack pill on the photo');
 });
 
-t('location fills the selected address (even a locked saved one), and the grid is 3 columns on phones, then 3/4/5', function () {
+t('the location pin never writes the address, and the grid is 3 columns on phones, then 3/4/5', function () use ($BASE) {
     $js = file_get_contents(__DIR__ . '/../assets/js/cart-page.js');
-    $fill = substr($js, strpos($js, 'function fillAddressFromLocation'), 2600);
-    ok(strpos($fill, 'setAddressDisplay(false)') !== false, 'a saved address stays locked, so location cannot fill it');
-    ok(strpos($fill, 'box.value = a.address') !== false, 'location does not write the address into the field');
-    ok(strpos($fill, '!box.value.trim()') === false, 'location still refuses to replace an address that is already there');
-    ok(strpos($fill, 'undo') !== false, 'there is no way to undo the replaced address');
+    $pin = substr($js, strpos($js, 'async function pinAt'), strpos($js, 'function useCurrentLocation') - strpos($js, 'async function pinAt'));
+    ok(strpos($js, 'fillAddressFromLocation') === false && strpos($pin, 'Address') === false && strpos($pin, '.value') === false, 'the pin still writes into the address');
+    ok(strpos(file_get_contents(__DIR__ . '/../api/reverse-geocode.php'), 'https://') === false, 'the coordinates are still sent to another service');
+    [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/reverse-geocode.php', ['lat' => 15.1610, 'lng' => 77.3818]);
+    ok(!empty($j['success']) && $j['area'] === 'Tilak Nagar' && !isset($j['address']), 'the pin does not suggest the listed area only: ' . json_encode($j));
+    [, , , $cart] = (new Client($BASE))->req('GET', '/cart.php');
+    ok(preg_match('/id="guestAddress"[^>]*><\/textarea>/', $cart) === 1, 'the address box does not start empty');
+    ok(strpos($cart, 'id="deliveryArea"') < strpos($cart, 'id="guestAddress"') && strpos($cart, 'id="guestAddress"') < strpos($cart, 'id="locBtn"'), 'the order is not area, address, then Fetch location');
     $css = file_get_contents(__DIR__ . '/../assets/css/fs-premium.css');
     $tail = substr($css, strrpos($css, 'Mobile-first card grid'));
     ok(preg_match('/\.veggie-list \{ grid-template-columns: repeat\(3,/', $tail) === 1 && preg_match('/max-width: 339px\) \{ \.veggie-list \{ grid-template-columns: repeat\(2,/', $tail) === 1, 'phones are not 3 columns (2 on the very smallest)');
@@ -1665,11 +1663,12 @@ t('owner email: sent for a new order and a customer cancellation; recipients com
     $st = file_get_contents(BASEPATH_T . '/admin/settings.php');
     ok(strpos($st, 'setting[order_notify_email]') !== false, 'the owner email box is missing from Settings');
 });
-t('location: asked once when the site opens, used to fill an empty address on the cart page, and the cursor never jumps to the address box', function () {
+t('location: asked once when the site opens, a GPS pin is added on the cart page unless removed, and the cursor never jumps to the address box', function () {
     $app = file_get_contents(BASEPATH_T . '/assets/js/app.js');
     ok(strpos($app, 'function initAutoLocation') !== false && strpos($app, 'FS_LOC_ASKED') !== false && strpos($app, "state === 'denied'") !== false, 'the shop does not ask once, or asks a phone that said no');
     $cp = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
-    ok(strpos($cp, 'async function autoLocate') !== false && strpos($cp, 'function addressIsEmpty') !== false && strpos($cp, 'autoLocate();') !== false, 'the cart page does not find the location by itself');
+    ok(strpos($cp, 'async function autoLocate') !== false && strpos($cp, 'autoLocate();') !== false && strpos($cp, 'fsGeo || pinOff') !== false, 'the cart page does not take the pin by itself, or puts back a removed one');
+    ok(strpos($app, 'precise: true') !== false && strpos($cp, 'precise: false') === false, 'a rough fix is still taken instead of GPS');
     ok(strpos($cp, 'box.focus({ preventScroll: true })') === false && strpos($cp, 'setSelectionRange(0, 0)') === false, 'the cursor still jumps into the address box');
     ok(strpos(file_get_contents(BASEPATH_T . '/privacy-policy.php'), 'We ask once when you first open the site') !== false, 'the privacy policy does not say the site asks for the location');
 });
@@ -1801,7 +1800,7 @@ t('cart bar, pack chip, address box and offers card use the new markup', functio
     $js = file_get_contents(BASEPATH_T . '/assets/js/app.js');
     ok(strpos($js, 'veg-size-chev') !== false && strpos($js, 'function cartBarNudge') !== false, 'chevron or cart bar helper missing');
     [, , , $cart] = (new Client($BASE))->req('GET', '/cart.php');
-    ok(strpos($cart, 'class="loc-icon"') !== false && strpos($cart, 'class="loc-btn"') === false && strpos($cart, 'near landmark') !== false, 'the location icon or the new address hint is missing');
+    ok(strpos($cart, 'class="loc-btn"') !== false && strpos($cart, 'Fetch location') !== false && strpos($cart, 'near landmark') !== false, 'the Fetch location button or the address hint is missing');
 });
 
 echo "\nStock, audit log, delivery role, refunds, notes, reports, messages, push, offers\n";
@@ -2401,7 +2400,7 @@ t('order notifications: the customer is notified at every stage (placed, confirm
     ok($m && $m['title'] === 'Order confirmed', 'an older processing order should read as confirmed');
     ok(fs_push_order_message('ORD-9', 'failed') !== null && fs_push_order_message('ORD-9', 'placed') !== null, 'placed or failed message missing');
 });
-t('signed-in checkout with no saved address: a plain address box, prefilled from the last order', function () use ($BASE, $pdo) {
+t('signed-in checkout with no saved address: a plain address box that starts empty', function () use ($BASE, $pdo) {
     $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['uxaddr_u@example.test']);
     $uid = publicUser($pdo, 'uxaddr_u@example.test', 'UxAddr#Pass1');
     $u = pubLoginClient($BASE, 'uxaddr_u@example.test', 'UxAddr#Pass1');
@@ -2411,7 +2410,7 @@ t('signed-in checkout with no saved address: a plain address box, prefilled from
     [, , $j] = $u->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000094', 'delivery_address' => '44 Prefill Road, Guntakal 515801']));
     ok(!empty($j['success']), 'could not place the order: ' . json_encode($j));
     [, , , $second] = $u->req('GET', '/cart.php');
-    ok(strpos($second, '44 Prefill Road, Guntakal 515801, Tilak Nagar</textarea>') !== false, 'the last address is not filled in');
+    ok(preg_match('/id="deliveryAddress"[^>]*><\/textarea>/', $second) === 1 && strpos($second, '44 Prefill Road') === false, 'the address box does not start empty');
     $js = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
     ok(strpos($js, 'await saveCartAddress()') !== false && strpos($js, 'showCartAddrForm') === false, 'Place Order does not save an address being edited');
     $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
@@ -2471,11 +2470,9 @@ t('orders: area and slot are saved once; other towns, unknown slots and far pins
     $pdo->prepare('DELETE FROM orders WHERE order_id IN (?,?)')->execute([$j['order_id'], $k['order_id']]);
 });
 
-t('cart page offers the optional area and the slots; reverse lookup drops the map\'s town-wide labels', function () use ($BASE) {
+t('cart page offers the optional area and the slots; a far pin is refused and a near one names its area', function () use ($BASE) {
     [, , , $html] = (new Client($BASE))->req('GET', '/cart.php');
     ok(strpos($html, 'id="deliveryArea"') !== false && strpos($html, 'id="deliverySlot"') !== false && strpos($html, '<optgroup') === false && substr_count($html, '>Tilak Nagar</option>') === 1, 'area or slot picker missing');
-    $p = fs_parse_reverse_geocode(['address' => ['residential' => 'Guntakal Urban', 'suburb' => 'Timmanacherla', 'town' => 'Guntakal', 'county' => 'Guntakal Mandal', 'state' => 'Andhra Pradesh', 'postcode' => '515801']]);
-    ok($p && $p['line'] === '' && $p['city'] === 'Guntakal', 'town-wide labels kept: ' . json_encode($p));
     [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/reverse-geocode.php', ['lat' => 17.385, 'lng' => 78.486]);
     ok(!empty($j['outside']), 'a place far from town was looked up');
     ok(fs_nearest_area(15.1610, 77.3818) === 'Tilak Nagar' && fs_nearest_area(15.20, 77.30) === '', 'nearest area wrong');

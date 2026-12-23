@@ -45,36 +45,3 @@ function fs_clean_geo($lat, $lng, $accuracy = null): ?array {
 function fs_maps_url(float $lat, float $lng): string {
     return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode(number_format($lat, 6, '.', '') . ',' . number_format($lng, 6, '.', ''));
 }
-
-/**
- * Turn the answer of OpenStreetMap's reverse lookup into the pieces of an address.
- * Pure function (no network) so it can be tested.
- */
-function fs_parse_reverse_geocode(array $j): ?array {
-    $a = $j['address'] ?? null;
-    if (!is_array($a)) return null;
-    $street = array_filter([
-        $a['house_number'] ?? '', $a['building'] ?? '',
-        $a['road'] ?? ($a['pedestrian'] ?? ($a['footway'] ?? '')),
-    ]);
-    // The map labels all of Guntakal with its revenue village and "Urban": those are not the customer's area
-    $area = '';
-    foreach (['neighbourhood', 'suburb', 'quarter', 'residential', 'hamlet'] as $k) {
-        $v = trim((string)($a[$k] ?? ''));
-        if ($v !== '' && !preg_match('/^(guntakal( urban| mandal)?|timm?an[a]?ch[ae]rla)$/i', $v)) { $area = $v; break; }
-    }
-    $city = $a['city'] ?? ($a['town'] ?? ($a['village'] ?? ($a['municipality'] ?? ($a['county'] ?? ''))));
-    $state = $a['state'] ?? '';
-    $pin = preg_match('/^\d{6}$/', (string)($a['postcode'] ?? '')) ? $a['postcode'] : '';
-    if (($a['county'] ?? '') === 'Guntakal Mandal' && in_array($pin, ['515801', '515803'], true)) $city = 'Guntakal';
-    $line = trim(implode(', ', array_filter([implode(' ', $street), $area])), ' ,');
-    if ($line === '' && $city === '') return null;
-    $full = trim(implode(', ', array_filter([$line, $city, $state])) . ($pin ? ' - ' . $pin : ''));
-    return [
-        'line'    => mb_substr($line, 0, 255),
-        'city'    => mb_substr((string)$city, 0, 100),
-        'state'   => mb_substr((string)$state, 0, 100),
-        'pincode' => $pin,
-        'address' => mb_substr($full, 0, 300),
-    ];
-}

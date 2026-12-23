@@ -918,9 +918,10 @@ function initAutoLocation() {
     try { state = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch (e) { /* older browsers: no way to ask first */ }
     if (state === 'denied') return;
     if (state === 'prompt' && localStorage.getItem(FS_LOC_ASKED)) return;
-    if (state === 'granted' && fsLastLocation(10 * 60 * 1000)) return;
+    const last = state === 'granted' ? fsLastLocation(10 * 60 * 1000) : null;
+    if (last && last.acc <= FS_ROUGH_M) return;
     try { localStorage.setItem(FS_LOC_ASKED, '1'); } catch (e) {}
-    window.fsGetPosition({ precise: false, wait: 8000, maxAge: 600000 })
+    window.fsGetPosition({ precise: true, wait: 10000, maxAge: 60000 })
       .then(c => fsRememberLocation(Math.round(c.lat * 1e6) / 1e6, Math.round(c.lng * 1e6) / 1e6, c.acc))
       .catch(() => { /* no answer is fine: the cart page still has its own button */ });
   }, 1800);

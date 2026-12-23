@@ -1474,18 +1474,7 @@ body:has(.sticky-cart-bar.visible) main.page-wrapper { padding-bottom: calc(var(
 button.veg-size::after { content: none !important; }
 
 /* address box: the location icon sits inside the field, bottom right */
-.addr-box { position: relative; }
-.addr-box textarea.form-control { padding-right: 52px; }
-.loc-icon { position: absolute; right: 8px; bottom: 8px; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--fs-ink-2); cursor: pointer; transition: background .15s, color .15s, transform .15s var(--fs-spring); }
-.loc-icon::before { content: ""; position: absolute; inset: -4px; }
-.loc-icon:hover { background: var(--fs-leaf-tint); color: var(--fs-leaf); }
-.loc-icon:active { transform: scale(.9); }
-.loc-icon:focus-visible { outline: 2px solid var(--fs-leaf); outline-offset: 1px; }
-.loc-icon.is-pinned { color: var(--fs-leaf); }
-.loc-icon.is-busy, .loc-icon:disabled { color: var(--fs-leaf); cursor: progress; }
-.loc-icon.is-busy svg, .loc-icon:disabled svg { animation: fsPulse 1s ease-in-out infinite; }
-.loc-row { margin-top: 6px; }
-.loc-row:has(.loc-status[hidden]) { display: none; }
+.loc-btn.is-busy svg { animation: fsPulse 1s ease-in-out infinite; }
 
 /* Appearance (account) is only for signed-in customers; a visitor on a computer sees none of it */
 @media (min-width: 768px) { html[data-guest] .acc-appearance { display: none !important; } }

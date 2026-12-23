@@ -15,23 +15,29 @@ $isGuest     = !$pubLoggedIn;
 $pageTitle   = "Review Order";
 $pageScripts = ['assets/js/fs-upi.js', 'assets/js/cart-page.js'];
 
-$locIconBtn = '<button type="button" class="loc-icon" id="locBtn" onclick="useCurrentLocation()" title="Use my current location">'
-    . '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.3" fill="currentColor"/><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
-    . '<span class="c3-sr" id="locBtnText">Use my current location</span></button>';
-// A signed-in customer with no saved address gets one plain address box, filled with where the last order went
-$hasSavedAddr = false; $lastAddr = '';
+// A signed-in customer with saved addresses picks one; otherwise the address box starts empty and is typed
+$hasSavedAddr = false;
 if ($pubLoggedIn) {
     try {
         require_once BASEPATH . '/includes/db.php';
         $q = db()->prepare('SELECT COUNT(*) FROM user_addresses WHERE user_id = ?'); $q->execute([(int)$publicUser['id']]);
         $hasSavedAddr = (int)$q->fetchColumn() > 0;
-        if (!$hasSavedAddr) {
-            $q = db()->prepare('SELECT delivery_address FROM orders WHERE hotel_id = ? ORDER BY created_at DESC LIMIT 1');
-            $q->execute([publicOrderKey((int)$publicUser['id'])]);
-            $lastAddr = trim((string)$q->fetchColumn());
-        }
-    } catch (Throwable $e) { /* the box simply starts empty */ }
+    } catch (Throwable $e) { /* the box is shown either way */ }
 }
+// The area is asked before the address, for guests and signed-in customers alike
+ob_start();
+?>
+          <div class="form-group c3-area">
+            <label class="form-label" for="deliveryArea"><span>Area in Guntakal</span> *</label>
+            <select class="form-control c3-pick" id="deliveryArea">
+              <option value="">Choose your area</option>
+              <?php foreach (fs_area_list() as $a): ?><option value="<?= htmlspecialchars($a['name']) ?>" data-minutes="<?= fs_eta_minutes($a['km']) ?>"><?= htmlspecialchars($a['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <p class="c3-town"><span>We deliver only in Guntakal.</span> <span>Not listed? Pick the nearest one.</span></p>
+          </div>
+<?php
+$areaBlock = ob_get_clean();
 ob_start();
 ?>
 
@@ -359,14 +365,12 @@ ob_start();
           </div>
 
           <!-- The address that will be used. Always visible outside the accordion. -->
+          <?= $areaBlock ?>
           <div class="form-group" id="deliveryAddressWrap">
             <label class="form-label<?= $hasSavedAddr ? ' c3-sr' : '' ?>" for="deliveryAddress">Delivery address<?= $hasSavedAddr ? '' : ' *' ?></label>
-            <div class="addr-box">
-              <textarea class="form-control" id="deliveryAddress"
-                        placeholder="House / flat no., street, area, near landmark, city, PIN"
-                        autocomplete="street-address" rows="3"><?= htmlspecialchars($lastAddr) ?></textarea>
-              <?= $locIconBtn ?>
-            </div>
+            <textarea class="form-control" id="deliveryAddress"
+                      placeholder="House / flat no., street, near landmark"
+                      autocomplete="street-address" rows="3"></textarea>
           </div>
 
           <?php else: ?>
@@ -380,31 +384,23 @@ ob_start();
             <input type="tel" class="form-control" id="guestPhone"
                    placeholder="10-digit mobile number" maxlength="15" autocomplete="tel" inputmode="tel">
           </div>
+          <?= $areaBlock ?>
           <div class="form-group">
             <label class="form-label" for="guestAddress">Delivery address *</label>
-            <div class="addr-box">
-              <textarea class="form-control" id="guestAddress"
-                        placeholder="House / flat no., street, area, near landmark, city, PIN"
-                        autocomplete="street-address" rows="3"></textarea>
-              <?= $locIconBtn ?>
-            </div>
+            <textarea class="form-control" id="guestAddress"
+                      placeholder="House / flat no., street, near landmark"
+                      autocomplete="street-address" rows="3"></textarea>
           </div>
           <input type="hidden" id="customerType"    value="guest">
           <input type="hidden" id="sessionVerified" value="1">
           <?php endif; ?>
 
           <div class="loc-row">
+            <button type="button" class="loc-btn" id="locBtn" onclick="useCurrentLocation()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.3" fill="currentColor"/><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              <span id="locBtnText">Fetch location</span>
+            </button>
             <div class="loc-status" id="locStatus" role="status" aria-live="polite" hidden></div>
-          </div>
-
-          <div class="form-group c3-area">
-            <label class="form-label" for="deliveryArea"><span>Area in Guntakal</span> *</label>
-            <select class="form-control c3-pick" id="deliveryArea">
-              <option value="">Choose your area</option>
-              <?php foreach (fs_area_list() as $a): ?><option value="<?= htmlspecialchars($a['name']) ?>" data-minutes="<?= fs_eta_minutes($a['km']) ?>"><?= htmlspecialchars($a['name']) ?></option>
-              <?php endforeach; ?>
-            </select>
-            <p class="c3-town"><span>We deliver only in Guntakal.</span> <span>Not listed? Pick the nearest one.</span></p>
           </div>
 
           <?php if (!$pubLoggedIn): ?>

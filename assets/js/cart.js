@@ -283,6 +283,7 @@ document.addEventListener("DOMContentLoaded", function () { Cart._sync(); });
  */
 window.FS_LOC_KEY = 'fs_loc_last';
 window.FS_LOC_ASKED = 'fs_loc_asked';
+window.FS_ROUGH_M = 100;   // a fix wider than this is called rough and is not trusted to choose the area
 window.fsRememberLocation = function (lat, lng, acc) {
   try { localStorage.setItem(FS_LOC_KEY, JSON.stringify({ lat: lat, lng: lng, acc: acc || 0, t: Date.now() })); } catch (e) {}
 };
