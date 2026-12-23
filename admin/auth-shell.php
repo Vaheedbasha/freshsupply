@@ -10,11 +10,11 @@ function adminAuthTop(string $subtitle): void { ?><!DOCTYPE html>
   <meta name="robots" content="noindex, nofollow">
   <title>FreshSupply Admin</title>
   <?= fs_brand_icons() ?>
-  <meta name="theme-color" content="#1F3A2A">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-design.css', true)) ?>">
+  <meta name="theme-color" content="#1a7f4b">
+  <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.documentElement.setAttribute('data-bs-theme','dark');}catch(e){}</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.5/dist/css/tabler.min.css" integrity="sha256-uNj6NW97d4rpywd1zEkzwBWNRWIV/pLHw2cXlAM4MQY=" crossorigin="anonymous">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
+  <script src="<?= htmlspecialchars(assetUrl('assets/js/admin-ui.js', true)) ?>" defer></script>
 </head>
 <body class="admin-login">
   <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.body.classList.add('dark-mode');}catch(e){}</script>

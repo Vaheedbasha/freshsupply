@@ -131,74 +131,7 @@ $on    = $user && (int)$user['is_active'] === 1;
 $ver   = $user && (int)$user['email_verified'] === 1;
 $digits = $user ? preg_replace('/\D+/', '', (string)$user['phone']) : '';
 $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digits : $digits) : '';
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: <?= $user ? $h($name) : 'Customer' ?></title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.app-content{max-width:960px;margin:0 auto}
-.cd-back{display:inline-flex;align-items:center;min-height:40px;margin:0 0 6px;font-weight:700;font-size:14px;color:var(--fs-leaf);text-decoration:none}
-.cd-head{display:flex;gap:12px;align-items:flex-start}
-.cd-av{flex:0 0 52px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;background:var(--fs-leaf-tint);color:var(--fs-leaf)}
-.cd-head.is-off .cd-av{background:var(--fs-danger-bg);color:var(--fs-danger)}
-.cd-id{flex:1;min-width:0}
-.cd-name{margin:0;font-size:19px;line-height:1.25;font-weight:800;color:var(--fs-ink);overflow-wrap:anywhere}
-.cd-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.pill{display:inline-block;padding:2px 9px;border-radius:var(--fs-r-pill);font-size:11px;font-weight:800;border:1px solid currentColor;white-space:nowrap}
-.pill.ok{color:var(--st-confirmed-fg);background:var(--st-confirmed-bg)}
-.pill.off{color:var(--st-failed-fg);background:var(--st-failed-bg)}
-.pill.wait{color:var(--st-pending-fg);background:var(--st-pending-bg)}
-.cd-rows{margin:14px 0 0;display:grid;gap:0}
-.cd-row{display:flex;gap:10px;justify-content:space-between;align-items:baseline;padding:9px 0;border-top:1px solid var(--fs-line);font-size:14px}
-.cd-row dt{margin:0;flex:0 0 auto;font-weight:600;color:var(--fs-ink-3);font-size:13px}
-.cd-row dd{margin:0;min-width:0;text-align:right;font-weight:600;color:var(--fs-ink);overflow-wrap:anywhere}
-.cd-row a{color:var(--fs-leaf);text-decoration:none;font-weight:700}
-.cd-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.cd-actions a,.cd-actions button{flex:1 1 130px;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;font-size:14px;font-weight:700;text-decoration:none;border-radius:var(--fs-r-pill)}
-.cd-actions form{display:contents}
-.cd-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.cd-stat{padding:12px;border:1px solid var(--fs-line);border-radius:var(--fs-r-card);background:var(--fs-surface-2)}
-.cd-stat b{display:block;font-size:19px;line-height:1.15;font-weight:800;color:var(--fs-ink)}
-.cd-stat span{display:block;margin-top:3px;font-size:12px;color:var(--fs-ink-3)}
-.cd-addr{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
-.cd-addr li{padding:10px 12px;border:1px solid var(--fs-line);border-radius:12px;font-size:13.5px;line-height:1.45;color:var(--fs-ink-2);overflow-wrap:anywhere}
-.cd-addr li b{color:var(--fs-ink)}
-.cd-top{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.cd-top li{padding:5px 11px;border-radius:var(--fs-r-pill);background:var(--fs-leaf-tint);color:var(--fs-leaf);font-size:12.5px;font-weight:700}
-.cd-orders{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
-.cd-o{padding:12px;border:1px solid var(--fs-line);border-radius:var(--fs-r-card);background:var(--fs-surface)}
-.cd-o-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-.cd-o-id{font-weight:800;font-size:14px;color:var(--fs-ink)}
-.cd-o-meta{margin-top:4px;font-size:12.5px;color:var(--fs-ink-3)}
-.cd-o-items{margin-top:6px;font-size:13px;line-height:1.45;color:var(--fs-ink-2);overflow-wrap:anywhere}
-.cd-o-bot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-.cd-o-total{font-weight:800;color:var(--fs-ink)}
-.cd-o-pay{font-size:12.5px;color:var(--fs-ink-2)}
-.cd-o a.inv{font-size:13px;font-weight:700;color:var(--fs-leaf);text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
-.st{display:inline-block;padding:2px 10px;border-radius:var(--fs-r-pill);font-size:11.5px;font-weight:800}
-.st-pending{color:var(--st-pending-fg);background:var(--st-pending-bg)}
-.st-confirmed{color:var(--st-confirmed-fg);background:var(--st-confirmed-bg)}
-.st-out{color:var(--st-out-fg);background:var(--st-out-bg)}
-.st-delivered{color:var(--st-delivered-fg);background:var(--st-delivered-bg)}
-.st-failed{color:var(--st-failed-fg);background:var(--st-failed-bg)}
-.cd-empty{padding:18px 4px;color:var(--fs-ink-3);font-size:14px}
-.cd-pager{display:flex;justify-content:center;align-items:center;gap:14px;margin:14px 0 2px;font-size:14px;color:var(--fs-ink-2)}
-.cd-pager a{font-weight:700;color:var(--fs-leaf);text-decoration:none;padding:8px 12px}
-.cd-note{padding:10px 12px;border:1px solid var(--fs-line);border-radius:12px;background:var(--fs-surface-2);font-size:14px;line-height:1.45;color:var(--fs-ink);overflow-wrap:anywhere;white-space:pre-wrap}
-.cd-note-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--fs-ink-3);white-space:normal}
-.cd-note-meta button{min-height:36px;padding:0 10px;border:0;background:none;color:var(--fs-danger);font:inherit;font-weight:700;cursor:pointer}
-.cd-notes{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
-.cd-noteform textarea{width:100%;min-height:84px;padding:10px 12px;border:1.5px solid var(--fs-line-strong);border-radius:12px;font:inherit;font-size:16px;background:var(--fs-surface);color:var(--fs-ink);resize:vertical}
-.cd-noteform button{margin-top:8px}
-.cd-guest summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:700;font-size:14px;color:var(--fs-ink-2)}
-.cd-guest a{color:var(--fs-leaf);font-weight:700;text-decoration:none}
-@media (min-width:768px){.cd-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.cd-av{flex-basis:60px;width:60px;height:60px}.cd-name{font-size:22px}}
-</style></head><body>
+?><?php adminHead($user ? $name : 'Customer'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('customers', 'Customer', $admin, null); ?>
 <div class="app-content">
@@ -228,9 +161,7 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
   <div class="cd-actions">
     <?php if ($wa !== ''): ?><a class="btn-outline" href="<?= $h($wa) ?>" target="_blank" rel="noopener">WhatsApp</a><?php endif; ?>
     <?php if ($user['phone'] !== ''): ?><a class="btn-outline" href="tel:<?= $h($user['phone']) ?>">Call</a><?php endif; ?>
-    <form method="post" action="customer.php?id=<?= (int)$user['id'] ?>" data-msg="<?= $h($on
-        ? 'Switch off ' . $name . '? They will be signed out and cannot sign in until you switch them back on. Their orders are kept.'
-        : 'Switch ' . $name . ' back on? They will be able to sign in again.') ?>" onsubmit="return confirm(this.dataset.msg)">
+    <form method="post" action="customer.php?id=<?= (int)$user['id'] ?>" data-confirm="<?= $h(($on ? 'Switch off ' : 'Switch on ') . $name . '?') ?>" data-confirm-text="<?= $on ? 'They will be signed out and cannot sign in until you switch them back on. Their orders are kept.' : 'They will be able to sign in again.' ?>" data-confirm-ok="<?= $on ? 'Switch off' : 'Switch on' ?>"<?= $on ? ' data-confirm-danger' : '' ?>>
       <input type="hidden" name="id" value="<?= (int)$user['id'] ?>">
       <input type="hidden" name="to" value="<?= $on ? 'off' : 'on' ?>">
       <button type="submit" class="<?= $on ? 'btn-outline' : 'btn-green' ?>"><?= $on ? 'Switch off' : 'Switch on' ?></button>
@@ -269,7 +200,7 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
     <?php foreach ($notes as $n): ?>
     <li><div class="cd-note"><?= $h($n['note']) ?></div>
       <div class="cd-note-meta"><span><?= $h($n['admin_name']) ?> &middot; <?= $h($when($n['created_at'])) ?></span>
-        <form method="post" action="customer.php?id=<?= (int)$user['id'] ?>" onsubmit="return confirm('Delete this note?')"><input type="hidden" name="id" value="<?= (int)$user['id'] ?>"><input type="hidden" name="do" value="note_delete"><input type="hidden" name="note_id" value="<?= (int)$n['id'] ?>"><button type="submit">Delete</button></form></div></li>
+        <form method="post" action="customer.php?id=<?= (int)$user['id'] ?>" data-confirm="Delete this note?" data-confirm-ok="Delete" data-confirm-danger><input type="hidden" name="id" value="<?= (int)$user['id'] ?>"><input type="hidden" name="do" value="note_delete"><input type="hidden" name="note_id" value="<?= (int)$n['id'] ?>"><button type="submit">Delete</button></form></div></li>
     <?php endforeach; ?>
   </ul><?php endif; ?>
 </div>

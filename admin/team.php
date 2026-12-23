@@ -107,47 +107,7 @@ $flash = $_SESSION['team_flash'] ?? null; unset($_SESSION['team_flash']);
 $people = [];
 try { $people = db()->query("SELECT id, username, role, access, is_active, created_at FROM admins ORDER BY FIELD(role,'full_admin','order_manager','delivery'), username")->fetchAll(); }
 catch (Throwable $e) { error_log('[FreshSupply] team list failed: ' . $e->getMessage()); }
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Team</title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.app-content{max-width:760px;margin:0 auto}
-.tm-intro{margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--fs-ink-2)}
-.tm-form{display:grid;gap:10px}
-.tm-form label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--fs-ink-3)}
-.tm-form input,.tm-form select{width:100%;min-height:46px;padding:0 12px;border:1.5px solid var(--fs-line-strong);border-radius:12px;font:inherit;font-size:16px;background:var(--fs-surface);color:var(--fs-ink)}
-.tm-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.tm-p{padding:12px;border:1px solid var(--fs-line);border-radius:var(--fs-r-card);background:var(--fs-surface)}
-.tm-p.is-off{opacity:.65}
-.tm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.tm-name{font-weight:800;font-size:15px;color:var(--fs-ink);overflow-wrap:anywhere}
-.tm-has{margin-top:4px;font-size:12.5px;line-height:1.4;color:var(--fs-ink-2)}
-.tm-can{margin:0;padding:0;border:0;min-width:0}
-.tm-can legend{float:none;width:auto;margin:0 0 6px;padding:0;font-size:14px;font-weight:800;color:var(--fs-ink)}
-.tm-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.tm-preset{min-height:36px;padding:0 12px;border:1px solid var(--fs-line-strong);border-radius:var(--fs-r-pill);background:var(--fs-surface);color:var(--fs-ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
-.tm-preset.on{background:var(--fs-leaf);border-color:var(--fs-leaf);color:var(--fs-on-leaf)}
-.tm-boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px}
-.tm-form .tm-box,.tm-box{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--fs-line);border-radius:12px;cursor:pointer;font-weight:400}
-.tm-box input,.tm-form .tm-box input{width:20px;height:20px;min-height:0;flex:0 0 20px;margin:1px 0 0;accent-color:var(--fs-leaf)}
-.tm-box b{display:block;font-size:13.5px;color:var(--fs-ink)}
-.tm-box small{display:block;font-size:11.5px;line-height:1.35;color:var(--fs-ink-3)}
-.tm-box:has(input:checked){border-color:var(--fs-leaf);background:var(--fs-leaf-tint)}
-.tm-edit{margin-top:8px}
-.tm-edit summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:13px;font-weight:800;color:var(--fs-leaf)}
-.tm-edit button[type=submit]{margin-top:8px;min-height:44px;padding:0 16px}
-.tm-role{padding:2px 10px;border-radius:var(--fs-r-pill);font-size:11.5px;font-weight:800;background:var(--fs-leaf-tint);color:var(--fs-leaf)}
-.tm-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.tm-acts form{display:flex;gap:8px;flex:1 1 220px}
-.tm-acts input[type=password]{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1.5px solid var(--fs-line-strong);border-radius:12px;font:inherit;font-size:16px;background:var(--fs-surface);color:var(--fs-ink)}
-.tm-acts button{min-height:44px;padding:0 14px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
-</style></head><body>
+?><?php adminHead('Team'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('team', 'Team and access', $admin, null); ?>
 <div class="app-content">
@@ -189,7 +149,7 @@ catch (Throwable $e) { error_log('[FreshSupply] team list failed: ' . $e->getMes
           </form>
         </details>
         <div class="tm-acts">
-          <form method="post" onsubmit="return confirm('<?= $on ? 'Switch off ' . $h($p['username']) . '? They are signed out at once.' : 'Switch ' . $h($p['username']) . ' back on?' ?>')">
+          <form method="post" data-confirm="<?= $h(($on ? 'Switch off ' : 'Switch on ') . $p['username'] . '?') ?>" data-confirm-text="<?= $on ? 'They are signed out at once.' : 'They can sign in again.' ?>" data-confirm-ok="<?= $on ? 'Switch off' : 'Switch on' ?>"<?= $on ? ' data-confirm-danger' : '' ?>>
             <input type="hidden" name="do" value="<?= $on ? 'off' : 'on' ?>"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
             <button type="submit" class="<?= $on ? 'btn-outline' : 'btn-green' ?>"><?= $on ? 'Switch off' : 'Switch on' ?></button>
           </form>

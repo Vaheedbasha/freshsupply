@@ -57,37 +57,7 @@ try {
     $dbError = true;
 }
 $shopUrl = fs_site_url() . '/index.php';
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Unfinished carts</title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.app-content{max-width:820px;margin:0 auto}
-.cart-help{margin:0 0 6px;color:var(--fs-ink-2);font-size:14px;line-height:1.5}
-.cart-tabs{display:flex;gap:8px;margin:0 0 14px}
-.cart-tabs a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:var(--fs-r-pill);border:1px solid var(--fs-line-strong);background:var(--fs-surface);color:var(--fs-ink);font-weight:700;font-size:13.5px;text-decoration:none}
-.cart-tabs a.on{background:var(--fs-leaf);border-color:var(--fs-leaf);color:#fff}
-.cart-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
-.cart-item{display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--fs-surface);border:1px solid var(--fs-line);border-radius:var(--fs-r-card)}
-.cart-main{flex:1;min-width:0;line-height:1.4}
-.cart-who{font-weight:800;color:var(--fs-ink)}
-.cart-who small{font-weight:600;color:var(--fs-ink-3);margin-left:6px}
-.cart-things{font-size:13px;color:var(--fs-ink-2);margin-top:2px;overflow-wrap:anywhere}
-.cart-meta{font-size:12px;color:var(--fs-ink-3);margin-top:3px}
-.cart-meta b{color:var(--fs-leaf)}
-.cart-acts{display:flex;gap:8px;flex:0 0 auto;align-items:center}
-.cart-acts form{margin:0}
-.btn-wa{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:var(--fs-r-ctl);background:#128C4A;color:#fff;font-weight:800;font-size:14px;text-decoration:none}
-.btn-wa:hover{color:#fff;background:#0F7A40}
-.cart-acts .btn-outline{min-height:42px;padding:0 12px;font-size:13px;font-weight:700}
-.cart-empty{text-align:center;color:var(--fs-ink-3);padding:26px 16px}
-@media (max-width:560px){.cart-item{flex-wrap:wrap}.cart-acts{width:100%}.cart-acts .btn-wa{flex:1;justify-content:center}}
-</style></head><body>
+?><?php adminHead('Unfinished carts'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('carts', 'Unfinished carts', $admin, $pendingCount); ?>
 <div class="app-content">

@@ -76,26 +76,7 @@ $q = db()->prepare('SELECT email FROM admins WHERE id = ?');
 $q->execute([$admin['id']]);
 $recovery = (string)$q->fetchColumn();
 $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: My account</title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.sec-card{max-width:560px}
-.sec-card p{line-height:1.55;color:var(--fs-ink-2)}
-.sec-card code{background:var(--fs-surface-2);color:var(--fs-ink);padding:2px 6px;border-radius:6px;word-break:break-all}
-.sec-card input[type=text]{min-height:44px;padding:0 12px;font-size:16px;width:180px;max-width:100%}
-.sec-card form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.sec-card button{min-height:44px;padding:0 18px}
-.sec-card .setup-key{font-size:18px;letter-spacing:1px}
-.sec-card input[type=email],.sec-card input[type=password]{min-height:44px;padding:0 12px;font-size:16px;width:100%}
-.sec-card + .sec-card{margin-top:14px}
-</style></head><body>
+?><?php adminHead('My account'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('security', 'My account', $admin); ?>
 <div class="app-content"><?php adminHelp('security'); ?>

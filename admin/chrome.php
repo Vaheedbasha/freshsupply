@@ -107,6 +107,30 @@ function adminHelp(string $key): void
 }
 
 /**
+ * The start of every signed-in admin page: the Tabler UI kit (MIT licence, pinned version),
+ * then our own skin, then the script that draws our dialogs and messages.
+ */
+function adminHead(string $title): void
+{
+    ?><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <title>FreshSupply Admin: <?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></title>
+  <?= fs_brand_icons() ?>
+  <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.documentElement.setAttribute('data-bs-theme','dark');}catch(e){}</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.5/dist/css/tabler.min.css" integrity="sha256-uNj6NW97d4rpywd1zEkzwBWNRWIV/pLHw2cXlAM4MQY=" crossorigin="anonymous">
+  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
+  <script src="<?= htmlspecialchars(assetUrl('assets/js/admin-ui.js', true)) ?>" defer></script>
+</head>
+<body>
+    <?php
+}
+
+/**
  * Print the top bar, side menu and phone tab bar.
  *
  * @param string   $active       key of the current page, as in adminNavItems()
@@ -136,25 +160,26 @@ function adminChrome(string $active, string $title, array $admin, ?int $pendingC
 
 <header class="app-bar">
   <div class="app-bar-left">
-    <div class="app-bar-logo" aria-hidden="true"><img src="<?= $h(assetUrl('assets/images/icons/icon-192.png', true)) ?>" alt="" width="36" height="36"></div>
-    <div class="app-bar-title">FreshSupply <span class="app-bar-page"><?= $h($title) ?></span></div>
+    <div class="app-bar-logo" aria-hidden="true"><img src="<?= $h(assetUrl('assets/images/icons/icon-192.png', true)) ?>" alt="" width="28" height="28"></div>
+    <div class="app-bar-title"><?= $h($title) ?></div>
   </div>
   <div class="app-bar-actions">
-    <a href="../index.php" class="app-bar-btn app-bar-store" target="_blank" rel="noopener"><?= adminIcon('store', 16) ?><span>View store</span></a>
-    <button class="app-bar-btn app-bar-icon dark-toggle-btn" id="adminThemeToggle" type="button" onclick="toggleAdminTheme()" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme">
+    <a href="../index.php" class="app-bar-btn app-bar-store" target="_blank" rel="noopener" aria-label="View store" title="View store"><?= adminIcon('store', 18) ?><span>View store</span></a>
+    <button class="app-bar-btn dark-toggle-btn" id="adminThemeToggle" type="button" onclick="toggleAdminTheme()" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme">
       <span class="theme-icon-moon"><?= adminIcon('moon', 18) ?></span><span class="theme-icon-sun"><?= adminIcon('sun', 18) ?></span>
     </button>
-    <a href="?logout=1" class="app-bar-btn app-bar-icon" aria-label="Log out" title="Log out"><?= adminIcon('logout', 18) ?></a>
+    <a href="security.php" class="app-bar-me" aria-label="My account" title="My account"><?= $h(mb_strtoupper(mb_substr((string)$admin['username'], 0, 1))) ?></a>
   </div>
 </header>
 
 <aside class="sidebar-drawer" id="sidebarDrawer" aria-label="Admin menu">
   <div class="sidebar-header">
-    <div class="sidebar-avatar" aria-hidden="true"><?= adminIcon('user', 20) ?></div>
+    <img src="<?= $h(assetUrl('assets/images/icons/icon-192.png', true)) ?>" alt="" width="32" height="32">
     <div class="sidebar-user-info">
       <div class="sidebar-user-name"><?= $h($admin['username']) ?></div>
       <div class="sidebar-user-role"><?= $h($role) ?></div>
     </div>
+    <a href="?logout=1" class="sidebar-logout-btn"><?= adminIcon('logout', 16) ?> Log out</a>
   </div>
   <nav class="sidebar-nav">
     <?php $group = ''; foreach ($items as $it): ?>
@@ -167,9 +192,6 @@ function adminChrome(string $active, string $title, array $admin, ?int $pendingC
     </a>
     <?php endforeach; ?>
   </nav>
-  <div class="sidebar-footer">
-    <a href="?logout=1" class="sidebar-logout-btn"><?= adminIcon('logout', 18) ?> Log out</a>
-  </div>
 </aside>
 
 <nav class="tab-bar" aria-label="Admin sections">
@@ -190,7 +212,7 @@ function adminChrome(string $active, string $title, array $admin, ?int $pendingC
     <?php
 }
 
-/** Theme script for the admin: runs once the page body exists. Put it right after <body>. */
+/** Theme script for the admin: runs once the page body exists. adminHead() is followed by this. */
 function adminThemeInit(): void
 {
     ?>
@@ -198,16 +220,17 @@ function adminThemeInit(): void
     <?php
 }
 
-/** Toggle button behaviour. Put it once near the end of the page. */
+/** Theme button and the menu sheet. Put it once near the end of the page. */
 function adminThemeScript(): void
 {
     ?>
 <script>
 function syncAdminThemeButton(){
   var dark=document.body.classList.contains('dark-mode');
+  document.documentElement.setAttribute('data-bs-theme',dark?'dark':'light');
   var b=document.getElementById('adminThemeToggle');
   if(b){b.setAttribute('aria-pressed',dark?'true':'false');b.setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');}
-  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#17261D':'#1F3A2A');
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#182433':'#ffffff');
 }
 function toggleAdminTheme(){
   document.body.classList.toggle('dark-mode');
@@ -216,18 +239,13 @@ function toggleAdminTheme(){
   if(typeof window.onAdminThemeChange==='function')window.onAdminThemeChange();
 }
 syncAdminThemeButton();
-if(typeof window.toggleSidebar!=='function'){
-  window.toggleSidebar=function(){
-    document.getElementById('sidebarDrawer').classList.toggle('open');
-    document.getElementById('sidebarOverlay').classList.toggle('show');
-  };
-  document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'){
-      document.getElementById('sidebarDrawer').classList.remove('open');
-      document.getElementById('sidebarOverlay').classList.remove('show');
-    }
-  });
-}
+window.toggleSidebar=function(force){
+  var d=document.getElementById('sidebarDrawer'),o=document.getElementById('sidebarOverlay');
+  var open=typeof force==='boolean'?force:!d.classList.contains('open');
+  d.classList.toggle('open',open);o.classList.toggle('show',open);
+  document.body.classList.toggle('ui-locked',open);
+};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.querySelector('.sidebar-drawer.open'))window.toggleSidebar(false);});
 </script>
     <?php
 }

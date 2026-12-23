@@ -108,49 +108,7 @@ try {
     $dbError = true;
 }
 $today = date('Y-m-d');
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Offers</title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.app-content{max-width:760px;margin:0 auto}
-.off-help{margin:0 0 14px;color:var(--fs-ink-2);font-size:14px;line-height:1.5}
-.off-form{display:grid;gap:12px;grid-template-columns:1fr 1fr}
-.off-form .full{grid-column:1/-1}
-.off-form label{display:block;font-size:13px;font-weight:700;color:var(--fs-ink-2);margin-bottom:4px}
-.off-form input,.off-form select{width:100%;min-height:44px;padding:0 12px;font-size:16px;border:1px solid var(--fs-line-strong);border-radius:var(--fs-r-ctl);background:var(--fs-surface);color:var(--fs-ink)}
-.off-form .hint{font-size:12px;color:var(--fs-ink-3);margin-top:4px}
-.off-form button{min-height:46px;font-weight:800}
-.off-prev{margin:14px 0 0;padding:12px 14px;border-radius:var(--fs-r-card);background:var(--fs-surface-2);color:var(--fs-ink);font-size:14px}
-.off-prev b{color:var(--fs-leaf)}
-.off-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
-.off{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--fs-surface);border:1px solid var(--fs-line);border-radius:var(--fs-r-card)}
-.off.is-off{background:var(--fs-surface-2);opacity:.85}
-.off-main{flex:1;min-width:0;line-height:1.35}
-.off-title{font-weight:800;color:var(--fs-ink);overflow-wrap:anywhere}
-.off-title span{color:var(--fs-leaf);margin-left:6px}
-.off-meta{font-size:12px;color:var(--fs-ink-3);margin-top:2px}
-.pill{display:inline-block;padding:2px 9px;border-radius:var(--fs-r-pill);font-size:11px;font-weight:800;border:1px solid currentColor;white-space:nowrap;margin-left:6px}
-.pill.ok{color:var(--st-confirmed-fg);background:var(--st-confirmed-bg)}
-.pill.off{color:var(--st-failed-fg);background:var(--st-failed-bg)}
-.pill.wait{color:var(--st-pending-fg);background:var(--st-pending-bg)}
-.off-acts{display:flex;gap:8px;flex:0 0 auto}
-.off-acts form{margin:0}
-.off-acts button{min-height:40px;padding:0 14px;font-size:14px;font-weight:700}
-.off-empty{margin-top:14px;text-align:center;color:var(--fs-ink-3);padding:24px 16px}
-@media (max-width:560px){
-  .off-form{grid-template-columns:1fr}
-  .off{flex-wrap:wrap}
-  .off-acts{width:100%}
-  .off-acts form{flex:1}
-  .off-acts button{width:100%}
-}
-</style></head><body>
+?><?php adminHead('Offers'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('offers', 'Offers', $admin, null); ?>
 <div class="app-content">
@@ -223,7 +181,7 @@ $today = date('Y-m-d');
           <input type="hidden" name="do" value="toggle"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
           <button type="submit" class="<?= $on ? 'btn-outline' : 'btn-green' ?>"><?= $on ? 'Switch off' : 'Switch on' ?></button>
         </form>
-        <form method="post" action="offers.php" data-msg="<?= $h('Delete the offer "' . $r['title'] . '"? This cannot be undone.') ?>" onsubmit="return confirm(this.dataset.msg)">
+        <form method="post" action="offers.php" data-confirm="<?= $h('Delete the offer "' . $r['title'] . '"?') ?>" data-confirm-text="This cannot be undone." data-confirm-ok="Delete" data-confirm-danger>
           <input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
           <button type="submit" class="btn-outline">Delete</button>
         </form>

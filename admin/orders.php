@@ -148,22 +148,7 @@ $statusOptions = ['confirmed','out_for_delivery','delivered','failed'];
 $vegChoices = [];   // for "Change order": what can be added
 try { $vegChoices = db()->query('SELECT veg_id AS id, name, unit FROM vegetables WHERE is_available = 1 ORDER BY name')->fetchAll(PDO::FETCH_ASSOC); }
 catch (Throwable $e) { error_log('[FreshSupply] vegetable list for order changes failed: ' . $e->getMessage()); }
-?><!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>FreshSupply Admin: Orders</title>
-  <?= fs_brand_icons() ?>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/admin-app.css">
-  <style>
-    .app-content { max-width: 1280px; margin: 0 auto; }
-  </style>
-  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-</head>
-<body>
+?><?php adminHead('Orders'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('orders', 'Orders', $admin, $pendingCount); ?>
 
@@ -174,12 +159,18 @@ catch (Throwable $e) { error_log('[FreshSupply] vegetable list for order changes
     <div class="app-alert <?= strpos($msg, 'successfully') !== false ? 'app-alert-success' : 'app-alert-error' ?>"><?= htmlspecialchars($msg) ?></div>
   <?php endif; ?>
 
-  <div class="card">
+  <div class="card orders-card">
     <div class="orders-toolbar">
       <h2>Orders <span class="order-count"><?= number_format($totalOrders) ?> <?= $filtersOn ? 'shown' : 'total' ?></span></h2>
       <a class="carts-link" href="carts.php">Unfinished carts</a>
     </div>
 
+    <div class="chip-row" role="group" aria-label="Status">
+      <a class="chip<?= $statusF === '' ? ' on' : '' ?>" href="<?= pageQuery(['status' => '', 'page' => 1]) ?>">All <b><?= array_sum($statusCounts) ?></b></a>
+      <?php foreach ($validStatuses as $st): $n = $statusCounts[$st] ?? 0; if ($n === 0 && $statusF !== $st && !in_array($st, ['pending','confirmed','delivered'], true)) continue; ?>
+        <a class="chip chip-<?= $st ?><?= $statusF === $st ? ' on' : '' ?>" href="<?= pageQuery(['status' => $st, 'page' => 1]) ?>"><?= ucfirst(str_replace('_', ' ', $st)) ?> <b><?= $n ?></b></a>
+      <?php endforeach; ?>
+    </div>
     <form class="orders-filters<?= ($payF !== '' || $whenF !== '' || $sortF !== 'new') ? ' open' : '' ?>" method="GET" id="filterForm" action="orders.php">
       <input type="hidden" name="status" value="<?= htmlspecialchars($statusF) ?>">
       <input type="hidden" name="when" value="<?= htmlspecialchars($whenF) ?>">
@@ -207,12 +198,6 @@ catch (Throwable $e) { error_log('[FreshSupply] vegetable list for order changes
     <div class="chip-row" role="group" aria-label="Delivery date">
       <?php foreach ([''=>'Any date','today'=>'Deliver today','tomorrow'=>'Deliver tomorrow','week'=>'Next 7 days'] as $k => $label): ?>
         <a class="chip<?= $whenF === $k ? ' on' : '' ?>" href="<?= pageQuery(['when' => $k, 'page' => 1]) ?>"<?= $whenF === $k ? ' aria-current="true"' : '' ?>><?= $label ?></a>
-      <?php endforeach; ?>
-    </div>
-    <div class="chip-row" role="group" aria-label="Status">
-      <a class="chip<?= $statusF === '' ? ' on' : '' ?>" href="<?= pageQuery(['status' => '', 'page' => 1]) ?>">All <b><?= array_sum($statusCounts) ?></b></a>
-      <?php foreach ($validStatuses as $st): $n = $statusCounts[$st] ?? 0; if ($n === 0 && $statusF !== $st && !in_array($st, ['pending','confirmed','delivered'], true)) continue; ?>
-        <a class="chip chip-<?= $st ?><?= $statusF === $st ? ' on' : '' ?>" href="<?= pageQuery(['status' => $st, 'page' => 1]) ?>"><?= ucfirst(str_replace('_', ' ', $st)) ?> <b><?= $n ?></b></a>
       <?php endforeach; ?>
     </div>
     <div class="list-summary">
@@ -329,7 +314,7 @@ catch (Throwable $e) { error_log('[FreshSupply] vegetable list for order changes
                     ?>
                     <tr><td style="font-weight:600;"><?= htmlspecialchars($name) ?></td><td><?= $qty ?> <?= htmlspecialchars($unit) ?></td><td>₹<?= fs_money($price) ?></td><td class="item-line-total">₹<?= fs_money($lineTotal) ?></td></tr>
                     <?php endforeach; ?>
-                    <tr style="border-top:2px solid var(--md-outline-variant);"><td colspan="3" style="font-weight:700;color:var(--md-on-surface-variant);">Subtotal</td><td style="font-weight:700;">₹<?= fs_money($o['subtotal']) ?></td></tr>
+                    <tr class="items-sub"><td colspan="3" style="font-weight:700;color:var(--md-on-surface-variant);">Subtotal</td><td style="font-weight:700;">₹<?= fs_money($o['subtotal']) ?></td></tr>
                     <?php if ((float)$o['transport'] > 0): ?><tr><td colspan="3" style="color:var(--md-on-surface-variant);">Delivery Fee</td><td style="font-weight:600;">₹<?= fs_money($o['transport']) ?></td></tr><?php endif; ?>
                     <tr><td colspan="3" style="font-weight:700;border-top:1px solid var(--md-outline-variant);">Total</td><td style="font-weight:700;color:var(--md-primary);">₹<?= fs_money($o['total']) ?></td></tr>
                   </tbody>
@@ -437,24 +422,10 @@ catch (Throwable $e) { error_log('[FreshSupply] vegetable list for order changes
   </div>
 </div>
 
-<!-- Toast -->
-<div class="app-toast" id="adminToast"></div>
-
 <!-- Refresh Banner -->
 <div id="refreshBanner" onclick="location.reload()">New orders detected. Tap to refresh</div>
 
 <script>
-// ── Sidebar Toggle ──
-function toggleSidebar() {
-  document.getElementById('sidebarDrawer').classList.toggle('open');
-  document.getElementById('sidebarOverlay').classList.toggle('show');
-}
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') {
-    document.getElementById('sidebarDrawer').classList.remove('open');
-    document.getElementById('sidebarOverlay').classList.remove('show');
-  }
-});
 
 // ── WhatsApp the customer: the message is written for the order's current status; you only press send ──
 function sendWhatsApp(card) {
@@ -484,9 +455,12 @@ function quickConfirm(card) {
   const btn = card.querySelector('.btn-status-update');
   if (!sel || !btn) return;
   sel.value = 'confirmed';
-  updateOrderStatus(btn, card.dataset.orderId);
   const q = card.querySelector('.order-quick');
-  if (q) q.remove();
+  if (q) q.classList.add('is-busy');
+  updateOrderStatus(btn, card.dataset.orderId).then(() => {
+    const msg = card.querySelector('.status-msg');
+    if (msg.classList.contains('error')) { if (q) q.classList.remove('is-busy'); showToast(msg.textContent); }
+  });
 }
 
 // ── Toggle Order Detail ──
@@ -550,6 +524,7 @@ async function updateOrderStatus(btn, orderId) {
     if (data.success) {
       msgEl.textContent = data.message || 'Status updated!';
       msgEl.className = 'status-msg success';
+      cardEl.dataset.status = newStatus;
       if (newStatus === 'delivered') {
         const card0 = btn.closest('.order-card');
         card0.dataset.status = 'delivered';
@@ -617,52 +592,25 @@ document.addEventListener('change', function(e) {
   }
 });
 
-// ── Confirm Admin Cancel ──
-function confirmAdminCancel(orderId, btn) {
-  // Create MD3 dialog
-  const backdrop = document.createElement('div');
-  backdrop.className = 'fs-dialog-backdrop';
-  const dialog = document.createElement('div');
-  dialog.className = 'fs-dialog';
-  dialog.innerHTML = `
-        <div class="fs-dialog-title">Cancel Order</div>
-    <div class="fs-dialog-msg">Are you sure you want to cancel <strong>${orderId}</strong>? This action cannot be undone.</div>
-    <div class="fs-dialog-actions">
-      <button class="fs-dialog-btn fs-dialog-cancel" id="dlgCancel">No, Keep</button>
-      <button class="fs-dialog-btn fs-dialog-confirm" id="dlgConfirm">Yes, Cancel</button>
-    </div>
-  `;
-  document.body.appendChild(backdrop);
-  document.body.appendChild(dialog);
-
-  requestAnimationFrame(() => {
-    backdrop.classList.add('visible');
-    dialog.classList.add('visible');
-  });
-
-  const close = () => { backdrop.classList.remove('visible'); dialog.classList.remove('visible'); setTimeout(() => { backdrop.remove(); dialog.remove(); }, 250); };
-
-  document.getElementById('dlgCancel').onclick = close;
-  document.getElementById('dlgConfirm').onclick = async () => {
-    close();
-    try {
-      const res = await fetch('../api/admin-orders.php?action=status', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ order_id: orderId, status: 'cancelled' })
-      });
-      const data = await res.json();
-      if (data.success) {
-        const card = btn.closest('.order-card');
-        const badge = card.querySelector('.order-card-badge');
-        if (badge) { badge.textContent = 'Cancelled'; badge.style.background = 'var(--fs-danger-bg)'; badge.style.color = 'var(--fs-danger)'; }
-        btn.style.display = 'none';
-        showToast('Order cancelled');
-      } else {
-        showToast('' + (data.message || 'Cancel failed'));
-      }
-    } catch(e) { showToast('Cancel failed: ' + (e.message || 'unknown error')); console.error('Cancel error:', e); }
-  };
+// ── Cancel an order, after asking ──
+async function confirmAdminCancel(orderId, btn) {
+  const yes = await adminConfirm({ title: 'Cancel order ' + orderId + '?', text: 'This cannot be undone.', ok: 'Cancel order', cancel: 'Keep it', danger: true });
+  if (!yes) return;
+  try {
+    const res = await fetch('../api/admin-orders.php?action=status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: orderId, status: 'cancelled' })
+    });
+    const data = await res.json();
+    if (!data.success) { adminToast(data.message || 'Cancel failed', 'bad'); return; }
+    const card = btn.closest('.order-card');
+    card.dataset.status = 'cancelled';
+    const badge = card.querySelector('.order-card-badge');
+    if (badge) { badge.textContent = 'Cancelled'; badge.style.background = 'var(--st-failed-bg)'; badge.style.color = 'var(--st-failed-fg)'; }
+    btn.style.display = 'none';
+    adminToast('Order cancelled');
+  } catch (e) { adminToast('Cancel failed. Check the connection.', 'bad'); }
 }
 
 // ── CSV Export ──
@@ -775,17 +723,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const said = sessionStorage.getItem('fs_order_changed');
   if (!said) return;
   sessionStorage.removeItem('fs_order_changed');
-  alert(said);
+  adminToast(said);
 });
 
-function showToast(msg) {
-  const t = document.getElementById('adminToast');
-  if (!t) return;
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(t._hide);
-  t._hide = setTimeout(() => t.classList.remove('show'), 2500);
-}
+function showToast(msg) { adminToast(msg); }
 
 // ── Auto-refresh: detect new orders ──
 (function() {

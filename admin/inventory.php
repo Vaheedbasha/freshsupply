@@ -130,58 +130,7 @@ try {
     $dbError = true;
 }
 $tabs = ['all' => 'All', 'in' => 'In stock', 'low' => 'Low', 'out' => 'Out of stock', 'uncounted' => 'Not counted'];
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Inventory</title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= $h(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.app-content{max-width:960px;margin:0 auto}
-.inv-note{font-size:13px;color:var(--fs-ink-2);margin:0 0 12px}
-.inv-note a{color:var(--fs-leaf);font-weight:700}
-.inv-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;margin-bottom:10px}
-.inv-tabs::-webkit-scrollbar{display:none}
-.inv-tabs a{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:var(--fs-r-pill);border:1px solid var(--fs-line-strong);color:var(--fs-ink-2);font-weight:700;font-size:13px;text-decoration:none}
-.inv-tabs a.on{background:var(--fs-leaf);border-color:var(--fs-leaf);color:var(--fs-on-leaf)}
-.inv input,.inv-search{min-height:44px;padding:0 12px;font-size:16px;border:1px solid var(--fs-line-strong);border-radius:10px;background:var(--fs-surface);color:var(--fs-ink)}
-.inv-search{width:100%;border-radius:var(--fs-r-pill)}
-.inv-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
-.inv{padding:0;background:var(--fs-surface);border:1px solid var(--fs-line);border-left:5px solid var(--st-confirmed-fg);border-radius:var(--fs-r-card);box-shadow:var(--fs-shadow-1);scroll-margin-top:76px}
-.inv.low{border-left-color:var(--st-pending-fg)} .inv.out{border-left-color:var(--st-failed-fg)}
-.inv[hidden]{display:none}
-.inv-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:6px 12px;cursor:pointer;list-style:none}
-.inv-head::after{content:"";width:7px;height:7px;border:solid var(--fs-ink-3);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 3px 4px;flex:0 0 auto}
-.inv-more[open] .inv-head::after{transform:rotate(225deg);margin-bottom:-3px}
-.inv-body{padding:0 12px 10px}
-.inv-name{font-weight:800;color:var(--fs-ink);overflow-wrap:anywhere}
-.inv-qty{margin-left:auto;font-weight:800;font-size:18px;color:var(--fs-ink);white-space:nowrap}
-.inv-qty.none{font-size:13px;color:var(--fs-ink-3)}
-.inv-sub{font-size:12px;color:var(--fs-ink-3);margin:2px 0 8px}
-.pill{display:inline-block;padding:2px 9px;border-radius:var(--fs-r-pill);font-size:11px;font-weight:800;border:1px solid currentColor;white-space:nowrap}
-.pill.ok{color:var(--st-confirmed-fg);background:var(--st-confirmed-bg)}
-.pill.low{color:var(--st-pending-fg);background:var(--st-pending-bg)}
-.pill.out{color:var(--st-failed-fg);background:var(--st-failed-bg)}
-.inv form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
-.inv form:last-child{margin-bottom:0}
-.inv .amount{flex:1 1 120px;min-width:0;max-width:170px}
-.inv .min{width:96px}
-.inv label{font-size:13px;font-weight:700;color:var(--fs-ink-2)}
-.inv button{min-height:44px;padding:0 14px;font-size:14px;font-weight:700}
-.inv-extra{justify-content:space-between}
-.inv-empty{margin-top:14px;text-align:center;color:var(--fs-ink-3);padding:28px 16px}
-.inv-history ul{list-style:none;margin:10px 0 0;padding:0}
-.inv-history li{padding:8px 0;border-top:1px solid var(--fs-line);font-size:13px;color:var(--fs-ink)}
-.inv-history li span{display:block;font-size:12px;color:var(--fs-ink-3)}
-.inv-history summary{cursor:pointer;font-weight:800;color:var(--fs-ink);min-height:32px}
-@media (max-width:560px){
-  .inv .amount{flex-basis:100%;max-width:none}
-  .inv form.inv-change button{flex:1}
-}
-</style></head><body>
+?><?php adminHead('Inventory'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('inventory', 'Stock', $admin, null); ?>
 <div class="app-content">

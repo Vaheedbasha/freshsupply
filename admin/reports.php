@@ -91,38 +91,7 @@ if (isset($_GET['csv'])) {
     exit;
 }
 $self = fn(array $x = []) => 'reports.php?' . http_build_query(array_filter(array_merge(['view' => $view, 'from' => $view === 'day' ? $from : '', 'to' => $view === 'day' ? $to : ''], $x), 'strlen'));
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Reports</title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.app-content{max-width:860px;margin:0 auto}
-.rp-tabs{display:flex;gap:6px;margin-bottom:10px}
-.rp-tabs a{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:var(--fs-r-pill);border:1px solid var(--fs-line-strong);color:var(--fs-ink-2);font-weight:700;font-size:14px;text-decoration:none;background:var(--fs-surface)}
-.rp-tabs a.on{background:var(--fs-leaf);border-color:var(--fs-leaf);color:var(--fs-on-leaf)}
-.rp-range{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:12px}
-.rp-range label{display:grid;gap:3px;font-size:12px;font-weight:700;color:var(--fs-ink-3)}
-.rp-range input{min-height:44px;padding:0 10px;border:1.5px solid var(--fs-line-strong);border-radius:12px;font:inherit;font-size:15px;background:var(--fs-surface);color:var(--fs-ink)}
-.rp-range button,.rp-dl{min-height:44px;padding:0 16px;border-radius:12px;font:inherit;font-weight:700;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
-.rp-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
-.rp-k{padding:12px;border:1px solid var(--fs-line);border-radius:var(--fs-r-card);background:var(--fs-surface-2)}
-.rp-k b{display:block;font-size:20px;font-weight:800;color:var(--fs-ink);line-height:1.15}
-.rp-k span{display:block;margin-top:3px;font-size:12px;color:var(--fs-ink-3)}
-.rp-table{width:100%;border-collapse:collapse;font-size:14px}
-.rp-table th{white-space:nowrap;text-align:left;padding:8px 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--fs-ink-3);border-bottom:1px solid var(--fs-line)}
-.rp-table td{padding:10px 6px;border-bottom:1px solid var(--fs-line);color:var(--fs-ink)}
-.rp-table .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rp-table tfoot td{font-weight:800;border-bottom:0}
-.rp-bar{display:block;height:6px;margin-top:5px;border-radius:3px;background:var(--fs-leaf);opacity:.75}
-.rp-two{display:grid;gap:16px}
-.rp-empty{padding:18px 4px;color:var(--fs-ink-3);font-size:14px}
-@media (min-width:768px){.rp-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.rp-two{grid-template-columns:1fr 1fr}}
-</style></head><body>
+?><?php adminHead('Reports'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('reports', 'Reports', $admin, null); ?>
 <div class="app-content">

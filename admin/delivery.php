@@ -71,58 +71,10 @@ $byPin = function (array $list): array {
 };
 $due = fn(array $list) => array_sum(array_map(fn($s) => (float)$s['total'], $list));
 $totalDue = $due($current);
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Route list</title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.app-content{max-width:760px;margin:0 auto}
-.rt-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.rt-tabs{display:flex;gap:6px}
-.rt-tabs a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:var(--fs-r-pill);border:1px solid var(--fs-line-strong);color:var(--fs-ink-2);font-weight:700;font-size:14px;text-decoration:none;background:var(--fs-surface)}
-.rt-tabs a.on{background:var(--fs-leaf);border-color:var(--fs-leaf);color:var(--fs-on-leaf)}
-.rt-sum{margin-left:auto;font-size:13px;color:var(--fs-ink-3);font-weight:600}
-.rt-pin{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 8px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--fs-ink-3)}
-.rt-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.rt-stop{padding:14px;border:1px solid var(--fs-line);border-radius:var(--fs-r-card);background:var(--fs-surface)}
-.rt-stop.is-out{border-color:var(--st-out-fg)}
-.rt-stop.is-done{opacity:.6}
-.rt-row1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-.rt-name{font-size:16px;font-weight:800;color:var(--fs-ink);overflow-wrap:anywhere}
-.rt-id{font-size:12px;color:var(--fs-ink-3);font-weight:600}
-.rt-st{flex:none;padding:2px 10px;border-radius:var(--fs-r-pill);font-size:11.5px;font-weight:800}
-.rt-addr{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--fs-ink-2);overflow-wrap:anywhere}
-.rt-items{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--fs-ink-3);overflow-wrap:anywhere}
-.rt-note{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:var(--st-pending-bg);color:var(--st-pending-fg);font-size:13px;font-weight:600;overflow-wrap:anywhere}
-.rt-due{margin-top:8px;font-size:15px;font-weight:800;color:var(--fs-ink)}
-.rt-due small{font-weight:600;color:var(--fs-ink-3);font-size:12.5px}
-.rt-slot{display:inline-block;margin:6px 0 0;padding:3px 10px;border-radius:999px;background:var(--fs-leaf-tint);color:var(--fs-leaf);font-size:13px;font-weight:800}
-.rt-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.rt-links a,.rt-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 10px;border-radius:12px;border:1.5px solid var(--fs-line-strong);background:var(--fs-surface);color:var(--fs-ink);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
-.rt-acts{display:grid;gap:8px;margin-top:8px}
-.rt-btn.go{background:var(--fs-leaf);border-color:var(--fs-leaf);color:var(--fs-on-leaf);min-height:50px;font-size:15px}
-.rt-btn[disabled]{opacity:.55}
-.rt-pay{display:none;margin-top:10px;padding:12px;border-radius:12px;background:var(--fs-surface-2)}
-.rt-pay.open{display:block}
-.rt-pay label.opt{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;margin:0 0 8px;border:1.5px solid var(--fs-line-strong);border-radius:12px;background:var(--fs-surface);font-weight:700;font-size:15px}
-.rt-pay input[type=radio]{width:20px;height:20px}
-.rt-pay input[type=text]{width:100%;min-height:46px;padding:0 12px;border:1.5px solid var(--fs-line-strong);border-radius:12px;font:inherit;font-size:16px;margin-bottom:8px;background:var(--fs-surface);color:var(--fs-ink)}
-.rt-pay input[type=file]{width:100%;margin-bottom:8px;font-size:14px}
-.rt-upi{display:none}
-.rt-msg{margin-top:8px;font-size:13px;font-weight:700;min-height:18px}
-.rt-empty{padding:30px 10px;text-align:center;color:var(--fs-ink-3);font-size:15px}
-.rt-late{margin-top:22px;border-top:1px solid var(--fs-line)}
-.rt-late>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 2px;font-size:15px;font-weight:800;color:var(--fs-ink)}
-.rt-late>summary small{font-weight:600;color:var(--fs-ink-3);font-size:13px}
-</style></head><body>
+?><?php adminHead('Route list'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('delivery', 'Route list', $admin, null); ?>
-<div class="app-content">
+<div class="app-content route">
   <?php adminHelp('delivery'); ?>
   <div class="rt-top">
     <nav class="rt-tabs" aria-label="Day">

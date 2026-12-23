@@ -84,41 +84,7 @@ $settingMeta = [
     'order_notify_email'     => ['label' => 'Email new orders to', 'type' => 'text', 'default' => '', 'hint' => 'Owners who get an email for every new order and cancellation. Separate several addresses with commas. Blank: the shop mailbox (SMTP_USER).'],
     'supplier_whatsapp'      => ['label' => 'WhatsApp Number (with country code)', 'type' => 'text', 'default' => '9999999999', 'hint' => 'Include country code, e.g. 9999999999'],
 ];
-?><!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>FreshSupply Admin: Settings</title>
-  <?= fs_brand_icons() ?>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/admin-app.css">
-  <style>
-    .app-content { max-width: 900px; margin: 0 auto; padding: 24px; }
-    .card { background: var(--fs-surface); border-radius: 14px; padding: 24px; margin-bottom: 24px; }
-    .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 18px; color: var(--fs-ink); }
-    .alert-success { background: var(--fs-leaf-tint); color: var(--fs-leaf); padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; font-weight: 500; }
-    .alert-error { background: var(--fs-danger-bg); color: var(--fs-danger); padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; font-weight: 500; }
-    @keyframes fadeIn { from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)} }
-    .form-group { margin-bottom: 16px; }
-    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--fs-ink); margin-bottom: 5px; }
-    .form-group .hint { font-size: 11px; color: var(--fs-ink-3); margin-top: 3px; }
-    .form-control { width: 100%; max-width: 400px; height: 44px; padding: 0 14px; border: 1.5px solid var(--fs-line-strong); border-radius: 9px; font-family: inherit; font-size: 14px; outline: none; transition: border-color 0.2s; background: var(--fs-surface); }
-    .form-control:focus { border-color: var(--fs-leaf); }
-    select.form-control { cursor: pointer; appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236B7280' d='M1.41 0L6 4.58 10.59 0 12 1.41l-6 6-6-6z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
-    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
-    .btn-green { background: var(--fs-leaf); color: var(--fs-on-leaf); border: none; padding: 12px 28px; border-radius: 10px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
-    .btn-green:hover { background: var(--fs-leaf-dark); }
-    .btn-green:active { transform: scale(0.98); }
-    .section-title { font-size: 14px; font-weight: 700; color: var(--fs-leaf); margin: 24px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--fs-line); text-transform: uppercase; letter-spacing: 0.5px; }
-    @media (max-width: 768px) { .card { padding: 16px; } .card h2 { font-size: 14px; } .form-control { max-width: 100%; height: 46px; } }
-    @media (max-width: 480px) { .card { padding: 12px; } .btn-green { width: 100%; justify-content: center; } .section-title { font-size: 13px; } }
-  </style>
-  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-</head>
-<body>
+?><?php adminHead('Settings'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('settings', 'Settings', $admin, null); ?>
 
@@ -303,7 +269,7 @@ $settingMeta = [
       </div>
     </div>
 
-    <div style="text-align:right;margin-bottom:20px;">
+    <div class="save-bar">
       <button type="submit" name="save_settings" class="btn-green">Save All Settings</button>
     </div>
   </form>
@@ -317,17 +283,6 @@ $settingMeta = [
 </div>
 
 <script>
-// ── Sidebar Toggle ──
-function toggleSidebar() {
-  document.getElementById('sidebarDrawer').classList.toggle('open');
-  document.getElementById('sidebarOverlay').classList.toggle('show');
-}
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') {
-    document.getElementById('sidebarDrawer').classList.remove('open');
-    document.getElementById('sidebarOverlay').classList.remove('show');
-  }
-});
 
 // ── Update sidebar badge ──
 (function() {

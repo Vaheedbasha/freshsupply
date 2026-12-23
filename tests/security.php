@@ -565,7 +565,7 @@ t('admin login uses the design system: no gradient, shadow, Poppins, emoji or ol
         ok(stripos($html, $bad) === false, "admin login still contains: $bad");
     }
     ok(!preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2190}-\x{21FF}]/u', $html), 'admin login still contains an emoji or arrow glyph');
-    ok(strpos($html, 'fs-design.css') !== false && strpos($html, 'fs_dark_mode') !== false, 'admin login must load the tokens and follow the saved theme');
+    ok(strpos($html, 'fs-admin.css') !== false && strpos($html, 'fs_dark_mode') !== false, 'admin login must load the tokens and follow the saved theme');
     ok(stripos($html, 'noindex') !== false, 'admin login should not be indexed');
     ok(strpos($html, 'role="alert"') === false, 'no error should show on a plain GET');
 });
@@ -792,7 +792,7 @@ t('admin pages use the shared chrome, the admin skin and the design tokens', fun
     foreach (array_slice($adminFiles, 0, 5) as $f) {
         $src = file_get_contents(BASEPATH_T . '/' . $f);
         ok(strpos($src, 'adminChrome(') !== false, "$f must render adminChrome()");
-        ok(strpos($src, 'fs-admin.css') !== false, "$f must load fs-admin.css");
+        ok(strpos($src, 'adminHead(') !== false, "$f must start with adminHead()");
         foreach (['Poppins', 'linear-gradient', '#2E7D32', '#4CAF50', '#E53935'] as $bad) ok(stripos($src, $bad) === false, "$f still contains $bad");
     }
 });
@@ -801,7 +801,13 @@ t('admin skin has dark tokens and no gradient; chrome has the theme toggle and t
     ok(strpos($css, 'body.dark-mode') !== false, 'no dark tokens in fs-admin.css');
     ok(stripos($css, 'linear-gradient') === false, 'fs-admin.css must not use gradients');
     $chrome = file_get_contents(BASEPATH_T . '/admin/chrome.php');
+    foreach (['tabler.min.css', 'sha256-', 'fs-admin.css', 'admin-ui.js'] as $k) ok(strpos($chrome, $k) !== false, "adminHead() does not load $k");
     foreach (['adminThemeToggle', 'fs_dark_mode', 'window.toggleSidebar', 'class="tab-bar"'] as $k) ok(strpos($chrome, $k) !== false, "chrome.php missing $k");
+});
+t('admin never uses the browser pop-ups: our own dialog and messages instead', function () {
+    foreach (array_merge(glob(BASEPATH_T . '/admin/*.php'), [BASEPATH_T . '/assets/js/admin-ui.js']) as $f) {
+        ok(preg_match('/(?<![A-Za-z0-9_.$])(?:window\.)?(?:alert|confirm|prompt)\(/', file_get_contents($f)) === 0, basename($f) . ' still opens a browser pop-up');
+    }
 });
 t('signed-in admin pages render the app bar and tab bar', function () use ($BASE) {
     $a = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345');

@@ -82,54 +82,7 @@ try {
 }
 $pages = max(1, (int)ceil($total / $per));
 $tabs  = ['all' => 'All', 'active' => 'Active', 'unverified' => 'Not verified', 'off' => 'Switched off'];
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Customers</title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.app-content{max-width:960px;margin:0 auto}
-.cust-tools{display:flex;flex-direction:column;gap:10px}
-.cust-search{display:flex;gap:8px}
-.cust-search input[type=search]{flex:1;min-width:0;min-height:44px;padding:0 14px;font-size:16px;border:1px solid var(--fs-line-strong);border-radius:var(--fs-r-pill);background:var(--fs-surface);color:var(--fs-ink)}
-.cust-search button{min-height:44px;padding:0 18px}
-.cust-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
-.cust-tabs::-webkit-scrollbar{display:none}
-.cust-tabs a{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:var(--fs-r-pill);border:1px solid var(--fs-line-strong);color:var(--fs-ink-2);font-weight:700;font-size:13px;text-decoration:none;background:var(--fs-surface)}
-.cust-tabs a.on{background:var(--fs-leaf);border-color:var(--fs-leaf);color:var(--fs-on-leaf)}
-.cust-tabs a b{font-weight:800;opacity:.85}
-.cust-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
-.cust{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--fs-surface);border:1px solid var(--fs-line);border-radius:var(--fs-r-card);box-shadow:var(--fs-shadow-1)}
-.cust.is-off{background:var(--fs-surface-2)}
-.cust-av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--fs-leaf-tint);color:var(--fs-leaf)}
-.cust.is-off .cust-av{background:var(--fs-danger-bg);color:var(--fs-danger)}
-.cust-main{flex:1;min-width:0;line-height:1.35}
-.cust-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;color:var(--fs-ink)}
-.cust-name .nm{overflow-wrap:anywhere}
-.cust-link{color:var(--fs-ink);text-decoration:none}
-.cust-link:hover{color:var(--fs-leaf);text-decoration:underline}
-.cust-sub{font-size:13px;color:var(--fs-ink-2);overflow-wrap:anywhere}
-.cust-meta{font-size:12px;color:var(--fs-ink-3);margin-top:2px}
-.pill{display:inline-block;padding:2px 9px;border-radius:var(--fs-r-pill);font-size:11px;font-weight:800;border:1px solid currentColor;white-space:nowrap}
-.pill.ok{color:var(--st-confirmed-fg);background:var(--st-confirmed-bg)}
-.pill.off{color:var(--st-failed-fg);background:var(--st-failed-bg)}
-.pill.wait{color:var(--st-pending-fg);background:var(--st-pending-bg)}
-.cust form{margin:0;flex:0 0 auto}
-.cust form button{min-height:40px;padding:0 16px;font-size:14px;font-weight:700}
-.cust-empty{margin-top:14px;text-align:center;color:var(--fs-ink-3);padding:28px 16px}
-.cust-pager{display:flex;justify-content:center;align-items:center;gap:14px;margin:16px 0 4px;color:var(--fs-ink-2);font-size:14px}
-.cust-pager a{font-weight:700;color:var(--fs-leaf);text-decoration:none;padding:8px 12px}
-@media (max-width:560px){
-  .cust{flex-wrap:wrap}
-  .cust-main{flex-basis:calc(100% - 52px)}
-  .cust form{margin-left:52px;flex:1 1 100%}
-  .cust form button{width:100%}
-}
-</style></head><body>
+?><?php adminHead('Customers'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('customers', 'Customers', $admin, null); ?>
 <div class="app-content">
@@ -171,9 +124,7 @@ $tabs  = ['all' => 'All', 'active' => 'Active', 'unverified' => 'Not verified', 
         <div class="cust-sub"><?= $h($r['email']) ?><?= $r['phone'] !== '' ? ' &middot; ' . $h($r['phone']) : '' ?></div>
         <div class="cust-meta">Joined <?= $h($joined) ?> &middot; <?= $n ?> order<?= $n === 1 ? '' : 's' ?> &middot; <a class="cust-link" style="color:var(--fs-leaf);font-weight:700" href="customer.php?id=<?= (int)$r['id'] ?>">View details</a></div>
       </div>
-      <form method="post" action="customers.php<?= $h($keep()) ?>" data-msg="<?= $h($on
-          ? 'Switch off ' . $r['name'] . '? They will be signed out and cannot sign in until you switch them back on. Their orders are kept.'
-          : 'Switch ' . $r['name'] . ' back on? They will be able to sign in again.') ?>" onsubmit="return confirm(this.dataset.msg)">
+      <form method="post" action="customers.php<?= $h($keep()) ?>" data-confirm="<?= $h(($on ? 'Switch off ' : 'Switch on ') . $r['name'] . '?') ?>" data-confirm-text="<?= $on ? 'They will be signed out and cannot sign in until you switch them back on. Their orders are kept.' : 'They will be able to sign in again.' ?>" data-confirm-ok="<?= $on ? 'Switch off' : 'Switch on' ?>"<?= $on ? ' data-confirm-danger' : '' ?>>
         <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
         <input type="hidden" name="to" value="<?= $on ? 'off' : 'on' ?>">
         <button type="submit" class="<?= $on ? 'btn-outline' : 'btn-green' ?>"><?= $on ? 'Switch off' : 'Switch on' ?></button>

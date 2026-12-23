@@ -102,39 +102,7 @@ $shop = defined('APP_NAME') ? APP_NAME : 'FreshSupply';
 $annText = (string)getStoreSetting('store_announcement', ''); $annEnds = (string)getStoreSetting('store_announcement_ends', '');
 $starters = fs_message_starters();
 $offersText = fs_offers_as_text();
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Messages</title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.app-content{max-width:760px;margin:0 auto}
-.bc-help{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--fs-ink-2)}
-.bc-form{display:grid;gap:10px}
-.bc-form label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--fs-ink-3)}
-.bc-form input,.bc-form select,.bc-form textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--fs-line-strong);border-radius:12px;font:inherit;font-size:16px;background:var(--fs-surface);color:var(--fs-ink)}
-.bc-form textarea{min-height:130px;resize:vertical;line-height:1.45}
-.bc-row{display:flex;gap:8px;flex-wrap:wrap}
-.bc-row>*{flex:1 1 150px}
-.bc-chip{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:var(--fs-r-pill);border:1px solid var(--fs-line-strong);background:var(--fs-surface);color:var(--fs-ink-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
-.bc-chip.on{background:var(--fs-leaf);border-color:var(--fs-leaf);color:var(--fs-on-leaf)}
-.bc-aud{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.bc-prev{white-space:pre-wrap;padding:12px 14px;border-radius:14px;background:#E7FFDB;color:#10260F;font-size:14px;line-height:1.45;overflow-wrap:anywhere;border:1px solid #BFE5AE}
-.bc-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
-.bc-c{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--fs-line);border-radius:14px;background:var(--fs-surface)}
-.bc-c.is-sent{opacity:.55}
-.bc-c .who{flex:1;min-width:0;font-weight:700;font-size:14px;color:var(--fs-ink);overflow-wrap:anywhere}
-.bc-c .who small{display:block;font-weight:500;color:var(--fs-ink-3);font-size:12px}
-.bc-send{flex:none;min-height:44px;padding:0 16px;border-radius:12px;background:#1FA855;color:#fff;font-weight:800;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
-.bc-tpl{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--fs-line);border-radius:14px;background:var(--fs-surface)}
-.bc-tpl b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
-.bc-tpl button{min-height:40px;padding:0 12px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
-.bc-count{font-size:13px;color:var(--fs-ink-3);font-weight:600}
-</style></head><body>
+?><?php adminHead('Messages'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('broadcast', 'Messages', $admin, null); ?>
 <div class="app-content">
@@ -195,7 +163,7 @@ $offersText = fs_offers_as_text();
   <div class="card">
     <h2>Notification to phones <span class="bc-count">(<?= (int)$subs ?> turned on)</span></h2>
     <p class="bc-help">Goes to everyone who allowed notifications. Phones play their own notification sound. Use it for real news, not every day.</p>
-    <form method="post" class="bc-form" onsubmit="return confirm('Send this notification to everyone who turned notifications on?')">
+    <form method="post" class="bc-form" data-confirm="Send this notification?" data-confirm-text="Everyone who turned notifications on gets it at once." data-confirm-ok="Send">
       <input type="hidden" name="do" value="push">
       <label>Title<input type="text" name="title" maxlength="60" required placeholder="Fresh stock today"></label>
       <label>Message<input type="text" name="body" maxlength="180" required placeholder="Sweet corn and green peas are in. Order before 11 AM."></label>
@@ -209,7 +177,7 @@ $offersText = fs_offers_as_text();
     <ul class="bc-list">
       <?php foreach ($templates as $t): ?>
       <li class="bc-tpl"><b><?= $h($t['name']) ?></b>
-        <form method="post" onsubmit="return confirm('Delete this saved message?')"><input type="hidden" name="do" value="delete_template"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>"><button type="submit" class="btn-outline">Delete</button></form></li>
+        <form method="post" data-confirm="Delete this saved message?" data-confirm-ok="Delete" data-confirm-danger><input type="hidden" name="do" value="delete_template"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>"><button type="submit" class="btn-outline">Delete</button></form></li>
       <?php endforeach; ?>
     </ul>
   </div>
@@ -248,7 +216,7 @@ $offersText = fs_offers_as_text();
   if (list) list.addEventListener('click', function (e) {
     var a = e.target.closest('[data-send]'); if (!a) return;
     e.preventDefault();
-    if (!body.value.trim()) { body.focus(); alert('Write the message first.'); return; }
+    if (!body.value.trim()) { body.focus(); adminToast('Write the message first.', 'bad'); return; }
     var li = a.closest('.bc-c'), c = customers[parseInt(li.dataset.i, 10)];
     window.open('https://wa.me/' + c.phone + '?text=' + encodeURIComponent(fill(body.value, c)), '_blank', 'noopener');
     li.classList.add('is-sent'); a.textContent = 'Opened';

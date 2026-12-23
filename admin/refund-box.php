@@ -41,7 +41,8 @@ document.querySelectorAll('[data-refund-go]').forEach(function (btn) {
     var box = btn.closest('.cd-refund-form'), msg = box.querySelector('.msg'), f = function (k) { return box.querySelector('[data-f="' + k + '"]').value; };
     var amount = parseFloat(f('amount'));
     if (!(amount > 0)) { msg.style.color = 'var(--fs-danger)'; msg.textContent = 'Enter the amount.'; return; }
-    if (!confirm('Give back \u20B9' + amount.toFixed(2) + ' for ' + box.dataset.order + '? This makes a credit note and cannot be undone.')) return;
+    var yes = await adminConfirm({ title: 'Give back \u20B9' + amount.toFixed(2) + '?', text: 'Order ' + box.dataset.order + '. This makes a credit note and cannot be undone.', ok: 'Give refund', danger: true });
+    if (!yes) return;
     btn.disabled = true; msg.style.color = 'var(--fs-ink-2)'; msg.textContent = 'Saving...';
     try {
       var r = await fetch('../api/admin-orders.php?action=refund', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: box.dataset.order, amount: amount, reason: f('reason'), method: f('method'), ref: f('ref') }) });

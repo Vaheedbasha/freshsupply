@@ -44,35 +44,7 @@ try {
 }
 $pages = max(1, (int)ceil($total / $per));
 $link = fn(array $x) => 'activity.php' . (($p = array_filter(array_merge(['g' => $g, 'who' => $who, 'page' => $page > 1 ? $page : ''], $x), 'strlen')) ? '?' . http_build_query($p) : '');
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>FreshSupply Admin: Activity</title>
-  <?= fs_brand_icons() ?>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/admin-app.css">
-<link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-<style>
-.app-content{max-width:860px;margin:0 auto}
-.ac-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.ac-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;-webkit-overflow-scrolling:touch}
-.ac-chips a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:var(--fs-r-pill);border:1px solid var(--fs-line-strong);color:var(--fs-ink-2);font-weight:700;font-size:13px;text-decoration:none;background:var(--fs-surface)}
-.ac-chips a.on{background:var(--fs-leaf);border-color:var(--fs-leaf);color:var(--fs-on-leaf)}
-.ac-filter select{min-height:44px;padding:0 12px;border:1.5px solid var(--fs-line-strong);border-radius:12px;font:inherit;font-size:15px;background:var(--fs-surface);color:var(--fs-ink);max-width:100%}
-.ac-list{list-style:none;margin:0;padding:0}
-.ac-i{padding:11px 2px;border-top:1px solid var(--fs-line)}
-.ac-i:first-child{border-top:0}
-.ac-line{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
-.ac-who{font-weight:800;font-size:14px;color:var(--fs-ink)}
-.ac-tag{padding:1px 9px;border-radius:var(--fs-r-pill);font-size:11px;font-weight:800;background:var(--fs-leaf-tint);color:var(--fs-leaf)}
-.ac-target{font-weight:700;font-size:14px;color:var(--fs-ink-2);overflow-wrap:anywhere}
-.ac-detail{margin-top:2px;font-size:13.5px;line-height:1.45;color:var(--fs-ink-2);overflow-wrap:anywhere}
-.ac-when{margin-top:2px;font-size:12px;color:var(--fs-ink-3)}
-.ac-pager{display:flex;justify-content:center;align-items:center;gap:14px;margin:14px 0 2px;font-size:14px;color:var(--fs-ink-2)}
-.ac-pager a{font-weight:700;color:var(--fs-leaf);text-decoration:none;padding:8px 12px}
-.ac-empty{padding:24px 4px;color:var(--fs-ink-3);font-size:14px}
-</style></head><body>
+?><?php adminHead('Activity'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('activity', 'Activity', $admin, null); ?>
 <div class="app-content">

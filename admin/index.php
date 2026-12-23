@@ -8,6 +8,8 @@ require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once BASEPATH . '/includes/audit.php';
 require_once BASEPATH . '/includes/store.php';
+require_once BASEPATH . '/includes/format.php';
+require_once BASEPATH . '/includes/areas.php';
 require_once __DIR__ . '/chrome.php';
 
 requireAdminLogin();
@@ -104,21 +106,16 @@ if (adminCan('orders')) {
     try { $recent = db()->query('SELECT order_id, hotel_name, contact, total, status, delivery_date FROM orders ORDER BY created_at DESC LIMIT 5')->fetchAll(); }
     catch (Throwable $e) {}
 }
+// New orders, oldest first: they can be confirmed right here.
+$queue = []; $queueTotal = 0;
+if (adminCan('orders')) {
+    try {
+        $queueTotal = $count("SELECT COUNT(*) FROM orders WHERE status='pending'");
+        $queue = db()->query("SELECT * FROM orders WHERE status='pending' ORDER BY created_at DESC LIMIT 3")->fetchAll();
+    } catch (Throwable $e) { error_log('[FreshSupply] home queue failed: ' . $e->getMessage()); }
+}
 $shopOpen = isStoreOpen();
-?><!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>FreshSupply Admin: Home</title>
-  <?= fs_brand_icons() ?>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/admin-app.css">
-  <style>.app-content { max-width: 1100px; margin: 0 auto; }</style>
-  <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
-</head>
-<body>
+?><?php adminHead('Home'); ?>
 <?php adminThemeInit(); ?>
 <?php adminChrome('index', 'Home', $admin); ?>
 
@@ -132,7 +129,7 @@ $shopOpen = isStoreOpen();
     <div class="home-shop<?= $shopOpen ? '' : ' closed' ?>">
       <span><?= $shopOpen ? 'Shop is open' : 'Shop is closed' ?></span>
       <?php if (adminCan('settings')): ?>
-      <form method="post" onsubmit="return confirm('<?= $shopOpen ? 'Close the shop? Customers cannot order until you open it again.' : 'Open the shop for orders?' ?>')">
+      <form method="post" data-confirm="<?= $shopOpen ? 'Close the shop?' : 'Open the shop for orders?' ?>" data-confirm-text="<?= $shopOpen ? 'Customers cannot order until you open it again.' : 'Customers can order again at once.' ?>" data-confirm-ok="<?= $shopOpen ? 'Close shop' : 'Open shop' ?>"<?= $shopOpen ? ' data-confirm-danger' : '' ?>>
         <input type="hidden" name="do" value="<?= $shopOpen ? 'close_shop' : 'open_shop' ?>">
         <button type="submit"><?= $shopOpen ? 'Close shop' : 'Open shop' ?></button>
       </form>
@@ -145,6 +142,25 @@ $shopOpen = isStoreOpen();
 
   <div class="home-cols">
     <div>
+      <?php if ($queue): ?>
+      <h2 class="home-h"><span>New orders (<span id="queueCount"><?= $queueTotal ?></span>)</span> <a href="orders.php?status=pending&amp;sort=old">See all</a></h2>
+      <ul class="home-queue">
+        <?php foreach ($queue as $q):
+          $lines = implode(', ', array_map(fn($i) => ($i['name'] ?? '') . ' ' . fsQtyText($i['qty'] ?? 0, (string)($i['unit'] ?? 'Kg')), json_decode((string)$q['items'], true) ?: []));
+          $slot = fs_slot_label($q['delivery_slot'] ?? '');
+          $who = $q['hotel_name'] ?: ($q['contact'] ?: '-'); ?>
+        <li data-order="<?= $h($q['order_id']) ?>">
+          <div class="q-top"><strong><?= $h($who) ?></strong><b>&#8377;<?= $h(fs_money($q['total'])) ?></b></div>
+          <p><?= $h($lines) ?><br>Deliver <?= $h(date('D, d M', strtotime($q['delivery_date']))) ?><?= $slot !== '' ? ', ' . $h($slot) : '' ?></p>
+          <div class="q-acts">
+            <button type="button" class="btn-green" data-confirm-order>Confirm order</button>
+            <a class="btn-outline" href="orders.php?search=<?= rawurlencode($q['order_id']) ?>" aria-label="Open the order of <?= $h($who) ?>">Open</a>
+          </div>
+        </li>
+        <?php endforeach; ?>
+      </ul>
+      <?php endif; ?>
+
       <?php if ($todo): ?>
       <h2 class="home-h">To do now</h2>
       <ul class="home-todo">
@@ -204,7 +220,28 @@ $shopOpen = isStoreOpen();
 
 <script>
 // Fresh numbers each minute while the screen is being looked at.
-setInterval(function () { if (!document.hidden && !document.querySelector('.sidebar-drawer.open')) location.reload(); }, 60000);
+setInterval(function () { if (!document.hidden && !document.querySelector('.sidebar-drawer.open, .ui-dialog-back, .home-queue .is-busy')) location.reload(); }, 60000);
+
+// One tap confirms a new order, without leaving Home.
+document.addEventListener('click', async function (e) {
+  var btn = e.target.closest('[data-confirm-order]');
+  if (!btn) return;
+  var li = btn.closest('li');
+  btn.classList.add('is-busy');
+  try {
+    var res = await fetch('../api/admin-orders.php?action=status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: li.dataset.order, status: 'confirmed' }) });
+    var data = await res.json();
+    if (!data.success) throw new Error(data.message || 'Could not confirm the order.');
+    var left = Math.max(0, Number(document.getElementById('queueCount').textContent) - 1);
+    li.remove();
+    adminToast('Order confirmed');
+    if (!document.querySelector('.home-queue li')) location.reload();
+    else document.getElementById('queueCount').textContent = left;
+  } catch (err) {
+    btn.classList.remove('is-busy');
+    adminToast(err.message || 'Network problem. Try again.', 'bad');
+  }
+});
 </script>
 <?php adminThemeScript(); ?>
 </body>
