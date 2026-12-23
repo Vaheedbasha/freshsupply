@@ -751,6 +751,7 @@ textarea.form-control { min-height: 66px; height: auto; resize: none; field-sizi
 .loc-status .loc-remove { margin-left: 10px; }
 .loc-status.ok::before { content: "\2713"; margin-right: 6px; font-weight: 800; color: var(--fs-leaf); }
 .addr-accordion.addr-first .addr-accordion-header { display: none; }
+.loc-btn[hidden], .addr-btn-cancel[hidden] { display: none !important; }
 .cart-addr-form .c3-area { margin: 8px 0 0; }
 .cart-addr-form .loc-row { margin: 8px 0 10px; }
 .loc-status.warn { color: #8A5A00; }

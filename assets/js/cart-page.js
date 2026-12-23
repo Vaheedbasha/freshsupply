@@ -327,7 +327,7 @@ async function loadSavedAddresses(selectId) {
           <label for="addr-${a.id}" style="display:contents;cursor:pointer;">
           <div style="flex:1;min-width:0;">
             <div class="addr-select-label">${esc(a.label)}${a.is_default ? ' \u00b7 Default' : ''}</div>
-            <div class="addr-select-text">${esc(addrShort.substring(0, 60))}${addrShort.length > 60 ? '\u2026' : ''}</div>
+            <div class="addr-select-text">${esc(addrShort)}</div>
           </div>
           <button class="addr-edit-btn" type="button" onclick="event.stopPropagation(); editSavedAddress('${a.id}')" title="Edit address" aria-label="Edit ${esc(a.label)} address">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -348,6 +348,7 @@ async function loadSavedAddresses(selectId) {
       </div>`;
 
     useSavedAddress(chosen);
+    expandAddrAccordion();
   } catch (e) { /* ignore */
     // If load fails, no preview update
   }
@@ -406,6 +407,18 @@ function markAddrOption(el) {
   el.querySelector('input[type="radio"]').checked = true;
 }
 
+/**
+ * A saved address is already shown on its card, so there is no second address box, and no Fetch location once it
+ * has its pin (the pencil on the card is where either is changed).
+ */
+function showPlaceFields() {
+  const saved = curAddr && !formOpen();
+  const wrap = document.getElementById('deliveryAddressWrap');
+  if (wrap) wrap.style.display = saved || formOpen() ? 'none' : 'block';
+  const btn = document.getElementById('locBtn');
+  if (btn) btn.hidden = !!(saved && curAddr.geo_lat != null);
+}
+
 /** Deliver to this saved address: its text, the area and the pin kept with it. */
 function useSavedAddress(a) {
   hideCartAddrForm();
@@ -419,6 +432,7 @@ function useSavedAddress(a) {
   fsGeo = a.geo_lat != null && a.geo_lng != null
     ? { lat: Number(a.geo_lat), lng: Number(a.geo_lng), acc: Number(a.geo_accuracy) || 0, t: Date.now(), saved: true } : null;
   if (fsGeo) showPin(); else { setLocStatus(''); setLocBtnLabel('Fetch location'); }
+  showPlaceFields();
 }
 
 function selectSavedAddress(el, id) {
@@ -426,7 +440,6 @@ function selectSavedAddress(el, id) {
   const a = _savedAddresses.find(x => String(x.id) === String(id));
   if (!a) { startNewAddress(); return; }
   useSavedAddress(a);
-  collapseAddrAccordion();
   if (_draftReady) autoLocate();   // an address with no pin yet gets one
 }
 
@@ -469,7 +482,7 @@ function openCartAddrForm() {
   form.insertBefore(document.querySelector('.c3-area'), before);
   form.insertBefore(document.querySelector('.loc-row'), before);
   form.querySelector('.addr-btn-cancel').hidden = !_savedAddresses.length;
-  document.getElementById('deliveryAddressWrap').style.display = 'none';
+  showPlaceFields();
 }
 
 function hideCartAddrForm() {
@@ -481,7 +494,7 @@ function hideCartAddrForm() {
     wrap.after(document.querySelector('.loc-row'));
   }
   form.style.display = 'none';
-  wrap.style.display = 'block';
+  showPlaceFields();
 }
 
 /** Cancel: back to the saved address that was in use. */
@@ -490,7 +503,6 @@ function cancelCartAddrForm() {
   if (!a) return;
   markAddrOption((document.getElementById('addr-' + a.id) || {}).parentElement);
   useSavedAddress(a);
-  collapseAddrAccordion();
 }
 
 function editSavedAddress(id) {
@@ -509,6 +521,7 @@ function savePlace(a, data) {
   if (data.area) a.area = data.area;
   if (data.geo) { a.geo_lat = data.geo.lat; a.geo_lng = data.geo.lng; a.geo_accuracy = data.geo.accuracy; a.geo_off = 0; }
   if (data.remove_pin) { a.geo_lat = a.geo_lng = a.geo_accuracy = null; a.geo_off = 1; }
+  if (a === curAddr) showPlaceFields();
   fetch(fsUrl('api/user-features.php?action=set_address_place'), {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ id: a.id }, data)), keepalive: true,
@@ -570,7 +583,6 @@ async function saveCartAddress() {
       hideCartAddrForm();
       updateAddrPreview(filledAddress);
       setAddressDisplay(true);
-      collapseAddrAccordion();
       // Reload saved addresses to show updated list
       // Note: loadSavedAddresses may overwrite the textarea with default,
       // so we re-apply our address after it completes
