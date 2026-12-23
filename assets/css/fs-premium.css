@@ -749,7 +749,10 @@ textarea.form-control { min-height: 66px; height: auto; resize: none; field-sizi
 @keyframes fsPulse { 50% { opacity: .35; } }
 .loc-status { font-size: 12px; line-height: 1.5; color: var(--fs-ink-2); display: block; }
 .loc-status .loc-remove { margin-left: 10px; }
-.loc-status.ok::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--fs-sprout); margin-right: 6px; vertical-align: 1px; }
+.loc-status.ok::before { content: "\2713"; margin-right: 6px; font-weight: 800; color: var(--fs-leaf); }
+.addr-accordion.addr-first .addr-accordion-header { display: none; }
+.cart-addr-form .c3-area { margin: 8px 0 0; }
+.cart-addr-form .loc-row { margin: 8px 0 10px; }
 .loc-status.warn { color: #8A5A00; }
 
 .loc-remove { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--fs-leaf); text-decoration: underline; cursor: pointer; }

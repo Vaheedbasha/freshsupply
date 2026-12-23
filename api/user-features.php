@@ -9,6 +9,7 @@ require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/areas.php';
 require_once BASEPATH . '/includes/ratings.php';
+require_once BASEPATH . '/includes/geo.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
@@ -158,14 +159,18 @@ if ($method === 'POST' && $action === 'delete_account') {
 // ── List saved addresses ─────────────────────────────────────
 if ($method === 'GET' && $action === 'list_addresses') {
     try {
+        fs_ensure_address_place_columns();
         $stmt = db()->prepare(
-            'SELECT id, label, full_name, address_line1, address_line2, city, state, pincode, phone, is_default, created_at
+            'SELECT *
              FROM user_addresses WHERE user_id = ? ORDER BY is_default DESC, created_at DESC'
         );
         $stmt->execute([$userId]);
         $addresses = $stmt->fetchAll();
         // Add a computed 'address' field for backward compatibility
         foreach ($addresses as &$a) {
+            unset($a['user_id']);
+            // older rows were stored with HTML codes; the pages escape the text themselves
+            foreach (['label', 'full_name', 'address_line1', 'address_line2', 'city', 'state', 'phone'] as $k) $a[$k] = html_entity_decode((string)$a[$k], ENT_QUOTES);
             $parts = array_filter([$a['address_line1'], $a['address_line2'], $a['city'] . ', ' . $a['state'] . ' - ' . $a['pincode']]);
             $a['address'] = implode(', ', $parts);
         }
@@ -182,14 +187,14 @@ if ($method === 'POST' && $action === 'save_address') {
     $raw  = file_get_contents('php://input');
     $data = json_decode($raw, true);
 
-    $label       = htmlspecialchars(strip_tags(trim($data['label']        ?? 'Home')), ENT_QUOTES);
-    $fullName    = htmlspecialchars(strip_tags(trim($data['full_name']     ?? '')), ENT_QUOTES);
-    $addressLine1 = htmlspecialchars(strip_tags(trim($data['address_line1'] ?? '')), ENT_QUOTES);
-    $addressLine2 = htmlspecialchars(strip_tags(trim($data['address_line2'] ?? '')), ENT_QUOTES);
-    $city        = htmlspecialchars(strip_tags(trim($data['city']          ?? '')), ENT_QUOTES);
-    $state       = htmlspecialchars(strip_tags(trim($data['state']         ?? '')), ENT_QUOTES);
-    $pincode     = htmlspecialchars(strip_tags(trim($data['pincode']       ?? '')), ENT_QUOTES);
-    $phone       = htmlspecialchars(strip_tags(trim($data['phone']         ?? '')), ENT_QUOTES);
+    $label       = strip_tags(trim($data['label']        ?? 'Home'));
+    $fullName    = strip_tags(trim($data['full_name']     ?? ''));
+    $addressLine1 = strip_tags(trim($data['address_line1'] ?? ''));
+    $addressLine2 = strip_tags(trim($data['address_line2'] ?? ''));
+    $city        = strip_tags(trim($data['city']          ?? ''));
+    $state       = strip_tags(trim($data['state']         ?? ''));
+    $pincode     = strip_tags(trim($data['pincode']       ?? ''));
+    $phone       = strip_tags(trim($data['phone']         ?? ''));
     $default     = !empty($data['is_default']);
 
     if (!$fullName || !$addressLine1 || !$city || !$state || !$pincode) {
@@ -215,7 +220,9 @@ if ($method === 'POST' && $action === 'save_address') {
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([$userId, $label, $fullName, $addressLine1, $addressLine2, $city, $state, $pincode, $phone, $default ? 1 : 0]);
-        echo json_encode(['success' => true, 'id' => db()->lastInsertId()]);
+        $newId = (int)db()->lastInsertId();
+        fs_set_address_place($userId, $newId, (array)$data);
+        echo json_encode(['success' => true, 'id' => $newId]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => 'Could not save address.']);
     }
@@ -228,14 +235,14 @@ if ($method === 'POST' && $action === 'update_address') {
     $data = json_decode($raw, true);
 
     $id           = (int)($data['id'] ?? 0);
-    $label       = htmlspecialchars(strip_tags(trim($data['label']        ?? 'Home')), ENT_QUOTES);
-    $fullName    = htmlspecialchars(strip_tags(trim($data['full_name']     ?? '')), ENT_QUOTES);
-    $addressLine1 = htmlspecialchars(strip_tags(trim($data['address_line1'] ?? '')), ENT_QUOTES);
-    $addressLine2 = htmlspecialchars(strip_tags(trim($data['address_line2'] ?? '')), ENT_QUOTES);
-    $city        = htmlspecialchars(strip_tags(trim($data['city']          ?? '')), ENT_QUOTES);
-    $state       = htmlspecialchars(strip_tags(trim($data['state']         ?? '')), ENT_QUOTES);
-    $pincode     = htmlspecialchars(strip_tags(trim($data['pincode']       ?? '')), ENT_QUOTES);
-    $phone       = htmlspecialchars(strip_tags(trim($data['phone']         ?? '')), ENT_QUOTES);
+    $label       = strip_tags(trim($data['label']        ?? 'Home'));
+    $fullName    = strip_tags(trim($data['full_name']     ?? ''));
+    $addressLine1 = strip_tags(trim($data['address_line1'] ?? ''));
+    $addressLine2 = strip_tags(trim($data['address_line2'] ?? ''));
+    $city        = strip_tags(trim($data['city']          ?? ''));
+    $state       = strip_tags(trim($data['state']         ?? ''));
+    $pincode     = strip_tags(trim($data['pincode']       ?? ''));
+    $phone       = strip_tags(trim($data['phone']         ?? ''));
     $default     = !empty($data['is_default']);
 
     if (!$id || !$fullName || !$addressLine1 || !$city || !$state || !$pincode) {
@@ -256,11 +263,32 @@ if ($method === 'POST' && $action === 'update_address') {
             db()->prepare('UPDATE user_addresses SET is_default = 0 WHERE user_id = ?')
                ->execute([$userId]);
         }
+        // A different house or street: the old area and pin belong to where it was
+        $old = db()->prepare('SELECT address_line1, address_line2, pincode FROM user_addresses WHERE id=? AND user_id=?');
+        $old->execute([$id, $userId]);
+        $was = $old->fetch();
+        if ($was && fs_ensure_address_place_columns()
+            && array_map(fn($v) => html_entity_decode((string)$v, ENT_QUOTES), array_values($was)) !== [$addressLine1, $addressLine2, $pincode]) {
+            db()->prepare('UPDATE user_addresses SET area = NULL, geo_lat = NULL, geo_lng = NULL, geo_accuracy = NULL, geo_off = 0 WHERE id=? AND user_id=?')->execute([$id, $userId]);
+        }
         $stmt = db()->prepare(
             'UPDATE user_addresses SET label=?, full_name=?, address_line1=?, address_line2=?, city=?, state=?, pincode=?, phone=?, is_default=?
              WHERE id=? AND user_id=?'
         );
         $stmt->execute([$label, $fullName, $addressLine1, $addressLine2, $city, $state, $pincode, $phone, $default ? 1 : 0, $id, $userId]);
+        fs_set_address_place($userId, $id, (array)$data);
+        echo json_encode(['success' => true]);
+    } catch (Exception $e) {
+        echo json_encode(['success' => false, 'message' => 'Could not update address.']);
+    }
+    exit;
+}
+
+// ── Keep the area or location pin of a saved address ─────────
+if ($method === 'POST' && $action === 'set_address_place') {
+    $data = json_decode((string)file_get_contents('php://input'), true) ?: [];
+    try {
+        fs_set_address_place($userId, (int)($data['id'] ?? 0), $data);
         echo json_encode(['success' => true]);
     } catch (Exception $e) {
         echo json_encode(['success' => false, 'message' => 'Could not update address.']);

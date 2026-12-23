@@ -1667,7 +1667,7 @@ t('location: asked once when the site opens, a GPS pin is added on the cart page
     $app = file_get_contents(BASEPATH_T . '/assets/js/app.js');
     ok(strpos($app, 'function initAutoLocation') !== false && strpos($app, 'FS_LOC_ASKED') !== false && strpos($app, "state === 'denied'") !== false, 'the shop does not ask once, or asks a phone that said no');
     $cp = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
-    ok(strpos($cp, 'async function autoLocate') !== false && strpos($cp, 'autoLocate();') !== false && strpos($cp, 'fsGeo || pinOff') !== false, 'the cart page does not take the pin by itself, or puts back a removed one');
+    ok(strpos($cp, 'async function autoLocate') !== false && strpos($cp, 'autoLocate();') !== false && strpos($cp, 'fsGeo || pinIsOff()') !== false, 'the cart page does not take the pin by itself, or puts back a removed one');
     ok(strpos($app, 'precise: true') !== false && strpos($cp, 'precise: false') === false, 'a rough fix is still taken instead of GPS');
     ok(strpos($cp, 'box.focus({ preventScroll: true })') === false && strpos($cp, 'setSelectionRange(0, 0)') === false, 'the cursor still jumps into the address box');
     ok(strpos(file_get_contents(BASEPATH_T . '/privacy-policy.php'), 'We ask once when you first open the site') !== false, 'the privacy policy does not say the site asks for the location');
@@ -2400,7 +2400,42 @@ t('order notifications: the customer is notified at every stage (placed, confirm
     ok($m && $m['title'] === 'Order confirmed', 'an older processing order should read as confirmed');
     ok(fs_push_order_message('ORD-9', 'failed') !== null && fs_push_order_message('ORD-9', 'placed') !== null, 'placed or failed message missing');
 });
-t('signed-in checkout with no saved address: a plain address box that starts empty', function () use ($BASE, $pdo) {
+t('a saved address keeps its area and an exact pin; a rough, far or removed one is not kept, and a moved address drops them', function () use ($BASE, $pdo) {
+    $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['place_u@example.test']);
+    $uid = publicUser($pdo, 'place_u@example.test', 'Place#Pass1');
+    $u = pubLoginClient($BASE, 'place_u@example.test', 'Place#Pass1');
+    $addr = ['label' => 'Home', 'full_name' => 'A & B', 'address_line1' => "4/5 D'Souza Lane", 'address_line2' => '', 'city' => 'Guntakal', 'state' => 'Andhra Pradesh', 'pincode' => '515801', 'phone' => ''];
+    $row = function () use ($u) { return $u->req('GET', '/api/user-features.php?action=list_addresses')[2]['addresses'][0]; };
+    $pin = ['lat' => 15.1610, 'lng' => 77.3818, 'accuracy' => 14];
+    [, , $j] = $u->req('POST', '/api/user-features.php?action=save_address', $addr + ['area' => 'Tilak Nagar', 'geo' => $pin]);
+    ok(!empty($j['success']), 'could not save: ' . json_encode($j));
+    $a = $row();
+    ok($a['area'] === 'Tilak Nagar' && (float)$a['geo_lat'] === 15.161 && (int)$a['geo_accuracy'] === 14, 'area or pin not kept: ' . json_encode($a));
+    ok($a['full_name'] === 'A & B' && $a['address_line1'] === "4/5 D'Souza Lane" && !isset($a['user_id']), 'the text comes back with HTML codes: ' . json_encode($a));
+    $place = function (array $d) use ($u, $a, $row) { $u->req('POST', '/api/user-features.php?action=set_address_place', ['id' => $a['id']] + $d); return $row(); };
+    ok((float)$place(['geo' => ['lat' => 15.1700, 'lng' => 77.3700, 'accuracy' => 900]])['geo_lat'] === 15.161, 'a rough pin replaced the good one');
+    ok((float)$place(['geo' => ['lat' => 17.385, 'lng' => 78.4867, 'accuracy' => 10]])['geo_lat'] === 15.161, 'a pin from another town was kept');
+    ok($place(['area' => 'Nowhere'])['area'] === 'Tilak Nagar', 'an unlisted area was kept');
+    $r = $place(['remove_pin' => 1]);
+    ok($r['geo_lat'] === null && (int)$r['geo_off'] === 1 && $r['area'] === 'Tilak Nagar', 'the pin was not removed: ' . json_encode($r));
+    $r = $place(['geo' => $pin]);
+    ok((int)$r['geo_off'] === 0 && $r['geo_lat'] !== null, 'a fetched pin did not come back');
+    $u->req('POST', '/api/user-features.php?action=update_address', ['id' => $a['id'], 'phone' => '9000000000'] + $addr);
+    ok($row()['geo_lat'] !== null, 'changing the phone number dropped the pin');
+    $u->req('POST', '/api/user-features.php?action=update_address', ['id' => $a['id'], 'address_line1' => '9 New Street'] + $addr);
+    ok($row()['geo_lat'] === null && $row()['area'] === null, 'a moved address kept the old place');
+    $other = 'place_o@example.test';
+    $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute([$other]);
+    $oid = publicUser($pdo, $other, 'Place#Pass1');
+    pubLoginClient($BASE, $other, 'Place#Pass1')->req('POST', '/api/user-features.php?action=set_address_place', ['id' => $a['id'], 'area' => 'Tilak Nagar', 'geo' => $pin]);
+    ok($row()['geo_lat'] === null && $row()['area'] === null, 'another customer changed this address');
+    [, , , $cart] = $u->req('GET', '/cart.php');
+    ok(strpos($cart, 'id="cartAddrTitle"') !== false && strpos($cart, 'cancelCartAddrForm()') !== false, 'the New Address form is missing');
+    ok(strpos(file_get_contents(BASEPATH_T . '/assets/js/cart-page.js'), 'function startNewAddress') !== false, '"Enter new address" does not open the fields');
+    $pdo->prepare('DELETE FROM user_addresses WHERE user_id=?')->execute([$uid]);
+    $pdo->prepare('DELETE FROM public_users WHERE id IN (?,?)')->execute([$uid, $oid]);
+});
+t('signed-in checkout with no saved address: the address box starts empty, not filled from the last order', function () use ($BASE, $pdo) {
     $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['uxaddr_u@example.test']);
     $uid = publicUser($pdo, 'uxaddr_u@example.test', 'UxAddr#Pass1');
     $u = pubLoginClient($BASE, 'uxaddr_u@example.test', 'UxAddr#Pass1');
@@ -2412,6 +2447,7 @@ t('signed-in checkout with no saved address: a plain address box that starts emp
     [, , , $second] = $u->req('GET', '/cart.php');
     ok(preg_match('/id="deliveryAddress"[^>]*><\/textarea>/', $second) === 1 && strpos($second, '44 Prefill Road') === false, 'the address box does not start empty');
     $js = file_get_contents(BASEPATH_T . '/assets/js/cart-page.js');
+    ok(strpos($js, 'startNewAddress();') !== false, 'a customer with nothing saved is not offered the New Address fields');
     ok(strpos($js, 'await saveCartAddress()') !== false && strpos($js, 'showCartAddrForm') === false, 'Place Order does not save an address being edited');
     $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
     $pdo->prepare('DELETE FROM public_users WHERE id=?')->execute([$uid]);

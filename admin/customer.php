@@ -211,7 +211,7 @@ $wa = $digits !== '' ? 'https://wa.me/' . (strlen($digits) === 10 ? '91' . $digi
   <?php else: ?><ul class="cd-addr">
     <?php foreach ($addresses as $a): ?>
     <li><b><?= $h($a['label'] ?: 'Address') ?></b><?= (int)$a['is_default'] === 1 ? ' <span class="pill ok">Default</span>' : '' ?><br>
-      <?= $h(trim(implode(', ', array_filter([$a['address_line1'], $a['address_line2'], $a['city'], $a['state']])) . ($a['pincode'] ? ' - ' . $a['pincode'] : ''))) ?>
+      <?= $h(trim(html_entity_decode(implode(', ', array_filter([$a['address_line1'], $a['address_line2'], $a['city'], $a['state']])), ENT_QUOTES) . ($a['pincode'] ? ' - ' . $a['pincode'] : ''))) ?>
       <?php if (!empty($a['phone'])): ?><br>Phone: <?= $h($a['phone']) ?><?php endif; ?></li>
     <?php endforeach; ?>
   </ul><?php endif; ?>

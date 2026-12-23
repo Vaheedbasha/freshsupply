@@ -273,7 +273,7 @@ ob_start();
                        stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 5v14M5 12h14"/>
                   </svg>
-                  New Address
+                  <span id="cartAddrTitle">New Address</span>
                 </div>
                 <input type="hidden" id="cartAddrId" value="">
                 <div class="addr-form-grid">
@@ -354,7 +354,7 @@ ob_start();
                   <label for="cartAddrDefault">Set as default address</label>
                 </div>
                 <div class="addr-form-actions">
-                  <button type="button" class="addr-btn-cancel" onclick="hideCartAddrForm()">Cancel</button>
+                  <button type="button" class="addr-btn-cancel" onclick="cancelCartAddrForm()">Cancel</button>
                   <button type="button" class="addr-btn-save" id="cartAddrSaveBtn" onclick="saveCartAddress()">
                     <span id="cartAddrSaveText">Save Address</span>
                     <div class="spinner" id="cartAddrSpinner" style="width:14px;height:14px;display:none;"></div>

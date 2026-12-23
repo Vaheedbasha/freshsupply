@@ -26,6 +26,50 @@ function fs_ensure_order_geo_columns(): bool {
     }
 }
 
+/** A pin wider than this is not kept with a saved address: it would mislead every later delivery. */
+const FS_ADDRESS_PIN_M = 100;
+
+/** Make sure a saved address can keep its area and location pin (once per request). */
+function fs_ensure_address_place_columns(): bool {
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    try {
+        $have = [];
+        foreach (db()->query('SHOW COLUMNS FROM user_addresses')->fetchAll(PDO::FETCH_COLUMN) as $c) $have[$c] = true;
+        $add = ['area' => 'VARCHAR(80) NULL DEFAULT NULL', 'geo_lat' => 'DECIMAL(9,6) NULL DEFAULT NULL',
+                'geo_lng' => 'DECIMAL(9,6) NULL DEFAULT NULL', 'geo_accuracy' => 'INT UNSIGNED NULL DEFAULT NULL',
+                'geo_off' => 'TINYINT(1) NOT NULL DEFAULT 0'];   // geo_off: the customer removed the pin
+        foreach ($add as $col => $def) if (empty($have[$col])) db()->exec("ALTER TABLE user_addresses ADD COLUMN $col $def");
+        return $ok = true;
+    } catch (Throwable $e) {
+        error_log('address place column check failed: ' . $e->getMessage());
+        return $ok = false;
+    }
+}
+
+/**
+ * Keep the area and pin sent for one of this customer's addresses. 'area' is stored when it is a listed one; 'geo'
+ * ({lat, lng, accuracy}) when it is exact and in town; 'remove_pin' drops the pin and stops it being taken again.
+ */
+function fs_set_address_place(int $userId, int $id, array $data): void {
+    if (!fs_ensure_address_place_columns()) return;
+    $set = []; $args = [];
+    $area = (string)($data['area'] ?? '');
+    if ($area !== '' && in_array($area, array_column(fs_area_list(), 'name'), true)) { $set[] = 'area = ?'; $args[] = $area; }
+    if (!empty($data['remove_pin'])) {
+        $set[] = 'geo_lat = NULL, geo_lng = NULL, geo_accuracy = NULL, geo_off = 1';
+    } elseif (is_array($data['geo'] ?? null)) {
+        $pin = fs_clean_geo($data['geo']['lat'] ?? null, $data['geo']['lng'] ?? null, $data['geo']['accuracy'] ?? null);
+        if ($pin && $pin[2] !== null && $pin[2] <= FS_ADDRESS_PIN_M && fs_geo_in_town($pin[0], $pin[1])) {
+            $set[] = 'geo_lat = ?, geo_lng = ?, geo_accuracy = ?, geo_off = 0';
+            array_push($args, $pin[0], $pin[1], $pin[2]);
+        }
+    }
+    if (!$set) return;
+    array_push($args, $id, $userId);
+    db()->prepare('UPDATE user_addresses SET ' . implode(', ', $set) . ' WHERE id = ? AND user_id = ?')->execute($args);
+}
+
 /**
  * Clean coordinates from a request. Returns [lat, lng, accuracyMetres|null],
  * or null when they are missing or not real coordinates.

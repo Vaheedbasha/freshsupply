@@ -181,7 +181,7 @@ function onDeliveryTypeChange() { updateSlots(); }
 // ══════════════════════════════════════════════════════════════
 // AREA (required). Picked by hand, read from the typed address, or suggested by the location.
 // ══════════════════════════════════════════════════════════════
-let areaFrom = '';   // '', 'hand', 'text' or 'gps'
+let areaFrom = '';   // '', 'hand', 'saved' (kept with the address), 'text' or 'gps'
 
 /** A name or address as plain words, so "V.V. Nagar" and "VV Nagar" are the same (matches fs_area_key in PHP). */
 function areaKey(text) {
@@ -231,9 +231,10 @@ function setArea(name, from) {
 
 /** Follow what the address says, unless the customer chose the area themselves. */
 function autoArea() {
-  if (areaFrom === 'hand') return;
-  const box = document.getElementById('deliveryAddress') || document.getElementById('guestAddress');
-  const found = box ? areaInText(box.value) : '';
+  if (areaFrom === 'hand' || areaFrom === 'saved') return;
+  const val = id => (document.getElementById(id) || {}).value || '';
+  const text = formOpen() ? val('cartAddrLine1') + ' ' + val('cartAddrLine2') : val('deliveryAddress') || val('guestAddress');
+  const found = areaInText(text);
   if (found) setArea(found, 'text');
   else if (areaFrom === 'text') setArea('', '');
 }
@@ -241,10 +242,14 @@ function autoArea() {
 function initArea() {
   const sel = document.getElementById('deliveryArea');
   if (!sel) return;
-  sel.addEventListener('change', () => { areaFrom = 'hand'; showAreaNote(); });
+  sel.addEventListener('change', () => {
+    areaFrom = 'hand';
+    showAreaNote();
+    if (curAddr && !formOpen() && sel.value) savePlace(curAddr, { area: sel.value });
+  });
   const slot = document.getElementById('deliverySlot');
   if (slot) slot.addEventListener('change', () => { slot.dataset.byHand = '1'; showAreaNote(); });
-  ['deliveryAddress', 'guestAddress'].forEach(id => {
+  ['deliveryAddress', 'guestAddress', 'cartAddrLine1', 'cartAddrLine2'].forEach(id => {
     const box = document.getElementById(id);
     if (box) box.addEventListener('input', autoArea);
   });
@@ -280,29 +285,30 @@ function getDeliveryDate() {
 
 // Store addresses data for edit lookup
 let _savedAddresses = [];
+let curAddr = null;   // the saved address in use; null for a guest or a new address
 
-async function loadSavedAddresses() {
+async function loadSavedAddresses(selectId) {
   const container = document.getElementById('savedAddressesSelector');
   if (!container || window.CUSTOMER_TYPE !== 'public') return;
 
   try {
     const res  = await fetch(fsUrl('api/user-features.php?action=list_addresses'));
     const data = await res.json();
-    if (!data.success || !data.addresses || !data.addresses.length) {
+    if (!data.success) return;   // the plain address box stays
+    _savedAddresses = data.addresses || [];
+    if (!_savedAddresses.length) {   // nothing saved yet: the New Address fields, so that it gets saved
       container.style.display = 'none';
-      // No saved addresses: the plain address box is all that is needed
-      const acc = document.getElementById('addrAccordion');
-      if (acc) acc.style.display = 'none';
+      startNewAddress();
       return;
     }
 
-    _savedAddresses = data.addresses;
     container.style.display = 'block';
     const accBox = document.getElementById('addrAccordion');
-    if (accBox) accBox.style.display = '';
-    if (!data.addresses.some(a => a.is_default)) data.addresses[0].is_default = 1;   // something is always chosen
+    if (accBox) { accBox.style.display = ''; accBox.classList.remove('addr-first'); }
+    if (!_savedAddresses.some(a => a.is_default)) _savedAddresses[0].is_default = 1;   // something is always chosen
+    const chosen = _savedAddresses.find(a => String(a.id) === String(selectId)) || _savedAddresses.find(a => a.is_default);
     container.innerHTML = `
-      ${data.addresses.map(a => {
+      ${_savedAddresses.map(a => {
         const addrParts = [
           a.full_name,
           a.address_line1,
@@ -311,13 +317,13 @@ async function loadSavedAddresses() {
         ].filter(Boolean);
         const addrShort = addrParts.join(', ');
         return `
-        <div class="addr-select-option ${a.is_default ? 'selected' : ''}"
-             onclick="selectSavedAddress(this, '${esc(a.address || addrShort)}')"
-             role="radio" aria-checked="${a.is_default ? 'true' : 'false'}">
+        <div class="addr-select-option ${a === chosen ? 'selected' : ''}"
+             onclick="selectSavedAddress(this, '${a.id}')"
+             role="radio" aria-checked="${a === chosen ? 'true' : 'false'}">
           <input type="radio" name="saved_addr" value="${a.id}"
                  id="addr-${a.id}"
-                 ${a.is_default ? 'checked' : ''}
-                 onchange="selectSavedAddress(this.parentElement, '${esc(a.address || addrShort)}')">
+                 ${a === chosen ? 'checked' : ''}
+                 onchange="selectSavedAddress(this.parentElement, '${a.id}')">
           <label for="addr-${a.id}" style="display:contents;cursor:pointer;">
           <div style="flex:1;min-width:0;">
             <div class="addr-select-label">${esc(a.label)}${a.is_default ? ' \u00b7 Default' : ''}</div>
@@ -336,18 +342,12 @@ async function loadSavedAddresses() {
         <label for="addr-new" style="display:contents;cursor:pointer;">
           <div>
             <div class="addr-select-label">Enter new address</div>
-            <div class="addr-select-text">Type a different delivery address below</div>
+            <div class="addr-select-text">Add it to your saved addresses</div>
           </div>
         </label>
       </div>`;
 
-    const def = data.addresses.find(a => a.is_default);
-    if (def) {
-      const addrVal = def.address || '';
-      document.getElementById('deliveryAddress').value = addrVal;
-      updateAddrPreview(addrVal);
-      setAddressDisplay(true);
-    }
+    useSavedAddress(chosen);
   } catch (e) { /* ignore */
     // If load fails, no preview update
   }
@@ -394,66 +394,125 @@ function expandAddrAccordion() {
   toggleAddrAccordion();
 }
 
-function selectSavedAddress(el, address) {
-  clearLocationPin();   // a pin from "my current location" belongs to the address typed then, not to this one
+function formOpen() {
+  const form = document.getElementById('cartAddrForm');
+  return !!form && form.style.display === 'block';
+}
+
+function markAddrOption(el) {
   document.querySelectorAll('.addr-select-option').forEach(o => o.classList.remove('selected'));
+  if (!el) return;
   el.classList.add('selected');
   el.querySelector('input[type="radio"]').checked = true;
+}
 
-  if (!address) {
-    // 'Enter new address': the same plain box as everyone else, empty
-    hideCartAddrForm();
-    const box = document.getElementById('deliveryAddress');
-    box.value = '';
-    setAddressDisplay(false);
-    updateAddrPreview('');
-    collapseAddrAccordion();
-  } else {
-    // Saved address selected → show textarea, fill it, hide form, collapse accordion
-    const wrap = document.getElementById('deliveryAddressWrap');
-    if (wrap) wrap.style.display = 'block';
-    document.getElementById('deliveryAddress').value = address;
-    hideCartAddrForm();
-    updateAddrPreview(address);
-    setAddressDisplay(true);
-    collapseAddrAccordion();
+/** Deliver to this saved address: its text, the area and the pin kept with it. */
+function useSavedAddress(a) {
+  hideCartAddrForm();
+  curAddr = a;
+  const text = a.address || '';
+  document.getElementById('deliveryAddress').value = text;
+  updateAddrPreview(text);
+  setAddressDisplay(true);
+  areaFrom = '';
+  if (a.area) setArea(a.area, 'saved'); else { setArea('', ''); autoArea(); }
+  fsGeo = a.geo_lat != null && a.geo_lng != null
+    ? { lat: Number(a.geo_lat), lng: Number(a.geo_lng), acc: Number(a.geo_accuracy) || 0, t: Date.now(), saved: true } : null;
+  if (fsGeo) showPin(); else { setLocStatus(''); setLocBtnLabel('Fetch location'); }
+}
+
+function selectSavedAddress(el, id) {
+  markAddrOption(el);
+  const a = _savedAddresses.find(x => String(x.id) === String(id));
+  if (!a) { startNewAddress(); return; }
+  useSavedAddress(a);
+  collapseAddrAccordion();
+  if (_draftReady) autoLocate();   // an address with no pin yet gets one
+}
+
+/** The New Address fields, with an empty area and a fresh pin. */
+function startNewAddress() {
+  curAddr = null;
+  pinOff = false;
+  markAddrOption((document.getElementById('addr-new') || {}).parentElement);
+  fillCartAddrForm({ full_name: window.CUSTOMER_NAME, phone: window.CUSTOMER_PHONE, city: 'Guntakal', state: 'Andhra Pradesh', is_default: !_savedAddresses.length });
+  document.getElementById('deliveryAddress').value = '';
+  updateAddrPreview('');
+  fsGeo = null;
+  setLocStatus('');
+  setLocBtnLabel('Fetch location');
+  areaFrom = '';
+  setArea('', '');
+  openCartAddrForm();
+  if (_draftReady) autoLocate();
+}
+
+/** Fill the form from an address; with an id it updates that one, without it a new one is saved. */
+function fillCartAddrForm(a) {
+  const set = (id, v) => { document.getElementById(id).value = v || ''; };
+  set('cartAddrId', a.id); set('cartAddrLabel', a.label || 'Home'); set('cartAddrName', a.full_name);
+  set('cartAddrLine1', a.address_line1); set('cartAddrLine2', a.address_line2); set('cartAddrCity', a.city);
+  set('cartAddrState', a.state); set('cartAddrPincode', a.pincode); set('cartAddrPhone', a.phone);
+  document.getElementById('cartAddrDefault').checked = !!a.is_default;
+  document.getElementById('cartAddrTitle').textContent = a.id ? 'Edit Address' : 'New Address';
+  document.getElementById('cartAddrSaveText').textContent = a.id ? 'Update Address' : 'Save Address';
+}
+
+/** While the form is open the area and Fetch location sit inside it, above Save. */
+function openCartAddrForm() {
+  const acc = document.getElementById('addrAccordion'), form = document.getElementById('cartAddrForm');
+  acc.style.display = '';
+  acc.classList.toggle('addr-first', !_savedAddresses.length);   // no header when there is nothing to pick from
+  expandAddrAccordion();
+  form.style.display = 'block';
+  const before = form.querySelector('.addr-check-row');
+  form.insertBefore(document.querySelector('.c3-area'), before);
+  form.insertBefore(document.querySelector('.loc-row'), before);
+  form.querySelector('.addr-btn-cancel').hidden = !_savedAddresses.length;
+  document.getElementById('deliveryAddressWrap').style.display = 'none';
+}
+
+function hideCartAddrForm() {
+  const form = document.getElementById('cartAddrForm');
+  const wrap = document.getElementById('deliveryAddressWrap');
+  if (!form || !wrap) return;
+  if (form.contains(document.querySelector('.c3-area'))) {
+    wrap.before(document.querySelector('.c3-area'));
+    wrap.after(document.querySelector('.loc-row'));
   }
-  setArea('', '');   // another address: its area is read again
-  autoArea();
+  form.style.display = 'none';
+  wrap.style.display = 'block';
+}
+
+/** Cancel: back to the saved address that was in use. */
+function cancelCartAddrForm() {
+  const a = curAddr || _savedAddresses.find(x => x.is_default) || _savedAddresses[0];
+  if (!a) return;
+  markAddrOption((document.getElementById('addr-' + a.id) || {}).parentElement);
+  useSavedAddress(a);
+  collapseAddrAccordion();
 }
 
 function editSavedAddress(id) {
   const addr = _savedAddresses.find(a => String(a.id) === String(id));
   if (!addr) return;
-
-  // Pre-fill the form with this address's data
-  document.getElementById('cartAddrId').value = addr.id;
-  document.getElementById('cartAddrLabel').value = addr.label || 'Home';
-  document.getElementById('cartAddrName').value = addr.full_name || '';
-  document.getElementById('cartAddrLine1').value = addr.address_line1 || '';
-  document.getElementById('cartAddrLine2').value = addr.address_line2 || '';
-  document.getElementById('cartAddrCity').value = addr.city || '';
-  document.getElementById('cartAddrState').value = addr.state || '';
-  document.getElementById('cartAddrPincode').value = addr.pincode || '';
-  document.getElementById('cartAddrPhone').value = addr.phone || '';
-  document.getElementById('cartAddrDefault').checked = !!addr.is_default;
-  document.getElementById('cartAddrSaveText').textContent = 'Update Address';
-
-  // Expand accordion if collapsed and show the form
-  expandAddrAccordion();
-  document.getElementById('cartAddrForm').style.display = 'block';
-
-  // Scroll form into view
-  const formEl = document.getElementById('cartAddrForm');
-  if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  markAddrOption((document.getElementById('addr-' + addr.id) || {}).parentElement);
+  useSavedAddress(addr);
+  pinOff = !!addr.geo_off;
+  fillCartAddrForm(addr);
+  openCartAddrForm();
+  document.getElementById('cartAddrForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-function hideCartAddrForm() {
-  const form = document.getElementById('cartAddrForm');
-  if (form) form.style.display = 'none';
-  // Show the textarea when canceling form
-  const wrap = document.getElementById('deliveryAddressWrap');
-  if (wrap) wrap.style.display = 'block';
+/** Keep the area or pin with a saved address, so it is there the next time. */
+function savePlace(a, data) {
+  if (data.area) a.area = data.area;
+  if (data.geo) { a.geo_lat = data.geo.lat; a.geo_lng = data.geo.lng; a.geo_accuracy = data.geo.accuracy; a.geo_off = 0; }
+  if (data.remove_pin) { a.geo_lat = a.geo_lng = a.geo_accuracy = null; a.geo_off = 1; }
+  fetch(fsUrl('api/user-features.php?action=set_address_place'), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Object.assign({ id: a.id }, data)), keepalive: true,
+  }).catch(function () { /* it is tried again the next time this address is used */ });
 }
 
 async function saveCartAddress() {
@@ -474,6 +533,8 @@ async function saveCartAddress() {
   if (!state) { showFsDialog('Missing State', 'Please select a state.'); return false; }
   if (!/^\d{6}$/.test(pincode)) { showFsDialog('Invalid Pincode', 'Please enter a valid 6-digit pincode.'); return false; }
   let saved = false;
+  const area = (document.getElementById('deliveryArea') || {}).value || '';
+  const pin = fsGeo;
 
   const btn     = document.getElementById('cartAddrSaveBtn');
   const btnText = document.getElementById('cartAddrSaveText');
@@ -486,6 +547,9 @@ async function saveCartAddress() {
     const action = isEditing ? 'update_address' : 'save_address';
     const body = { label, full_name, address_line1, address_line2, city, state, pincode, phone, is_default: isDefault };
     if (isEditing) body.id = addrId;
+    if (area) body.area = area;
+    if (pin && !pin.saved) body.geo = { lat: pin.lat, lng: pin.lng, accuracy: pin.acc };
+    if (pinOff) body.remove_pin = 1;
 
     const res = await fetch(fsUrl('api/user-features.php?action=' + action), {
       method: 'POST',
@@ -504,17 +568,17 @@ async function saveCartAddress() {
       const filledAddress = parts.join(', ');
       document.getElementById('deliveryAddress').value = filledAddress;
       hideCartAddrForm();
-      // Show the textarea with the filled address
-      const wrap = document.getElementById('deliveryAddressWrap');
-      if (wrap) wrap.style.display = 'block';
       updateAddrPreview(filledAddress);
       setAddressDisplay(true);
       collapseAddrAccordion();
       // Reload saved addresses to show updated list
       // Note: loadSavedAddresses may overwrite the textarea with default,
       // so we re-apply our address after it completes
-      await loadSavedAddresses();
+      await loadSavedAddresses(isEditing ? addrId : data.id);
       document.getElementById('deliveryAddress').value = filledAddress;
+      if (area && !(curAddr && curAddr.area)) setArea(area, 'hand');
+      // a rough pin is not kept with the address, but it still goes with this order
+      if (!fsGeo && pin && !pin.saved && !pinOff) { fsGeo = pin; showPin(); }
       saved = true;
     } else {
       showFsDialog('Save Failed', data.message || 'Failed to save address.');
@@ -531,7 +595,7 @@ async function saveCartAddress() {
 }
 
 function esc(str) {
-  return (str || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return (str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 const SVG_TRASH = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -928,6 +992,9 @@ async function submitOrder() {
     showFsDialog('Choose your area', 'Please choose your area, or the nearest one.'); return;
   }
 
+  const areaNow = document.getElementById('deliveryArea')?.value || '';
+  if (curAddr && areaNow && areaNow !== curAddr.area) savePlace(curAddr, { area: areaNow });
+
   // ── Delivery fee ───────────────────────────────────────────
   const freeThreshold = window.FREE_DELIVERY_MIN || 500;
   const effectiveFee = subtotal >= freeThreshold ? 0 : TRANSPORT;
@@ -1127,6 +1194,9 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId, server)
 let fsGeo = null;   // { lat, lng, acc } while a pin is set
 let pinOff = false; // the customer removed the pin: do not put it back by itself
 
+/** Has the customer removed the pin for what is on screen? A saved address remembers it. */
+function pinIsOff() { return curAddr && !formOpen() ? !!Number(curAddr.geo_off) : pinOff; }
+
 /** The "Fetch location" button: its words say whether there is already a pin. */
 function setLocBtnLabel(text, busy) {
   const btn = document.getElementById('locBtn'), t = document.getElementById('locBtnText');
@@ -1142,22 +1212,30 @@ function setLocStatus(text, kind, withRemove) {
   if (text && withRemove) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'loc-remove'; b.textContent = 'Remove';
-    b.onclick = function () { pinOff = true; clearLocationPin(); saveDraftSoon(); };
+    b.onclick = removePin;
     box.appendChild(b);
   }
   box.hidden = !text;
 }
 
-/** What the pin line says. The pin is where the phone is, which may not be where the order goes. */
+/** What the pin line says. A signed-in customer's new pin stays with the address, so it asks them to check. */
 function pinText(g) {
-  const acc = g && g.acc ? (g.acc >= 1000 ? (g.acc / 1000).toFixed(1) + ' km' : g.acc + ' m') : '';
-  if (g && g.acc > FS_ROUGH_M) return 'Location is rough (about ' + acc + '). Tap Fetch again near a window.';
-  return acc ? 'Location saved (within ' + acc + '). Not delivering here?' : 'Location saved. Not delivering here?';
+  if (g.saved) return 'Location saved with this address.';
+  const acc = g.acc >= 1000 ? (g.acc / 1000).toFixed(1) + ' km' : g.acc + ' m';
+  if (g.acc > FS_ROUGH_M) return 'We got your location, but only roughly (about ' + acc + '). Tap Fetch again near a window.';
+  return window.CUSTOMER_TYPE === 'public' ? 'We got your location. Not at this address now?' : 'We got your location.';
 }
 
 function showPin() {
-  setLocStatus(pinText(fsGeo), fsGeo.acc > FS_ROUGH_M ? 'warn' : 'ok', true);
+  setLocStatus(pinText(fsGeo), !fsGeo.saved && fsGeo.acc > FS_ROUGH_M ? 'warn' : 'ok', true);
   setLocBtnLabel('Fetch again');
+}
+
+function removePin() {
+  if (curAddr && !formOpen()) savePlace(curAddr, { remove_pin: 1 });
+  else pinOff = true;
+  clearLocationPin();
+  saveDraftSoon();
 }
 
 function clearLocationPin() {
@@ -1174,16 +1252,24 @@ function clearLocationPin() {
  */
 async function pinAt(c, auto) {
   const town = window.FS_TOWN;
+  const kept = curAddr && !formOpen() ? curAddr : null;   // the saved address this pin would be kept with
   if (town && kmBetween(c.lat, c.lng, town.lat, town.lng) > town.km) {   // no pin from somewhere else
     if (!auto) {
-      clearLocationPin();
-      setLocStatus('You seem to be outside Guntakal. We deliver only in Guntakal.', 'warn');
+      if (!(fsGeo && fsGeo.saved)) clearLocationPin();
+      setLocStatus('You seem to be outside Guntakal. We deliver only in Guntakal.', 'warn', !!fsGeo);
     }
     return;
   }
-  fsGeo = { lat: Math.round(c.lat * 1e6) / 1e6, lng: Math.round(c.lng * 1e6) / 1e6, acc: Math.round(c.acc || 0), t: Date.now() };
+  const fix = { lat: Math.round(c.lat * 1e6) / 1e6, lng: Math.round(c.lng * 1e6) / 1e6, acc: Math.round(c.acc || 0), t: Date.now() };
+  if (kept && kept.geo_lat != null && fsGeo && fix.acc > FS_ROUGH_M) {   // a rough fix does not replace a good saved one
+    showPin();
+    setLocStatus('That fix was rough, so the saved location is kept.', 'warn', true);
+    return;
+  }
+  fsGeo = fix;
   showPin();
   saveDraftSoon();
+  if (kept && fsGeo.acc <= FS_ROUGH_M) savePlace(kept, { geo: { lat: fsGeo.lat, lng: fsGeo.lng, accuracy: fsGeo.acc } });
   if (fsGeo.acc > FS_ROUGH_M || areaFrom === 'hand' || (auto && areaFrom)) return;
   const ctl = new AbortController(), cut = setTimeout(function () { ctl.abort(); }, 15000);   // a dropped connection must not hold the button
   try {
@@ -1206,6 +1292,7 @@ function useCurrentLocation(auto) {
     return;
   }
   if (!auto) pinOff = false;
+  const forAddr = curAddr ? curAddr.id : 0;
   btn.disabled = true; setLocBtnLabel('Finding you\u2026', true);
   if (!auto) setLocStatus('');
   try { localStorage.setItem(window.FS_LOC_ASKED || 'fs_loc_asked', '1'); } catch (e) {}
@@ -1214,7 +1301,8 @@ function useCurrentLocation(auto) {
   window.fsGetPosition({ precise: true, maxAge: auto ? 60000 : 0 })   // GPS; a tap always takes a new fix
     .then(async function (c) {
       if (window.fsRememberLocation) window.fsRememberLocation(c.lat, c.lng, c.acc);
-      if (auto && pinOff) return;
+      // meanwhile the pin may have been removed, or another address picked (a tap was for the one on screen then)
+      if (auto ? pinIsOff() || (fsGeo && fsGeo.saved) : (curAddr ? curAddr.id : 0) !== forAddr) return;
       await pinAt(c, auto);
     })
     .catch(function (err) {
@@ -1234,8 +1322,9 @@ function useCurrentLocation(auto) {
  * phone (if it has not refused). A pin the customer removed stays removed.
  */
 async function autoLocate() {
-  if (fsGeo || pinOff || !('geolocation' in navigator) || !window.isSecureContext) return;
-  const last = window.fsLastLocation ? window.fsLastLocation(30 * 60 * 1000) : null;
+  if (fsGeo || pinIsOff() || !('geolocation' in navigator) || !window.isSecureContext) return;
+  // a signed-in customer's pin stays with the address, so only a fix from the last two minutes is reused for them
+  const last = window.fsLastLocation ? window.fsLastLocation((window.CUSTOMER_TYPE === 'public' ? 2 : 30) * 60 * 1000) : null;
   if (last && last.acc <= FS_ROUGH_M) { await pinAt(last, true); return; }
   let state = 'prompt';
   try { state = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch (e) {}
@@ -1324,10 +1413,8 @@ function saveDraft() {
   try {
     if (!Cart.get().length) return;
     const val  = function (id) { const el = document.getElementById(id); return el ? el.value : ''; };
-    const box  = document.getElementById('deliveryAddress');
     const sel  = document.querySelector('.addr-select-option.selected input[type="radio"]');
-    const form = document.getElementById('cartAddrForm');
-    const formOpen = !!(form && form.style.display !== 'none' && form.offsetParent !== null);
+    const adding = formOpen() && !val('cartAddrId');
     const d = {
       t: Date.now(), who: draftOwner(),
       name: val('guestName'), phone: val('guestPhone'), guestAddr: val('guestAddress'),
@@ -1336,14 +1423,13 @@ function saveDraft() {
       slot: (document.getElementById('deliverySlot') || {}).dataset?.byHand ? val('deliverySlot') : '',
       dtype: (document.querySelector('input[name="deliveryType"]:checked') || {}).value || '',
       saved: sel && sel.value ? sel.value : '',
-      // an address the page filled in itself and nobody touched is not remembered: it would outrank a saved one later
-      custom: (box && !box.readOnly && box.offsetParent !== null && box.value !== box.defaultValue) ? box.value : '',
-      form: formOpen ? { line1: val('cartAddrLine1'), line2: val('cartAddrLine2'), city: val('cartAddrCity'), state: val('cartAddrState'), pin: val('cartAddrPincode') } : null,
-      geo: fsGeo,
-      pinOff: pinOff,
+      form: adding ? { name: val('cartAddrName'), line1: val('cartAddrLine1'), line2: val('cartAddrLine2'), city: val('cartAddrCity'),
+                       state: val('cartAddrState'), pin: val('cartAddrPincode'), phone: val('cartAddrPhone') } : null,
+      geo: fsGeo && !fsGeo.saved ? fsGeo : null,   // a saved address brings its own pin
+      pinOff: curAddr && !formOpen() ? false : pinOff,
     };
-    const hasForm = d.form && (d.form.line1 || d.form.line2 || d.form.city || d.form.pin);
-    if (!d.name && !d.phone && !d.guestAddr && !d.note && !d.custom && !d.geo && !d.pinOff && !d.saved && !hasForm) {
+    const hasForm = d.form && (d.form.line1 || d.form.line2 || d.form.pin);
+    if (!d.name && !d.phone && !d.guestAddr && !d.note && !d.geo && !d.pinOff && !d.saved && !hasForm) {
       localStorage.removeItem(DRAFT_KEY);
       return;
     }
@@ -1372,31 +1458,23 @@ function applyDraft(d) {
   if (slot && d.slot) { slot.value = d.slot; slot.dataset.byHand = '1'; }
   updateSlots();
 
-  const geo = validGeo(d.geo);
   const box = document.getElementById('deliveryAddress');
   if (box) {                                   // signed in
     const radios = Array.prototype.slice.call(document.querySelectorAll('.addr-select-option input[type="radio"]'));
     const picked = d.saved ? radios.find(function (r) { return r.value === d.saved; }) : null;
     if (picked) {
       if (!picked.checked) picked.closest('.addr-select-option').click();
-    } else if (d.custom) {
-      setAddressDisplay(false);
-      document.querySelectorAll('.addr-select-option').forEach(function (o) {
-        o.classList.remove('selected');
-        const r = o.querySelector('input[type="radio"]'); if (r) r.checked = false;
-      });
-      const wrap = document.getElementById('deliveryAddressWrap');
-      if (wrap) wrap.style.display = 'block';
-      box.value = d.custom;
-      updateAddrPreview('New address');
-    } else if (d.form && !box.value) {
-      box.value = [d.form.line1, d.form.line2, d.form.city, d.form.state, d.form.pin].filter(Boolean).join(', ');
+    } else if (d.form && (d.form.line1 || d.form.line2 || d.form.pin)) {   // a half-typed new address
+      startNewAddress();
+      fillCartAddrForm({ full_name: d.form.name || window.CUSTOMER_NAME, address_line1: d.form.line1, address_line2: d.form.line2,
+        city: d.form.city, state: d.form.state, pincode: d.form.pin, phone: d.form.phone });
     }
   }
+  if (curAddr && !formOpen()) return;   // its area and pin came with it
 
   if (d.areaByHand) setArea(d.area || '', 'hand'); else autoArea();
-
   pinOff = !!d.pinOff;
+  const geo = validGeo(d.geo);
   if (geo && !pinOff) { fsGeo = geo; showPin(); }
 }
 
