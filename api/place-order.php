@@ -30,12 +30,19 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fs_fail('POST required.', 405);
 }
 
+$data = json_decode(file_get_contents('php://input'), true);
+
+// A phone order is taken by staff with their own admin sign-in (admin/phone-order.php), never a customer's.
+$phoneOrder = is_array($data) && !empty($data['phone_order']);
+if ($phoneOrder && !(isAdminLoggedIn() && adminCan('orders'))) {
+    fs_fail('Your admin sign-in has ended. Please sign in again.', 403);
+}
+
 // Orders are cheap to spam: allow a generous but bounded number per IP.
-if (!fs_rate_limit('place_order', fs_client_ip(), 20, 3600)) {
+if (!$phoneOrder && !fs_rate_limit('place_order', fs_client_ip(), 20, 3600)) {
     fs_too_many(3600);
 }
 
-$data = json_decode(file_get_contents('php://input'), true);
 if (!is_array($data)) {
     fs_fail('Invalid JSON payload.');
 }
@@ -137,7 +144,8 @@ $paymentMethod = ($data['payment_method'] ?? '') === 'upi' && fs_upi_account() ?
 $orderStatus   = 'pending';
 
 // 10. Who owns the order. Never trust a hotel_id from the browser.
-if (isPublicLoggedIn()) {
+$ownCart = !$phoneOrder && isPublicLoggedIn();   // staff may also be signed in as a customer in the same browser
+if ($ownCart) {
     $user = currentPublicUser();
     $hotelId = publicOrderKey((int)$user['id']);
 } else {
@@ -170,7 +178,12 @@ try {
         $itemsJson, $itemsText, $subtotal, $transport, $total, $instructions, $orderStatus,
     ], $extra));
 
-    if (isPublicLoggedIn()) {   // the cart became an order: it is no longer an unfinished cart
+    if ($phoneOrder) {
+        require_once BASEPATH . '/includes/audit.php';
+        fs_audit('order.phone', $orderId, 'Phone order for ' . $customerName . ', ' . fs_money($total) . '.');
+    }
+
+    if ($ownCart) {   // the cart became an order: it is no longer an unfinished cart
         require_once BASEPATH . '/includes/saved_carts.php';
         fs_forget_saved_cart((int)currentPublicUser()['id']);
     }

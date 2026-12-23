@@ -156,6 +156,11 @@ function _adminAccountState(int $id): string {
         $q->execute([$id]);
         $row = $q->fetch();
         if (!$row) return $seen[$id] = 'gone';
+        // A sign-in is tied to the password it was made with: a new or reset password ends every other one.
+        $mark = fs_admin_password_mark((string)$row['password_hash']);
+        if (isset($_SESSION['admin_pwmark']) && !hash_equals((string)$_SESSION['admin_pwmark'], $mark)) return $seen[$id] = 'gone';
+        $_SESSION['admin_pwmark'] = $mark;
+        $_SESSION['admin_must_change'] = !empty($row['must_change']);   // still on the password an admin gave them
         $_SESSION['admin_username'] = $row['username'];
         $_SESSION['admin_role']     = $row['role'];
         $_SESSION['admin_access']   = $row['access'] ?? null;
@@ -165,6 +170,14 @@ function _adminAccountState(int $id): string {
         return 'error';
     }
 }
+
+/** A short mark of a stored password, kept in the session to notice when the password changes. */
+function fs_admin_password_mark(string $passwordHash): string {
+    return substr(hash_hmac('sha256', $passwordHash, 'fs-admin-session'), 0, 24);
+}
+
+/** True while this person still has to replace the password an admin gave them. */
+function fs_admin_must_change(): bool { return !empty($_SESSION['admin_must_change']); }
 
 /** Get current admin user data, or null if not logged in. */
 function currentAdmin(): ?array {
@@ -181,14 +194,15 @@ function adminRole(): string {
     return $_SESSION['admin_role'] ?? '';
 }
 
-/** Check if the current admin has full_admin role. */
+/** Check if the current admin has full_admin role (and has set their own password). */
 function isFullAdmin(): bool {
-    return adminRole() === 'full_admin';
+    return adminRole() === 'full_admin' && !fs_admin_must_change();
 }
 
 /**
  * What a person can be allowed to do in the admin: label and what it means.
- * The owner (full_admin) can do everything; only the owner manages the team and reads the activity log.
+ * An Admin (full_admin) can do everything; only an Admin manages the team and reads the activity log.
+ * The Team page shows 'stock' and 'prices' as one tick, "Vegetables", since they are one screen.
  */
 const FS_ACCESS = [
     'orders'    => ['Orders', 'See orders, move them along, change them, WhatsApp and invoices'],
@@ -201,21 +215,21 @@ const FS_ACCESS = [
     'reports'   => ['Sales and money', 'Reports, revenue and totals'],
     'settings'  => ['Shop settings', 'Fees, delivery times, areas, UPI, open or closed'],
 ];
-/** Ready-made sets, so nobody has to tick boxes one by one. */
-const FS_ACCESS_PRESETS = [
-    'order_manager' => ['Order manager', ['orders', 'delivery']],
-    'delivery'      => ['Delivery person', ['delivery']],
-    'stock'         => ['Stock keeper', ['stock', 'prices']],
-    'manager'       => ['Shop manager', ['orders', 'delivery', 'refunds', 'stock', 'prices', 'customers', 'offers', 'reports']],
+/** The three roles: name, one line about it, and what it may do unless ticked otherwise. */
+const FS_ROLES = [
+    'full_admin'    => ['Admin', 'Everything, including the team', []],
+    'order_manager' => ['Order manager', 'Orders, phone orders and deliveries', ['orders', 'delivery']],
+    'delivery'      => ['Delivery person', 'Only their route list', ['delivery']],
 ];
 
 /** The areas the signed-in person may use. Nothing ticked by hand means the usual set for their role. */
 function adminAccess(): array {
     if (empty($_SESSION['admin_auth'])) return [];
-    if (isFullAdmin()) return array_keys(FS_ACCESS);
     _adminAccountState((int)($_SESSION['admin_id'] ?? 0));   // picks up a change made since the last page
+    if (fs_admin_must_change()) return [];                    // nothing until they set their own password
+    if (isFullAdmin()) return array_keys(FS_ACCESS);
     $own = $_SESSION['admin_access'] ?? null;
-    if ($own === null) return FS_ACCESS_PRESETS[adminRole()][1] ?? [];
+    if ($own === null) return FS_ROLES[adminRole()][2] ?? [];
     return array_values(array_intersect(array_keys(FS_ACCESS), explode(',', (string)$own)));
 }
 
@@ -224,13 +238,19 @@ function adminCan(string $area): bool {
     return in_array($area, adminAccess(), true);
 }
 
-/** What to call someone's job: Owner, a ready-made set, or their own mix. */
-function fs_access_name(array $access, bool $owner = false): string {
-    if ($owner) return 'Owner';
-    foreach (FS_ACCESS_PRESETS as [$name, $areas]) {
-        if (!array_diff($areas, $access) && !array_diff($access, $areas)) return $name;
-    }
-    return 'Custom access';
+/** What to call someone's job: their role, while they can still do the main part of it. */
+function fs_access_name(array $access, string $role): string {
+    if ($role === 'full_admin') return FS_ROLES['full_admin'][0];
+    $core = ['order_manager' => 'orders', 'delivery' => 'delivery'][$role] ?? '';
+    return $core !== '' && in_array($core, $access, true) ? FS_ROLES[$role][0] : 'Custom access';
+}
+
+/** Whether the signed-in person passes a page's need: '', 'owner', 'vegetables' (prices or stock) or a key of FS_ACCESS. */
+function fs_admin_allowed(string $need): bool {
+    if ($need === '') return true;
+    if ($need === 'owner') return isFullAdmin();
+    if ($need === 'vegetables') return adminCan('prices') || adminCan('stock');
+    return adminCan($need);
 }
 
 /** A friendly "not yours" page, so nobody is left looking at a blank error. */
@@ -255,6 +275,7 @@ function fs_ensure_admin_roles(): bool {
             db()->exec("ALTER TABLE admins MODIFY role ENUM('order_manager','full_admin','delivery') NOT NULL DEFAULT 'order_manager'");
         }
         if (!db()->query("SHOW COLUMNS FROM admins LIKE 'access'")->fetch()) db()->exec('ALTER TABLE admins ADD COLUMN access VARCHAR(255) NULL');
+        if (!db()->query("SHOW COLUMNS FROM admins LIKE 'must_change'")->fetch()) db()->exec('ALTER TABLE admins ADD COLUMN must_change TINYINT(1) NOT NULL DEFAULT 0');
         return $ok = true;
     } catch (Throwable $e) {
         error_log('[FreshSupply] admin roles update failed: ' . $e->getMessage());
@@ -295,7 +316,8 @@ function fs_admin_start_session(array $admin): void {
     $_SESSION['admin_id']       = (int)$admin['id'];
     $_SESSION['admin_username'] = $admin['username'];
     $_SESSION['admin_role']     = $admin['role'];
-    unset($_SESSION['admin_access']);   // read fresh from the account on first use
+    unset($_SESSION['admin_access'], $_SESSION['admin_must_change'], $_SESSION['admin_pwmark']);   // read fresh from the account on first use
+    if (isset($admin['password_hash'])) $_SESSION['admin_pwmark'] = fs_admin_password_mark((string)$admin['password_hash']);
 }
 
 /** True while an admin has passed the password step and still owes a 2FA code. */
@@ -321,19 +343,20 @@ function completeAdminMfa(string $code): bool {
 /** Log out the current admin. */
 function logoutAdmin(): void {
     fs_admin_forget();
-    unset($_SESSION['admin_auth'], $_SESSION['admin_id'], $_SESSION['admin_username'], $_SESSION['admin_role'], $_SESSION['admin_access'], $_SESSION['mfa_pending']);
+    unset($_SESSION['admin_auth'], $_SESSION['admin_id'], $_SESSION['admin_username'], $_SESSION['admin_role'], $_SESSION['admin_access'], $_SESSION['admin_must_change'], $_SESSION['admin_pwmark'], $_SESSION['mfa_pending']);
 }
 
 /**
  * Require a signed-in admin who may use this page.
- * @param string $need '' (anyone signed in), 'owner', or a key of FS_ACCESS
+ * @param string $need '' (anyone signed in), 'owner', 'vegetables', or a key of FS_ACCESS
  */
 function requireAdminLogin(string $need = ''): void {
     if (!isAdminLoggedIn()) {
         header('Location: login.php');
         exit;
     }
-    if ($need === '' || ($need === 'owner' ? isFullAdmin() : adminCan($need))) return;
+    if (fs_admin_must_change()) { header('Location: new-password.php'); exit; }
+    if (fs_admin_allowed($need)) return;
     if ($need === 'orders' && adminAccess() === ['delivery']) { header('Location: delivery.php'); exit; }   // delivering is their only job
     fs_admin_no_access();
 }

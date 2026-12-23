@@ -68,7 +68,7 @@ if (adminCan('stock')) {
     require_once BASEPATH . '/includes/stock.php';
     try { $stockRows = fs_stock_alerts(); } catch (Throwable $e) {}
     $show = in_array(true, array_column($stockRows, 'out'), true) ? 'out' : 'low';
-    $todo[] = [$stockRows ? 'inventory.php?show=' . $show : 'inventory.php', count($stockRows), 'Running low or sold out', 'Add stock when it arrives', count($stockRows) > 0];
+    $todo[] = [$stockRows ? 'vegetables.php?show=' . $show : 'vegetables.php', count($stockRows), 'Running low or sold out', 'Add stock when it arrives', count($stockRows) > 0];
 }
 if (adminCan('orders')) {
     require_once BASEPATH . '/includes/saved_carts.php';
@@ -79,18 +79,17 @@ if (adminCan('orders')) {
 // ── Quick actions ──
 $quick = [];   // [access needed, href, icon, label]
 foreach ([
-    ['prices',   'vegetables.php',  'vegetables', 'Change prices'],
-    ['stock',    'inventory.php',   'inventory',  'Update stock'],
-    ['orders',   '../index.php',    'phone',      'Take a phone order'],
+    ['vegetables', 'vegetables.php', 'vegetables', 'Prices and stock'],
+    ['orders',   'phone-order.php', 'phone',      'Take a phone order'],
     ['delivery', 'delivery.php',    'truck',      'Route list'],
     ['offers',   'offers.php',      'offers',     'New offer'],
     ['offers',   'broadcast.php',   'megaphone',  'Send a message'],
     ['customers','customers.php',   'users',      'Find a customer'],
     ['reports',  'reports.php',     'chart',      'Reports'],
-    ['owner',    'team.php',        'team',       'Staff and access'],
+    ['owner',    'team.php',        'team',       'Team'],
     ['settings', 'settings.php',    'settings',   'Shop settings'],
 ] as $q) {
-    if ($q[0] === 'owner' ? isFullAdmin() : adminCan($q[0])) $quick[] = $q;
+    if (fs_admin_allowed($q[0])) $quick[] = $q;
 }
 
 // ── Money (only for those allowed to see it) ──
@@ -175,7 +174,7 @@ $shopOpen = isStoreOpen();
 
       <?php if ($stockRows): ?>
       <section class="stock-panel" aria-label="Stock alerts">
-        <div class="stock-panel-head"><strong><?= count($stockRows) ?> <?= count($stockRows) === 1 ? 'vegetable needs' : 'vegetables need' ?> stock</strong><a href="inventory.php">Update stock</a></div>
+        <div class="stock-panel-head"><strong><?= count($stockRows) ?> <?= count($stockRows) === 1 ? 'vegetable needs' : 'vegetables need' ?> stock</strong><a href="vegetables.php">Update stock</a></div>
         <ul>
           <?php foreach ($stockRows as $r): ?>
           <li class="<?= !empty($r['out']) ? 'out' : 'low' ?>"><span><?= $h($r['name']) ?></span><b><?= !empty($r['out']) ? 'Sold out' : $h(fs_stock_text((float)$r['stock_qty'], (string)$r['unit']) . ' left') ?></b></li>
@@ -190,7 +189,7 @@ $shopOpen = isStoreOpen();
       <h2 class="home-h">Quick actions</h2>
       <nav class="home-quick" aria-label="Quick actions">
         <?php foreach ($quick as [$need, $href, $icon, $label]): ?>
-        <a href="<?= $h($href) ?>"<?= $href === '../index.php' ? ' target="_blank" rel="noopener"' : '' ?>><?= adminIcon($icon, 22) ?><span><?= $h($label) ?></span></a>
+        <a href="<?= $h($href) ?>"><?= adminIcon($icon, 22) ?><span><?= $h($label) ?></span></a>
         <?php endforeach; ?>
       </nav>
       <?php endif; ?>

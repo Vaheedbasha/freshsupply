@@ -92,6 +92,7 @@
       return;
     }
     delete f.dataset.confirmed;
+    f.querySelectorAll('.pw-wrap input[type=text]').forEach(function (i) { window.adminShowPassword(i, false); });
     // a spinner on the pressed button, so it is not tapped twice
     var b = e.submitter;
     setTimeout(function () { if (b && !e.defaultPrevented && f.target !== '_blank') b.classList.add('is-busy'); }, 0);
@@ -100,17 +101,37 @@
     document.querySelectorAll('.is-busy').forEach(function (b) { b.classList.remove('is-busy'); });
   });
 
+  // An eye on every password box, to check what was typed.
+  var EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  window.adminShowPassword = function (input, show) {
+    var eye = input.parentNode.querySelector('.pw-eye');
+    input.type = show ? 'text' : 'password';
+    if (!eye) return;
+    eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+    eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    eye.innerHTML = EYE + (show ? '<path d="M4 4l16 16"/>' : '') + '</svg>';
+  };
+  document.querySelectorAll('input[type=password]').forEach(function (input) {
+    var wrap = el('span', 'pw-wrap'), eye = el('button', 'pw-eye');
+    eye.type = 'button';
+    input.before(wrap);
+    wrap.append(input, eye);
+    window.adminShowPassword(input, false);
+    eye.addEventListener('click', function () { window.adminShowPassword(input, input.type === 'password'); input.focus(); });
+  });
+
   // Field problems: written under the field instead of the browser's bubble.
   var focused = false;
   document.addEventListener('invalid', function (e) {
     e.preventDefault();
     var f = e.target;
     f.classList.add('is-invalid');
-    var note = f.nextElementSibling;
+    var at = f.closest('.pw-wrap') || f;
+    var note = at.nextElementSibling;
     if (!note || !note.classList.contains('ui-field-error')) {
       note = el('span', 'ui-field-error');
       note.setAttribute('role', 'alert');
-      f.insertAdjacentElement('afterend', note);
+      at.insertAdjacentElement('afterend', note);
     }
     note.textContent = f.validationMessage;
     if (!focused) {
@@ -125,7 +146,7 @@
     var f = e.target;
     if (!f.classList || !f.classList.contains('is-invalid')) return;
     f.classList.remove('is-invalid');
-    var note = f.nextElementSibling;
+    var note = (f.closest('.pw-wrap') || f).nextElementSibling;
     if (note && note.classList.contains('ui-field-error')) note.remove();
   });
 })();

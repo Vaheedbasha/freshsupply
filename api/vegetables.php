@@ -5,6 +5,7 @@
  * GET  ?action=active         — public, returns only available vegetables for ordering
  * POST ?action=add            — admin only
  * POST ?action=update         — admin only
+ * POST ?action=price          — admin only (only the price, as typed on the list)
  * POST ?action=toggle         — admin only (toggle is_available)
  * POST ?action=reorder        — admin only (update sort_order)
  * POST ?action=delete         — admin only (hard delete — use with care)
@@ -179,6 +180,29 @@ if ($method === 'POST' && $action === 'update') {
     exit;
 }
 
+// ── PRICE only ────────────────────────────────────────────────
+if ($method === 'POST' && $action === 'price') {
+    $data  = json_decode(file_get_contents('php://input'), true) ?: [];
+    $id    = (int)($data['id'] ?? 0);
+    $price = is_numeric($data['price'] ?? null) ? round((float)$data['price'], 2) : 0.0;
+
+    try {
+        $q = db()->prepare('SELECT name, price FROM vegetables WHERE id = ?'); $q->execute([$id]);
+        $old = $q->fetch();
+        if (!$old || $price <= 0 || $price > 100000) {
+            echo json_encode(['success' => false, 'message' => 'Enter a price above zero.']);
+            exit;
+        }
+        db()->prepare('UPDATE vegetables SET price = ? WHERE id = ?')->execute([$price, $id]);
+        if ((float)$old['price'] !== $price) fs_audit('veg.update', (string)$old['name'], 'Price ' . fs_money($old['price']) . ' to ' . fs_money($price) . '.');
+        echo json_encode(['success' => true]);
+    } catch (Exception $e) {
+        error_log('[FreshSupply] price change failed: ' . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'Not saved. Please try again.']);
+    }
+    exit;
+}
+
 // ── TOGGLE availability ───────────────────────────────────────
 if ($method === 'POST' && $action === 'toggle') {
     $raw  = file_get_contents('php://input');
@@ -215,13 +239,22 @@ if ($method === 'POST' && $action === 'reorder') {
     $order = $data['order'] ?? []; // array of {id, sort_order}
 
     try {
-        $stmt = db()->prepare('UPDATE vegetables SET sort_order = ? WHERE id = ?');
-        foreach ($order as $item) {
-            $stmt->execute([(int)$item['sort_order'], (int)$item['id']]);
+        if (!is_array($order) || !$order || count($order) > 1000) {
+            echo json_encode(['success' => false, 'message' => 'Nothing to save.']);
+            exit;
         }
+        $stmt = db()->prepare('UPDATE vegetables SET sort_order = ? WHERE id = ?');
+        db()->beginTransaction();
+        foreach ($order as $item) {
+            $stmt->execute([(int)($item['sort_order'] ?? 0), (int)($item['id'] ?? 0)]);
+        }
+        db()->commit();
+        fs_audit('veg.order', 'Shop order', 'Changed the order vegetables show in.');
         echo json_encode(['success' => true]);
     } catch (Exception $e) {
-        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+        if (db()->inTransaction()) db()->rollBack();
+        error_log('[FreshSupply] reorder failed: ' . $e->getMessage());
+        echo json_encode(['success' => false, 'message' => 'Order not saved. Please try again.']);
     }
     exit;
 }

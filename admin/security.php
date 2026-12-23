@@ -36,7 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (strlen($new) < 10) {
             $err = 'The new password needs at least 10 characters.';
         } else {
-            db()->prepare('UPDATE admins SET password_hash = ? WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $admin['id']]);
+            $hash = password_hash($new, PASSWORD_DEFAULT);
+            db()->prepare('UPDATE admins SET password_hash = ? WHERE id = ?')->execute([$hash, $admin['id']]);
+            $_SESSION['admin_pwmark'] = fs_admin_password_mark($hash);   // this sign-in stays; every other one ends
             fs_admin_forget_all((int)$admin['id']);   // other remembered devices must sign in again
             session_regenerate_id(true);
             fs_audit('staff.password', (string)$admin['username'], 'Changed their own password.');
@@ -105,6 +107,7 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
   <input type="password" name="new_password" placeholder="New password (10 or more characters)" aria-label="New password" autocomplete="new-password" minlength="10" required>
   <button class="btn-green">Change password</button></form>
 </div>
+<?php if (isFullAdmin()): // only admins reset their own password by email ?>
 <div class="card sec-card">
 <h2>Password recovery email</h2>
 <p><?= $recovery !== '' ? 'Reset links for ' . $h($admin['username']) . ' go to <strong>' . $h($recovery) . '</strong>.' : 'No address is set, so reset links go to the shop\'s own email.' ?></p>
@@ -112,6 +115,7 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
   <input type="email" name="email" value="<?= $h($recovery) ?>" placeholder="your@email.com" aria-label="Recovery email" autocomplete="email" maxlength="190">
   <input type="password" name="password" placeholder="Your current password" aria-label="Your current password" autocomplete="current-password" required>
   <button class="btn-green">Save email</button></form>
-</div></div>
+</div>
+<?php endif; ?></div>
 <?php adminThemeScript(); ?>
 </body></html>

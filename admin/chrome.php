@@ -51,14 +51,14 @@ function adminNavItems(): array
     $all = [
         ['index',      'Home',                  'dashboard',  'Daily work', '',          'Home'],
         ['orders',     'Orders',                'orders',     'Daily work', 'orders',    'Orders'],
+        ['phone-order','Phone order',           'phone',      'Daily work', 'orders',    ''],
         ['delivery',   'Route list',            'truck',      'Daily work', 'delivery',  'Route'],
         ['carts',      'Unfinished carts',      'cart',       'Daily work', 'orders',    ''],
-        ['inventory',  'Stock',                 'inventory',  'Shop',       'stock',     'Stock'],
-        ['vegetables', 'Prices',                'vegetables', 'Shop',       'prices',    'Prices'],
+        ['vegetables', 'Vegetables',            'vegetables', 'Shop',       'vegetables', 'Vegetables'],
         ['offers',     'Offers',                'offers',     'Shop',       'offers',    'Offers'],
         ['broadcast',  'Messages',              'megaphone',  'Shop',       'offers',    ''],
         ['customers',  'Customers',             'users',      'People',     'customers', 'Customers'],
-        ['team',       'Team and access',       'team',       'People',     'owner',     ''],
+        ['team',       'Team',                  'team',       'People',     'owner',     ''],
         ['reports',    'Reports',               'chart',      'Business',   'reports',   'Reports'],
         ['activity',   'Activity log',          'activity',   'Business',   'owner',     ''],
         ['settings',   'Shop settings',         'settings',   'Business',   'settings',  'Settings'],
@@ -67,10 +67,10 @@ function adminNavItems(): array
     $onlyDelivers = adminAccess() === ['delivery'];
     $items = [];
     foreach ($all as [$key, $label, $icon, $group, $need, $tab]) {
-        if ($need === 'owner' ? !isFullAdmin() : ($need !== '' && !adminCan($need))) continue;
+        if (!fs_admin_allowed($need)) continue;
         if ($key === 'index' && $onlyDelivers) continue;   // their home is the route list
         $items[$key] = ['key' => $key, 'href' => $key . '.php', 'label' => $label, 'icon' => $icon, 'group' => $group, 'tabLabel' => $tab,
-                        'badge' => $key === 'orders', 'stock' => $key === 'inventory'];
+                        'badge' => $key === 'orders', 'stock' => $key === 'vegetables' && adminCan('stock')];
     }
     return $items;
 }
@@ -79,7 +79,7 @@ function adminNavItems(): array
 function adminTabItems(array $items): array
 {
     $tabs = [];
-    foreach (['index', 'orders', 'inventory', 'vegetables', 'delivery', 'customers', 'offers', 'reports', 'settings'] as $key) {
+    foreach (['index', 'orders', 'vegetables', 'delivery', 'customers', 'offers', 'reports', 'settings'] as $key) {
         if (isset($items[$key]) && count($tabs) < 4) $tabs[$key] = $items[$key];
     }
     return $tabs;
@@ -92,12 +92,12 @@ function adminHelp(string $key): void
         'orders'     => 'Confirm new orders. Open one to see it, change it or give a refund.',
         'delivery'   => 'Your stops, area by area. Start a delivery, then mark it delivered.',
         'carts'      => 'Customers who filled a cart but did not order. Send a reminder.',
-        'inventory'  => 'Switch off what you cannot sell. Tap a vegetable to limit how much can be ordered.',
-        'vegetables' => 'Type a new price and press Save. "Edit details" has the rest.',
+        'vegetables' => 'Change a price or switch a vegetable off here. Tap its name for the rest.',
+        'phone-order'=> 'Take an order for a customer on the phone.',
         'offers'     => 'Make a banner or coupon. Customers see it in the shop.',
         'broadcast'  => 'Send one message to many customers.',
         'customers'  => 'Find a customer and open their orders.',
-        'team'       => 'Add your staff and tick what each person may do.',
+        'team'       => 'Who can sign in, and what each person may do.',
         'reports'    => 'What you sold, and when.',
         'activity'   => 'Who changed what, and when.',
         'settings'   => 'Change how the shop works, then press Save.',
@@ -141,7 +141,7 @@ function adminHead(string $title): void
 function adminChrome(string $active, string $title, array $admin, ?int $pendingCount = null): void
 {
     $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
-    $role = fs_access_name(adminAccess(), isFullAdmin());
+    $role = fs_access_name(adminAccess(), adminRole());
     $items = adminNavItems();
     $tabItems = adminTabItems($items);
     if ($pendingCount === null && adminCan('orders')) {

@@ -1,301 +1,375 @@
 <?php
 /**
- * FreshSupply Admin Vegetables
- * Full CRUD for vegetable inventory. Full_admin only.
- * Mobile-first: cards on mobile, table on desktop.
+ * FreshSupply Admin: Vegetables. One screen for prices, stock and the catalogue.
+ *
+ * On the list: the price and one switch (selling or sold out). Under a vegetable's name: an optional limit by
+ * quantity (orders take from it and cancelled orders give it back, includes/stock.php), its details, photo and delete.
+ * "Arrange" sets the order customers see in the shop. Above the list: what to buy for today and tomorrow.
+ * Price controls need the "prices" access, quantity controls need "stock".
+ *
+ * Stock changes are ordinary form posts to this page. assets/js/admin-veg.js sends them without reloading.
  */
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once BASEPATH . '/includes/audit.php';
+require_once BASEPATH . '/includes/store.php';
 require_once BASEPATH . '/includes/stock.php';
+require_once BASEPATH . '/includes/veg_limits.php';
+require_once BASEPATH . '/includes/order_events.php';   // fs_local_time
+require_once BASEPATH . '/includes/format.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
-requireAdminLogin('prices');
-
+requireAdminLogin('vegetables');
 if (isset($_GET['logout'])) { logoutAdmin(); header('Location: login.php'); exit; }
 
 $admin = currentAdmin();
+$h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 fs_ensure_stock_columns();
-$lowDefault = fs_low_stock_default();
+fs_ensure_veg_limit_column();
+$canPrice = adminCan('prices');
+$canStock = adminCan('stock');
+
+$filter = in_array($_GET['show'] ?? '', ['low', 'out'], true) ? (string)$_GET['show'] : 'all';
+$self   = 'vegetables.php' . ($filter === 'all' ? '' : '?show=' . $filter);
+
+// One stock change to one vegetable. The security token is checked for every POST in bootstrap.php.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $do  = (string)($_POST['do'] ?? '');
+    $vid = (string)($_POST['id'] ?? '');
+    $raw = trim((string)($_POST['amount'] ?? ''));
+    $num = is_numeric($raw) && (float)$raw >= 0 && (float)$raw <= 100000 ? round((float)$raw, 2) : null;
+    $flash = ['err', 'That did not work. Please try again.'];
+    try {
+        $find = db()->prepare('SELECT veg_id, name, unit, stock_qty, low_stock_at, is_available FROM vegetables WHERE veg_id = ?');
+        $find->execute([$vid]);
+        $v = $find->fetch();
+        if ($v && !$canStock && !in_array($do, ['on', 'off'], true)) {
+            $flash = ['err', 'Your sign-in does not include stock quantities.'];
+        } elseif ($v) {
+            $name = (string)$v['name'];
+            $unit = (string)$v['unit'];
+            $was  = $v['stock_qty'] === null ? null : (float)$v['stock_qty'];
+            $line = $v['low_stock_at'] ?? '';
+            $text = fn($n) => $n === null ? 'no limit' : fs_stock_text($n, $unit);
+            $done = null;
+
+            if ($do === 'add' || $do === 'remove') {
+                if ($num === null || $num <= 0) {
+                    $flash = ['err', 'Type a quantity above zero for ' . $name . ' first.'];
+                } elseif ($do === 'remove' && $was === null) {
+                    $flash = ['err', $name . ' has no limit yet. Turn on "Limit by quantity" first.'];
+                } elseif ($r = fs_stock_adjust($vid, $do === 'add' ? $num : -$num)) {
+                    [$old, $new] = $r;
+                    $moved = fs_stock_text(abs($new - (float)$old), $unit);
+                    $done = ($do === 'add' ? 'Added ' : 'Removed ') . $moved . '. Stock ' . $text($old) . ' to ' . $text($new) . '.';
+                    fs_audit('stock.' . $do, $name, $done);
+                }
+            } elseif ($do === 'count') {
+                if ($num === null) {
+                    $flash = ['err', 'Type how much ' . $name . ' you have first.'];
+                } else {
+                    $new = fs_stock_set($vid, $num, $line);
+                    $done = $was === null ? 'Limit on. ' . $text($new) . ' to sell.' : 'Stock ' . $text($was) . ' to ' . $text($new) . '.';
+                    fs_audit('stock.set', $name, $done);
+                }
+            } elseif ($do === 'min') {
+                if ($raw !== '' && $num === null) {
+                    $flash = ['err', 'The warning level for ' . $name . ' must be a number, zero or more.'];
+                } else {
+                    fs_stock_set_line($vid, $raw === '' ? '' : $num);
+                    $done = $raw === '' ? 'Warns at the shop default again.' : 'Warns at ' . fs_stock_text($num, $unit) . '.';
+                    fs_audit('stock.min', $name, $done);
+                }
+            } elseif ($do === 'uncount') {
+                fs_stock_set($vid, '', $line);
+                $done = 'Limit removed. Customers can order any amount.';
+                fs_audit('stock.set', $name, $done);
+            } elseif ($do === 'on' || $do === 'off') {
+                if ($do === 'on' && $was !== null && $was <= 0) {
+                    $flash = ['err', 'Type the new quantity for ' . $name . ' first. It is at zero.'];
+                } else {
+                    fs_stock_available($vid, $do === 'on');
+                    $done = $do === 'on' ? 'Selling. Customers can order it.' : 'Sold out. Customers cannot order it.';
+                    fs_audit('veg.toggle', $name, $done);
+                }
+            }
+
+            if ($done !== null) {
+                $find->execute([$vid]);
+                $now = $find->fetch();
+                if (!in_array($do, ['on', 'off'], true) && $now && !(int)$now['is_available'] && (float)$now['stock_qty'] > 0) {
+                    $done .= ' It is still switched off, so customers cannot order it.';
+                }
+                $flash = ['ok', $name . ': ' . $done];
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('[FreshSupply] stock change failed: ' . $e->getMessage());
+    }
+    $_SESSION['inv_flash'] = $flash;
+    // the row just worked in stays open; a flick of the switch leaves it closed, unless it needs a quantity
+    if (!in_array($do, ['on', 'off'], true) || $flash[0] !== 'ok') $_SESSION['inv_open'] = $vid;
+    header('Location: ' . $self . '#v-' . rawurlencode($vid));
+    exit;
+}
+$flash = $_SESSION['inv_flash'] ?? null; unset($_SESSION['inv_flash']);
+$open  = (string)($_SESSION['inv_open'] ?? ''); unset($_SESSION['inv_open']);
+
+$default = fs_low_stock_default();
+$plain = fn($n) => rtrim(rtrim(number_format((float)$n, 2, '.', ''), '0'), '.');
+$all = []; $history = []; $dbError = false;
+$counts = ['all' => 0, 'out' => 0, 'low' => 0];
+try {
+    foreach (db()->query('SELECT * FROM vegetables ORDER BY sort_order ASC, id ASC')->fetchAll() as $v) {
+        $v['state'] = fs_stock_state($v, $default);
+        $counts['all']++;
+        if ($v['state'] !== 'ok') $counts[$v['state']]++;
+        $all[] = $v;
+    }
+    fs_ensure_audit();
+    $history = db()->query("SELECT actor, target, detail, created_at FROM audit_log WHERE action LIKE 'stock.%' OR action IN ('veg.toggle','veg.update','veg.add','veg.delete') ORDER BY id DESC LIMIT 20")->fetchAll();
+} catch (Throwable $e) {
+    error_log('[FreshSupply] vegetable list failed: ' . $e->getMessage());
+    $dbError = true;
+}
+$rows = $filter === 'all' ? $all : array_values(array_filter($all, fn($v) => $v['state'] === $filter));
+
+// What to buy: the vegetables in orders still to be delivered today and tomorrow. Totals only, no customer details.
+$now = new DateTime('now', new DateTimeZone('Asia/Kolkata'));
+$buy = [];
+foreach (['today' => $now->format('Y-m-d'), 'tomorrow' => (clone $now)->modify('+1 day')->format('Y-m-d')] as $when => $date) {
+    $buy[$when] = ['items' => [], 'waiting' => 0];
+    try {
+        $q = db()->prepare("SELECT status, items FROM orders WHERE delivery_date = ? AND status IN ('pending','confirmed','processing')");
+        $q->execute([$date]);
+        foreach ($q->fetchAll() as $o) {
+            if ($o['status'] === 'pending') $buy[$when]['waiting']++;
+            foreach (json_decode((string)$o['items'], true) ?: [] as $it) {
+                $name = trim((string)($it['name'] ?? '')); $unit = (string)($it['unit'] ?? 'Kg');
+                if ($name === '') continue;
+                $k = mb_strtolower($name) . '|' . strtolower($unit);
+                if (!isset($buy[$when]['items'][$k])) $buy[$when]['items'][$k] = ['name' => $name, 'unit' => $unit, 'qty' => 0.0];
+                $buy[$when]['items'][$k]['qty'] += (float)($it['qty'] ?? 0);
+            }
+        }
+        ksort($buy[$when]['items']);
+    } catch (Throwable $e) { error_log('[FreshSupply] buying list failed: ' . $e->getMessage()); }
+}
+$tabs  = ['all' => 'All', 'out' => 'Sold out', 'low' => 'Running low'];
+$units = ['Kg', 'Bunch', 'Piece', 'Gram', 'Dozen', '250g'];
+
+/** Same photo rule as the shop: the saved picture, else the one that ships with the site, else a letter tile. */
+function vegAdminPhoto(array $v): string {
+    $src = (string)($v['image_url'] ?? '');
+    if ($src !== '' && stripos($src, 'placeholder') === false) return preg_match('#^(https?:|data:|/|\.\./)#i', $src) ? $src : '../' . $src;
+    $first = preg_split('/[^a-z]+/', strtolower((string)$v['name']))[0] ?? '';
+    return in_array($first, ['cabbage', 'capsicum', 'carrot', 'cauliflower', 'onion', 'potato', 'spinach', 'tomato'], true) ? '../assets/images/vegetables/' . $first . '.jpg' : '';
+}
+function vegAdminThumb(array $v): string {
+    $src = vegAdminPhoto($v);
+    $letter = htmlspecialchars(mb_strtoupper(mb_substr(trim((string)$v['name']), 0, 1)), ENT_QUOTES, 'UTF-8');
+    return '<span class="veg-thumb' . ($src ? '' : ' no-photo') . '">'
+        . ($src ? '<img src="' . htmlspecialchars($src, ENT_QUOTES, 'UTF-8') . '" alt="" loading="lazy" onerror="this.parentElement.classList.add(\'no-photo\');this.remove()">' : '')
+        . '<span class="veg-thumb-initial" aria-hidden="true">' . $letter . '</span></span>';
+}
 ?><?php adminHead('Vegetables'); ?>
 <?php adminThemeInit(); ?>
-<?php adminChrome('vegetables', 'Prices', $admin, null); ?>
-
-<?php if (!adminCan('stock')): ?><style>.vt-stock{display:none !important}</style><?php endif; ?>
-<div class="app-content">
+<?php adminChrome('vegetables', 'Vegetables', $admin, null); ?>
+<div class="app-content vg<?= $canPrice ? '' : ' no-price' ?>" id="vg">
   <?php adminHelp('vegetables'); ?>
   <div class="veg-head">
-    <h2>Vegetables <span class="order-count" id="vegCount"></span></h2>
-    <button type="button" onclick="toggleAddForm()" class="btn-green"><span id="addFormToggleIcon">+</span> Add vegetable</button>
+    <h2>Vegetables <span class="order-count">(<?= (int)$counts['all'] ?>)</span></h2>
+    <?php if ($canPrice): ?>
+    <div class="vg-head-acts">
+      <button type="button" class="btn-outline" id="arrangeBtn" aria-pressed="false">Arrange</button>
+      <button type="button" class="btn-green" id="addBtn" aria-expanded="false" aria-controls="addVegForm">Add</button>
+    </div>
+    <?php endif; ?>
   </div>
 
-    <!-- Add form -->
-    <div id="addVegForm">
-      <h3>Add a vegetable</h3>
-      <div class="add-grid">
-        <div><label>Name *</label><input type="text" id="newVegName" placeholder="e.g. Drumstick"></div>
-        <div><label>Price (₹) *</label><input type="number" id="newVegPrice" placeholder="0" min="0" step="0.5"></div>
-        <div><label>Unit *</label>
-          <select id="newVegUnit" style="cursor:pointer;">
-            <?php foreach (['Kg','Bunch','Piece','Gram','Dozen','250g'] as $u): ?>
-              <option value="<?= $u ?>"><?= $u ?></option>
-            <?php endforeach; ?>
-          </select>
+  <?php if ($canPrice): ?>
+  <div id="addVegForm" hidden>
+    <h3>Add a vegetable</h3>
+    <div class="add-grid">
+      <div><label for="newVegName">Name</label><input type="text" id="newVegName" placeholder="e.g. Drumstick"></div>
+      <div><label for="newVegPrice">Price (&#8377;)</label><input type="number" id="newVegPrice" inputmode="decimal" placeholder="0" min="0" step="0.5"></div>
+      <div><label for="newVegUnit">Unit</label><select id="newVegUnit"><?php foreach ($units as $u): ?><option value="<?= $u ?>"><?= $u ?></option><?php endforeach; ?></select></div>
+      <div><label for="newVegMax">Max per order</label><input type="number" id="newVegMax" value="10" min="1" max="100" step="1" title="The most a customer can order of this vegetable in one order"></div>
+      <div class="full-width">
+        <label for="newVegFile">Photo</label>
+        <div class="vg-photo-pick">
+          <span class="veg-thumb no-photo" id="newVegPreview"><span class="veg-thumb-initial" aria-hidden="true">+</span></span>
+          <label class="btn-outline vt-upload"><input type="file" accept="image/jpeg,image/png,image/webp" id="newVegFile" hidden><?= adminIcon('camera', 16) ?> Choose photo</label>
+          <span id="newVegFileName">JPG, PNG or WebP</span>
         </div>
-        <div><label for="newVegMax">Max per order</label><input type="number" id="newVegMax" value="10" min="1" max="100" step="1" title="The most a customer can order of this vegetable in one order"></div>
-        <div class="full-width">
-          <label for="newVegFile">Photo</label>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <span class="veg-thumb no-photo" id="newVegPreview" style="width:56px;height:56px;"><span class="veg-thumb-initial" aria-hidden="true">+</span></span>
-            <label class="btn-outline vt-upload"><input type="file" accept="image/jpeg,image/png,image/webp" id="newVegFile" onchange="previewNewPhoto(this)" hidden><?= adminIcon('camera', 16) ?> Choose photo</label>
-            <span id="newVegFileName" style="font-size:13px;color:var(--fs-ink-3);">JPG, PNG or WebP</span>
+      </div>
+      <div class="full-width"><label for="newVegImageUrl">Or paste an image link (optional)</label><input type="text" id="newVegImageUrl" placeholder="https://..."></div>
+    </div>
+    <div class="add-actions">
+      <button type="button" id="addVegBtn" class="btn-green">Add vegetable</button>
+      <span id="addVegMsg" class="vt-msg" role="status"></span>
+    </div>
+  </div>
+  <?php endif; ?>
+
+  <div id="vgMain">
+    <div id="vgTop">
+      <?php if ($flash): ?><div class="app-alert app-alert-<?= $flash[0] === 'ok' ? 'success' : 'error' ?>" id="invFlash" role="<?= $flash[0] === 'ok' ? 'status' : 'alert' ?>"><?= $h($flash[1]) ?></div><?php endif; ?>
+      <?php if ($dbError): ?><div class="app-alert app-alert-error" role="alert">The list could not be loaded. Please try again.</div><?php endif; ?>
+      <?php foreach (['tomorrow', 'today'] as $when):
+          $list = $buy[$when]['items'];
+          if ($when === 'today' && !$list) continue; ?>
+      <details class="inv-buy" id="buy-<?= $when ?>">
+        <summary>To buy for <?= $when ?> <small><?= $list ? count($list) . (count($list) === 1 ? ' vegetable' : ' vegetables') : 'no orders yet' ?></small></summary>
+        <?php if ($list): ?>
+        <ul>
+          <?php foreach ($list as $it): ?><li><span><?= $h($it['name']) ?></span><b><?= $h(fsQtyText($it['qty'], $it['unit'])) ?></b></li><?php endforeach; ?>
+        </ul>
+        <?php if ($buy[$when]['waiting']): ?><p>Includes <?= (int)$buy[$when]['waiting'] ?> <?= $buy[$when]['waiting'] === 1 ? 'order' : 'orders' ?> not confirmed yet.</p><?php endif; ?>
+        <?php endif; ?>
+      </details>
+      <?php endforeach; ?>
+
+      <nav class="inv-tabs" aria-label="Filter by stock">
+        <?php foreach ($tabs as $key => $label): ?>
+        <a href="vegetables.php<?= $key === 'all' ? '' : '?show=' . $key ?>" class="<?= $filter === $key ? 'on' : '' ?>"<?= $filter === $key ? ' aria-current="page"' : '' ?>><?= $h($label) ?> <b><?= (int)$counts[$key] ?></b></a>
+        <?php endforeach; ?>
+      </nav>
+    </div>
+    <input type="search" class="inv-search" id="vegSearch" placeholder="Search vegetables" aria-label="Search vegetables" autocomplete="off">
+
+    <div id="vgList">
+    <?php if (!$rows && !$dbError): ?>
+      <div class="inv-empty"><?= $filter === 'all' ? 'No vegetables yet.' : ($filter === 'out' ? 'Nothing is sold out.' : 'Nothing is running low.') ?></div>
+    <?php else: ?>
+    <ul class="inv-list">
+      <?php foreach ($rows as $v):
+          $unit = (string)$v['unit'];
+          $short = strcasecmp($unit, 'Kg') === 0 ? 'kg' : (strcasecmp($unit, 'Piece') === 0 ? 'pc' : strtolower($unit));
+          $qty = $v['stock_qty'] === null ? null : (float)$v['stock_qty'];
+          $min = $v['low_stock_at'] === null ? '' : $plain($v['low_stock_at']);
+          $selling = $v['state'] !== 'out';
+          $word = ['out' => 'Sold out', 'low' => 'Running low', 'ok' => 'Selling'][$v['state']];
+          $key = (string)$v['veg_id'];
+          $id = (int)$v['id'];
+          $max = (int)($v['max_qty'] ?? 0) > 0 ? (int)$v['max_qty'] : FS_DEFAULT_MAX_QTY;
+      ?>
+      <li class="inv <?= $v['state'] ?>" id="v-<?= $h($key) ?>" data-id="<?= $id ?>" data-title="<?= $h($v['name']) ?>" data-name="<?= $h(mb_strtolower((string)$v['name'])) ?>" data-price="<?= $h($plain($v['price'])) ?>">
+        <details class="inv-more"<?= $open === $key ? ' open' : '' ?>>
+          <summary class="inv-head">
+            <?= vegAdminThumb($v) ?>
+            <span class="inv-main">
+              <span class="inv-name"><?= $h($v['name']) ?></span>
+              <span class="inv-line"><em class="<?= $v['state'] ?>"><?= $word ?></em><?= $qty === null ? '' : ' &middot; ' . $h(fs_stock_text($qty, $unit)) . ' left' ?></span>
+            </span>
+          </summary>
+          <div class="inv-body">
+          <?php if ($canStock): ?>
+            <?php if ($qty === null): ?>
+            <form method="post" action="<?= $h($self) ?>" class="inv-limit-form">
+              <input type="hidden" name="id" value="<?= $h($key) ?>">
+              <label class="inv-check"><input type="checkbox" class="inv-limit"> Limit by quantity</label>
+              <p class="inv-sub inv-free">No limit: customers can order any amount.</p>
+              <div class="inv-set">
+                <input type="number" class="amount" name="amount" min="0" max="100000" step="0.01" inputmode="decimal" placeholder="You have (<?= $h($short) ?>)" aria-label="How much <?= $h($v['name']) ?> you have, in <?= $h($short) ?>" required>
+                <button type="submit" name="do" value="count" class="btn-green">Save</button>
+              </div>
+            </form>
+            <?php else: ?>
+            <form method="post" action="<?= $h($self) ?>" class="inv-limit-form">
+              <input type="hidden" name="id" value="<?= $h($key) ?>">
+              <label class="inv-check"><input type="checkbox" class="inv-limit" data-unlimit checked> Limit by quantity</label>
+              <button type="submit" name="do" value="uncount" hidden>Remove the limit</button>
+            </form>
+            <p class="inv-sub">Orders for any day take from this. Sold out at zero.</p>
+            <form method="post" action="<?= $h($self) ?>" class="inv-change">
+              <input type="hidden" name="id" value="<?= $h($key) ?>">
+              <input type="number" class="amount" name="amount" min="0" max="100000" step="0.01" inputmode="decimal" placeholder="Quantity (<?= $h($short) ?>)" aria-label="Quantity of <?= $h($v['name']) ?> in <?= $h($short) ?>" required>
+              <button type="submit" name="do" value="add" class="btn-green">Add</button>
+              <button type="submit" name="do" value="remove" class="btn-outline" title="Spoiled, damaged or sold outside the website">Remove</button>
+              <button type="submit" name="do" value="count" class="btn-outline" title="You counted the stock: this is the new total">Set total</button>
+            </form>
+            <form method="post" action="<?= $h($self) ?>" class="inv-warn">
+              <input type="hidden" name="id" value="<?= $h($key) ?>">
+              <label for="min-<?= $h($key) ?>">Warn at</label>
+              <input type="number" class="min" id="min-<?= $h($key) ?>" name="amount" min="0" max="100000" step="0.01" inputmode="decimal" value="<?= $h($min) ?>" placeholder="<?= $h($plain($default)) ?>">
+              <span><?= $h($short) ?></span>
+              <button type="submit" name="do" value="min" class="btn-outline">Save</button>
+            </form>
+            <?php endif; ?>
+          <?php endif; ?>
+          <?php if ($canPrice): ?>
+            <div class="inv-edit">
+              <div class="veg-card-field"><label for="vname-<?= $id ?>">Name</label><input type="text" id="vname-<?= $id ?>" value="<?= $h($v['name']) ?>"></div>
+              <div class="veg-card-two">
+                <div class="veg-card-field"><label for="vunit-<?= $id ?>">Unit</label><select id="vunit-<?= $id ?>"><?php foreach ($units as $u): ?><option value="<?= $u ?>"<?= $u === $unit ? ' selected' : '' ?>><?= $u ?></option><?php endforeach; ?></select></div>
+                <div class="veg-card-field"><label for="vmax-<?= $id ?>">Max per order</label><input type="number" id="vmax-<?= $id ?>" value="<?= $max ?>" min="1" max="100" step="1"></div>
+              </div>
+              <div class="veg-card-field"><label for="vimg-<?= $id ?>">Photo link</label>
+                <div class="vt-img">
+                  <input type="text" id="vimg-<?= $id ?>" value="<?= $h($v['image_url'] ?? '') ?>" placeholder="Image URL">
+                  <label class="btn-outline vt-upload"><input type="file" accept="image/*" data-upload hidden><?= adminIcon('camera', 16) ?> Upload</label>
+                </div>
+              </div>
+              <div class="veg-card-actions">
+                <button type="button" class="btn-green" data-act="details">Save details</button>
+                <button type="button" class="btn-outline btn-icon" data-act="delete" aria-label="Delete <?= $h($v['name']) ?>" title="Delete"><?= adminIcon('trash', 16) ?></button>
+              </div>
+            </div>
+          <?php endif; ?>
           </div>
-        </div>
-        <div class="full-width"><label for="newVegImageUrl">Or paste an image link (optional)</label><input type="text" id="newVegImageUrl" placeholder="https://..."></div>
-      </div>
-      <div class="add-actions">
-        <button id="addVegBtn" onclick="addVegetable()" class="btn-green">Add Vegetable</button>
-        <button onclick="toggleAddForm()" class="btn-outline">Cancel</button>
-        <span id="addVegMsg" style="font-size:13px;color:var(--fs-leaf);font-weight:500;"></span>
-      </div>
+        </details>
+        <?php if ($canPrice): ?>
+        <form class="inv-price" data-price-form novalidate>
+          <label>&#8377;<input type="number" inputmode="decimal" class="price" value="<?= $h($plain($v['price'])) ?>" min="0" step="0.5" enterkeyhint="done" aria-label="Price of <?= $h($v['name']) ?> per <?= $h($unit) ?>"></label>
+          <small>per <?= $h($short) ?></small>
+          <button type="submit" class="btn-green">Save</button>
+        </form>
+        <?php endif; ?>
+        <form method="post" action="<?= $h($self) ?>" class="inv-switch">
+          <input type="hidden" name="id" value="<?= $h($key) ?>">
+          <button type="submit" name="do" value="<?= $selling ? 'off' : 'on' ?>" role="switch" aria-checked="<?= $selling ? 'true' : 'false' ?>" aria-label="Sell <?= $h($v['name']) ?>"><span></span></button>
+        </form>
+      </li>
+      <?php endforeach; ?>
+    </ul>
+    <div class="inv-empty" id="vgNone" hidden>No vegetable matches that.</div>
+    <?php endif; ?>
     </div>
 
-  <div class="stock-alerts" id="stockAlerts" role="status" hidden></div>
-  <input type="search" class="veg-search" id="vegSearch" placeholder="Search vegetables" aria-label="Search vegetables" autocomplete="off">
-
-  <div class="veg-cards" id="vegCardsContainer">
-    <div class="veg-empty">Loading...</div>
-  </div>
-</div>
-
-<script>
-
-// ── Update sidebar badge ──
-(function() {
-  async function updateBadge() {
-    try {
-      const res = await fetch('../api/admin-orders.php?action=dashboard_stats');
-      const data = await res.json();
-      if (!data.success) return;
-      const badge = document.getElementById('sidebarPendingBadge');
-      if (badge) {
-        const pending = data.pending || 0;
-        if (pending > 0) { badge.textContent = pending; badge.classList.add('show'); }
-        else { badge.classList.remove('show'); }
-      }
-    } catch(e) {}
-    setTimeout(updateBadge, 15000);
-  }
-  updateBadge();
-})();
-
-let vegData = [];
-const openVegCards = new Set();   // phone cards left open stay open after a save
-loadInventory();
-
-async function loadInventory() {
-  try {
-    const res  = await fetch('../api/vegetables.php?action=list&raw=1');
-    const data = await res.json();
-    if (!data.success) throw new Error(data.message);
-    vegData = data.vegetables;
-    renderStockAlerts();
-    document.getElementById('vegCount').textContent = vegData.length;
-    renderCards();
-  } catch(e) {
-    const box = document.getElementById('vegCardsContainer');
-    box.innerHTML = '<div class="veg-empty"></div>';
-    box.firstChild.textContent = e.message;
-  }
-}
-
-function esc(s) { return (s||'').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-/** Same photo rule as the shop: saved image, else the photo that ships with the site, else a letter tile. */
-const BUNDLED_PHOTOS = ['cabbage', 'capsicum', 'carrot', 'cauliflower', 'onion', 'potato', 'spinach', 'tomato'];
-function vegPhotoSrc(v) {
-  if (v.image_url && !/placeholder/i.test(v.image_url)) return /^(https?:|data:|\/|\.\.\/)/i.test(v.image_url) ? v.image_url : '../' + v.image_url;
-  const first = String(v.name || '').toLowerCase().split(/[^a-z]+/)[0];
-  return BUNDLED_PHOTOS.indexOf(first) === -1 ? '' : '../assets/images/vegetables/' + first + '.jpg';
-}
-function vegThumb(v) {
-  const src = vegPhotoSrc(v);
-  const initial = esc(String(v.name || '?').trim().charAt(0).toUpperCase());
-  return '<span class="veg-thumb' + (src ? '' : ' no-photo') + '">'
-    + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.parentElement.classList.add(&quot;no-photo&quot;);this.remove()">' : '')
-    + '<span class="veg-thumb-initial" aria-hidden="true">' + initial + '</span></span>';
-}
-const UNITS = ['Kg', 'Bunch', 'Piece', 'Gram', 'Dozen', '250g'];
-const ICON_UPLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 20h16"/></svg>';
-const ICON_TRASH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>';
-const LOW_DEFAULT = <?= json_encode($lowDefault) ?>;
-function stockState(v) {
-  if (v.stock_qty === null || v.stock_qty === undefined || v.stock_qty === '') return '';
-  const q = parseFloat(v.stock_qty), line = (v.low_stock_at === null || v.low_stock_at === undefined || v.low_stock_at === '') ? LOW_DEFAULT : parseFloat(v.low_stock_at);
-  return q <= 0 ? 'out' : (q <= line ? 'low' : 'ok');
-}
-function stockNote(v) { const s = stockState(v); return s === 'out' ? '<div class="stock-note out">Sold out until you add stock.</div>' : (s === 'low' ? '<div class="stock-note low">Running low</div>' : ''); }
-function renderStockAlerts() {
-  const box = document.getElementById('stockAlerts'); if (!box) return;
-  const rows = vegData.filter(v => stockState(v) === 'out' || stockState(v) === 'low').sort((a, b) => parseFloat(a.stock_qty) - parseFloat(b.stock_qty));
-  box.hidden = !rows.length;
-  box.innerHTML = rows.length ? '<strong>Stock alerts (' + rows.length + ')</strong><ul>' + rows.map(v => '<li class="' + stockState(v) + '"><span>' + esc(v.name) + '</span><b>' + (stockState(v) === 'out' ? 'Sold out' : v.stock_qty + ' ' + esc(v.unit).toLowerCase() + ' left') + '</b></li>').join('') + '</ul>' : '';
-}
-function maxOf(v) { const n = parseInt(v.max_qty, 10); return n > 0 ? n : 10; }
-function unitOptions(sel) { return UNITS.map(u => '<option value="' + u + '"' + (sel === u ? ' selected' : '') + '>' + u + '</option>').join(''); }
-
-function renderCards() {
-  const container = document.getElementById('vegCardsContainer');
-  if (!vegData.length) { container.innerHTML = '<div class="veg-empty">No vegetables yet.</div>'; return; }
-  const num = x => x === null || x === undefined ? '' : x;
-  container.innerHTML = vegData.map(v => `<div class="veg-card ${v.is_available ? '' : 'inactive'}" id="vcard-${v.id}" data-name="${esc(String(v.name).toLowerCase())}">
-    <div class="veg-card-header">
-      ${vegThumb(v)}
-      <div class="veg-card-info">
-        <div class="veg-card-name">${esc(v.name)}</div>
-        <div class="veg-card-meta">per ${esc(v.unit)} <button type="button" onclick="toggleVeg(${v.id})" id="vtoggle-${v.id}" class="badge badge-toggle ${v.is_available ? 'status-confirmed' : 'status-failed'}" aria-label="${v.is_available ? 'Selling, tap to mark sold out' : 'Sold out, tap to sell again'}">${v.is_available ? 'Selling' : 'Sold out'}</button></div>
-      </div>
-      <div class="veg-price">
-        <label>&#8377;<input type="number" inputmode="decimal" value="${v.price}" id="vprice-${v.id}" min="0" step="0.5" aria-label="Price of ${esc(v.name)}"></label>
-        <button type="button" onclick="saveVeg(${v.id})" class="btn-green">Save</button>
-      </div>
-    </div>
-    ${stockNote(v)}
-    <div id="vsave-${v.id}" class="vt-msg" role="status"></div>
-    <details class="veg-more" data-veg="${v.id}"${openVegCards.has(v.id) ? ' open' : ''}>
-      <summary>Edit details</summary>
-      <div class="veg-card-field"><label for="vname-${v.id}">Name</label><input type="text" value="${esc(v.name)}" id="vname-${v.id}"></div>
-      <div class="veg-card-two">
-        <div class="veg-card-field"><label for="vunit-${v.id}">Unit</label><select id="vunit-${v.id}">${unitOptions(v.unit)}</select></div>
-        <div class="veg-card-field"><label for="vmax-${v.id}">Max per order</label><input type="number" value="${maxOf(v)}" id="vmax-${v.id}" min="1" max="100" step="1"></div>
-      </div>
-      <div class="veg-card-two">
-        <div class="veg-card-field vt-stock"><label for="vstock-${v.id}">Limit (${esc(v.unit)})</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${num(v.stock_qty)}" id="vstock-${v.id}" placeholder="No limit"></div>
-        <div class="veg-card-field vt-stock"><label for="valert-${v.id}">Warn at</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${num(v.low_stock_at)}" id="valert-${v.id}" placeholder="${LOW_DEFAULT}"></div>
-      </div>
-      <div class="veg-card-field"><label for="vimg-${v.id}">Photo link</label>
-        <div class="vt-img">
-          <input type="text" value="${esc(v.image_url || '')}" id="vimg-${v.id}" placeholder="Image URL">
-          <label class="btn-outline vt-upload"><input type="file" accept="image/*" id="vfile-${v.id}" onchange="uploadVegImage(${v.id}, this)" hidden>${ICON_UPLOAD} Upload</label>
-        </div>
-        <span id="vupload-status-${v.id}" class="vt-msg"></span>
-      </div>
-      <div class="veg-card-actions">
-        <button type="button" onclick="saveVeg(${v.id})" class="btn-green">Save changes</button>
-        <button type="button" onclick="deleteVeg(${v.id}, '${esc(v.name)}')" class="btn-outline btn-icon" aria-label="Delete ${esc(v.name)}" title="Delete">${ICON_TRASH}</button>
-      </div>
+    <div id="vgHistory">
+    <?php if ($history): ?>
+    <details class="inv-history">
+      <summary>Recent changes</summary>
+      <ul>
+        <?php foreach ($history as $r): ?>
+        <li><strong><?= $h($r['target']) ?>:</strong> <?= $h($r['detail']) ?><span><?= $h(date('j M Y, g:i A', strtotime(fs_local_time((string)$r['created_at'])))) ?> &middot; <?= $h($r['actor']) ?></span></li>
+        <?php endforeach; ?>
+      </ul>
     </details>
-  </div>`).join('');
-  container.querySelectorAll('details.veg-more').forEach(d => d.addEventListener('toggle', () => { const id = Number(d.dataset.veg); if (d.open) openVegCards.add(id); else openVegCards.delete(id); }));
-  filterVegs();
-}
+    <?php endif; ?>
+    </div>
+  </div>
 
-function filterVegs() {
-  const term = document.getElementById('vegSearch').value.trim().toLowerCase();
-  document.querySelectorAll('.veg-card').forEach(c => { c.hidden = term !== '' && c.dataset.name.indexOf(term) === -1; });
-}
-document.getElementById('vegSearch').addEventListener('input', filterVegs);
-
-function toggleAddForm() { const f=document.getElementById('addVegForm'); const o=f.style.display!=='block'; f.style.display=o?'block':'none'; document.getElementById('addFormToggleIcon').textContent=o?'−':'+'; }
-
-/** Phone photos are often over the 2MB limit: scale them down to 800px before sending. */
-async function shrinkPhoto(file) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file; // the server explains why not
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
-    if (scale === 1 && file.size <= 300 * 1024) return file;
-    const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-    const x = c.getContext('2d');
-    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); // see-through PNG corners become white, not black
-    x.drawImage(bmp, 0, 0, c.width, c.height);
-    return (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85))) || file;
-  } catch (e) { return file; }
-}
-
-async function sendPhoto(file, vegDbId) {
-  const fd = new FormData();
-  fd.append('image', await shrinkPhoto(file), 'photo.jpg');
-  fd.append('veg_db_id', vegDbId);
-  try { const r = await fetch('../api/vegetables.php?action=upload_image', { method: 'POST', body: fd }); return await r.json(); }
-  catch (e) { return { success: false, message: 'Network error.' }; }
-}
-
-function previewNewPhoto(input) {
-  const box = document.getElementById('newVegPreview');
-  const label = document.getElementById('newVegFileName');
-  const f = input.files[0];
-  box.querySelectorAll('img').forEach(i => i.remove());
-  box.classList.toggle('no-photo', !f);
-  label.textContent = f ? f.name : 'JPG, PNG or WebP';
-  if (!f) return;
-  const img = document.createElement('img');
-  img.alt = ''; img.src = URL.createObjectURL(f);
-  box.prepend(img);
-}
-
-async function addVegetable() {
-  const n=document.getElementById('newVegName').value.trim(); const p=parseFloat(document.getElementById('newVegPrice').value);
-  const u=document.getElementById('newVegUnit').value; const i=document.getElementById('newVegImageUrl').value.trim();
-  const mx=parseInt(document.getElementById('newVegMax').value,10)||10;
-  const fileInput=document.getElementById('newVegFile'); const file=fileInput.files[0];
-  const m=document.getElementById('addVegMsg'); const say=(text,bad)=>{m.style.color=bad?'var(--fs-danger)':'var(--fs-leaf)';m.textContent=text;};
-  if(!n||!p){say('Name and price required.',true);return;}
-  if(mx<1||mx>100){say('Max per order must be 1 to 100.',true);return;}
-  const btn=document.getElementById('addVegBtn'); btn.disabled=true; say('Saving…'); // one tap, one vegetable
-  try {
-    const r=await fetch('../api/vegetables.php?action=add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,price:p,unit:u,image_url:i,is_available:1,max_qty:mx})}); const d=await r.json();
-    if(!d.success){say(d.message,true);return;}
-    const photo = file ? await sendPhoto(file, d.id) : null;
-    document.getElementById('newVegName').value='';document.getElementById('newVegPrice').value='';document.getElementById('newVegMax').value='10';document.getElementById('newVegImageUrl').value='';
-    fileInput.value='';previewNewPhoto(fileInput);
-    if(photo && !photo.success) say(n+' added, but the photo was not saved: '+photo.message+' Use Upload next to it.',true);
-    else { say(n+' added'); setTimeout(()=>{m.textContent='';},3000); }
-    loadInventory();
-  } catch(e){say('Network error.',true);}
-  finally { btn.disabled=false; }
-}
-
-async function saveVeg(id) {
-  const n=document.getElementById('vname-'+id).value.trim(); const p=parseFloat(document.getElementById('vprice-'+id).value);
-  const u=document.getElementById('vunit-'+id).value; const i=document.getElementById('vimg-'+id).value.trim();
-  const mx=parseInt(document.getElementById('vmax-'+id).value,10); const s=document.getElementById('vsave-'+id);
-  const stockEl=document.getElementById('vstock-'+id), alertEl=document.getElementById('valert-'+id);
-  if(!(mx>=1&&mx<=100)){adminToast('Max per order must be 1 to 100.','bad');return;}
-  if(!n||!(p>0)){adminToast('Enter a name and a price above zero.','bad');return;}
-  const body={id:id,name:n,price:p,unit:u,image_url:i,max_qty:mx};
-  // only what was typed: the count on screen may be older than the orders placed since
-  if(stockEl && stockEl.value!==stockEl.defaultValue) body.stock_qty=stockEl.value;
-  if(alertEl && alertEl.value!==alertEl.defaultValue) body.low_stock_at=alertEl.value;
-  s.textContent='';
-  try { const r=await fetch('../api/vegetables.php?action=update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const d=await r.json();
-    if(d.success){adminToast(n+' saved');loadInventory();}else adminToast(d.message||'Not saved.','bad'); }catch(e){adminToast('Network problem. Not saved.','bad');}
-}
-
-async function toggleVeg(id) {
-  try { const r=await fetch('../api/vegetables.php?action=toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}); const d=await r.json(); if(d.success)loadInventory(); }
-  catch(e){adminToast('Network problem.','bad');}
-}
-
-async function uploadVegImage(id, input, statusId) {
-  const f=input.files[0]; const s=document.getElementById(statusId||'vupload-status-'+id); if(!f)return;
-  s.style.color=''; s.textContent='Uploading…';
-  const d=await sendPhoto(f, id);
-  input.value=''; // lets the same file be picked again
-  if(d.success){adminToast('Photo uploaded');loadInventory();}
-  else{s.style.color='var(--fs-danger)';s.textContent=d.message;}
-}
-
-async function deleteVeg(id, name) {
-  const yes = await adminConfirm({ title: 'Delete ' + name + '?', text: 'It is removed for good. This cannot be undone.', ok: 'Delete', cancel: 'Keep it', danger: true });
-  if (!yes) return;
-  try { const r=await fetch('../api/vegetables.php?action=delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}); const d=await r.json();
-    if(d.success){loadInventory();adminToast(name+' deleted.');}else adminToast(d.message||'Not deleted.','bad'); }catch(e){adminToast('Network problem.','bad');}
-}
-</script>
-
+  <?php if ($canPrice): ?>
+  <section id="arrange" hidden aria-label="Arrange the shop order">
+    <p class="arr-help">Customers see the vegetables in this order. Hold one and move it up or down.</p>
+    <ol class="arr-list" id="arrList">
+      <?php foreach ($all as $v): ?>
+      <li data-id="<?= (int)$v['id'] ?>">
+        <?= vegAdminThumb($v) ?>
+        <span class="arr-name"><?= $h($v['name']) ?></span>
+        <button type="button" class="arr-step" data-step="-1" aria-label="Move <?= $h($v['name']) ?> up"></button>
+        <button type="button" class="arr-step down" data-step="1" aria-label="Move <?= $h($v['name']) ?> down"></button>
+        <span class="arr-grip" aria-hidden="true"></span>
+      </li>
+      <?php endforeach; ?>
+    </ol>
+  </section>
+  <?php endif; ?>
+</div>
 <?php adminThemeScript(); ?>
-</body>
-</html>
+<script src="<?= $h(assetUrl('assets/js/admin-veg.js', true)) ?>" defer></script>
+</body></html>

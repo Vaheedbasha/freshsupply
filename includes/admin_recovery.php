@@ -113,10 +113,13 @@ function fs_admin_new_reset_token(int $adminId): string {
     return $token;
 }
 
-/** Email a reset link if the username exists. The caller says the same thing either way. */
+/**
+ * Email a reset link to an Admin. Staff passwords are reset by an Admin on the Team page, not by email.
+ * The caller says the same thing either way.
+ */
 function fs_admin_request_reset(string $username): void {
     fs_admin_auth_schema();
-    $q = db()->prepare('SELECT id, username, email FROM admins WHERE username = ? AND is_active = 1 LIMIT 1');
+    $q = db()->prepare("SELECT id, username, email FROM admins WHERE username = ? AND is_active = 1 AND role = 'full_admin' LIMIT 1");
     $q->execute([$username]);
     $admin = $q->fetch();
     if (!$admin) return;
@@ -138,7 +141,7 @@ function fs_admin_request_reset(string $username): void {
 function fs_admin_reset_lookup(int $adminId, string $token): ?array {
     if ($adminId <= 0 || !preg_match('/^[a-f0-9]{64}$/', $token)) return null;
     fs_admin_auth_schema();
-    $q = db()->prepare('SELECT id, username, reset_hash FROM admins WHERE id = ? AND is_active = 1 AND reset_expires > ?');
+    $q = db()->prepare("SELECT id, username, reset_hash FROM admins WHERE id = ? AND is_active = 1 AND role = 'full_admin' AND reset_expires > ?");
     $q->execute([$adminId, time()]);
     $admin = $q->fetch();
     if (!$admin || !hash_equals((string)$admin['reset_hash'], hash('sha256', $token))) return null;

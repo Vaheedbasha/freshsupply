@@ -267,6 +267,10 @@ function ensureAdmin(PDO $pdo, string $user, string $pass, ?string $totp = null)
     $pdo->prepare("INSERT INTO admins (username,password_hash,role,is_active,totp_secret) VALUES (?,?,'full_admin',1,?)")
         ->execute([$user, password_hash($pass, PASSWORD_BCRYPT), $totp]);
 }
+/** As if these people had already replaced the password an admin gave them. */
+function ownPasswordSet(PDO $pdo, string ...$users): void {
+    foreach ($users as $u) $pdo->prepare('UPDATE admins SET must_change = 0 WHERE username = ?')->execute([$u]);
+}
 function adminLogin(string $BASE, string $user, string $pass): Client {
     $c = (new Client($BASE))->withCsrf();
     $c->req('POST', '/admin/login.php', http_build_query(['username' => $user, 'password' => $pass]), ['Content-Type: application/x-www-form-urlencoded'], false);
@@ -778,7 +782,7 @@ t('compact mobile: phone rules exist for page padding, headings and cards', func
 });
 
 echo "\nAdmin panel (Phase 5)\n";
-$adminFiles = ['admin/index.php', 'admin/orders.php', 'admin/vegetables.php', 'admin/settings.php', 'admin/security.php', 'admin/chrome.php', 'admin/inventory.php'];
+$adminFiles = ['admin/index.php', 'admin/orders.php', 'admin/vegetables.php', 'admin/settings.php', 'admin/security.php', 'admin/chrome.php', 'admin/phone-order.php', 'admin/team.php', 'admin/new-password.php'];
 t('admin pages carry no emoji, arrows or em dashes', function () use ($adminFiles) {
     foreach ($adminFiles as $f) {
         $n = 0;
@@ -1882,14 +1886,14 @@ t('delivery role: made on the Team page, sees only the route list, can start and
     $form(['do' => 'create', 'username' => 'van_driver', 'password' => 'short', 'role' => 'delivery']);
     ok((int)$pdo->query("SELECT COUNT(*) FROM admins WHERE username='van_driver'")->fetchColumn() === 0, 'a short password was accepted');
     $form(['do' => 'create', 'username' => 'bad name!', 'password' => 'Longenough-123', 'role' => 'delivery']);
-    $form(['do' => 'create', 'username' => 'van_driver', 'password' => 'Longenough-123', 'role' => 'full_admin']);
-    ok((int)$pdo->query("SELECT COUNT(*) FROM admins WHERE username IN ('bad name!','van_driver')")->fetchColumn() === 0, 'a bad username or a full_admin role was created from the Team page');
+    ok((int)$pdo->query("SELECT COUNT(*) FROM admins WHERE username IN ('bad name!','van_driver')")->fetchColumn() === 0, 'a bad username was accepted');
     $form(['do' => 'create', 'username' => 'van_driver', 'password' => 'Longenough-123', 'role' => 'delivery']);
     $form(['do' => 'create', 'username' => 'desk_mgr', 'password' => 'Longenough-123', 'role' => 'order_manager']);
     $role = $pdo->query("SELECT role FROM admins WHERE username='van_driver'")->fetchColumn();
     ok($role === 'delivery', 'the delivery account was not created with the delivery role (got ' . var_export($role, true) . ')');
     $form(['do' => 'create', 'username' => 'van_driver', 'password' => 'Longenough-123', 'role' => 'delivery']);
     ok((int)$pdo->query("SELECT COUNT(*) FROM admins WHERE username='van_driver'")->fetchColumn() === 1, 'a duplicate username was created');
+    ownPasswordSet($pdo, 'van_driver', 'desk_mgr');
 
     [, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000095', 'delivery_address' => '12 Test Lane, Guntakal 515801']));
     $oid = $j['order_id'];
@@ -1941,7 +1945,7 @@ t('delivery role: made on the Team page, sees only the route list, can start and
     ok($s === 302 || $s === 403, "a switched-off delivery person still had access (HTTP $s)");
     $bossId = (int)$pdo->query("SELECT id FROM admins WHERE username='team_admin'")->fetchColumn();
     $form(['do' => 'off', 'id' => $bossId]);
-    ok((int)$pdo->query("SELECT is_active FROM admins WHERE id=$bossId")->fetchColumn() === 1, 'a full admin account could be switched off from the Team page');
+    ok((int)$pdo->query("SELECT is_active FROM admins WHERE id=$bossId")->fetchColumn() === 1, 'an admin could switch off their own account');
     $pdo->exec("DELETE FROM orders WHERE contact='9000000095'");
     $pdo->prepare('DELETE FROM admins WHERE username IN (?,?,?)')->execute(['van_driver', 'desk_mgr', 'team_admin']);
 });
@@ -2630,7 +2634,7 @@ t('inventory: add, remove, total, minimum and in/out work, for full admins only'
     $orig = $pdo->query("SELECT veg_id, max_qty, is_available FROM vegetables WHERE id=$tid")->fetch();
     ensureAdmin($pdo, 'invpage_admin', 'InvPage#Test-12345');
     $admin = adminLogin($BASE, 'invpage_admin', 'InvPage#Test-12345');
-    $form = fn(Client $c, string $do, $amount = '') => $c->req('POST', '/admin/inventory.php', http_build_query(['do' => $do, 'id' => $orig['veg_id'], 'amount' => $amount]), ['Content-Type: application/x-www-form-urlencoded'], false);
+    $form = fn(Client $c, string $do, $amount = '') => $c->req('POST', '/admin/vegetables.php', http_build_query(['do' => $do, 'id' => $orig['veg_id'], 'amount' => $amount]), ['Content-Type: application/x-www-form-urlencoded'], false);
     try {
         $pdo->exec("UPDATE vegetables SET stock_qty=NULL, low_stock_at=NULL, stock_off=0, is_available=1 WHERE id=$tid");
         $form($admin, 'remove', 2);
@@ -2651,7 +2655,7 @@ t('inventory: add, remove, total, minimum and in/out work, for full admins only'
         $form($admin, 'min', 8);
         $row = stockRow($pdo, $tid);
         ok((float)$row['low_stock_at'] === 8.0 && (float)$row['stock_qty'] === 5.0, 'the minimum was not saved on its own');
-        $page = $admin->req('GET', '/admin/inventory.php?show=low')[3];
+        $page = $admin->req('GET', '/admin/vegetables.php?show=low')[3];
         ok(strpos($page, 'id="v-' . $orig['veg_id'] . '"') !== false && strpos($page, 'class="inv low"') !== false, 'a vegetable under its minimum is not listed as low');
         ok(strpos($page, 'Added 5 kg') !== false, 'the change is not in the history');
         $form($admin, 'off');
@@ -2672,7 +2676,7 @@ t('inventory: add, remove, total, minimum and in/out work, for full admins only'
         $form($admin, 'add', 7);
         ok((float)stockRow($pdo, $tid)['stock_qty'] === 20.0, 'a visitor or an order manager changed the stock');
         $pdo->prepare("UPDATE admins SET role='full_admin' WHERE username=?")->execute(['invpage_admin']);
-        $page = $admin->req('GET', '/admin/inventory.php')[3];
+        $page = $admin->req('GET', '/admin/vegetables.php')[3];
         ok(strpos($page, 'role="switch"') !== false && strpos($page, 'data-unlimit checked') !== false, 'a limited vegetable has no switch or no ticked limit');
         ok(strpos($page, 'Not counted') === false && strpos($page, 'To buy for tomorrow') !== false, 'the old wording is back, or the buying list is gone');
         $form($admin, 'uncount');
@@ -2692,7 +2696,7 @@ t('admin phone layout: compact styles are in, orders has a Filters button, inven
         $orders = $admin->req('GET', '/admin/orders.php')[3];
         ok(strpos($orders, 'class="of-more"') !== false && strpos($orders, 'class="orders-filters"') !== false, 'no Filters button, or the filters start open');
         ok(strpos($admin->req('GET', '/admin/orders.php?pay=cash')[3], 'class="orders-filters open"') !== false, 'a chosen filter is hidden');
-        $inv = $admin->req('GET', '/admin/inventory.php')[3];
+        $inv = $admin->req('GET', '/admin/vegetables.php')[3];
         ok(strpos($inv, '<details class="inv-more">') !== false && strpos($inv, '<details class="inv-more" open') === false, 'inventory rows do not start closed');
     } finally {
         $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['compact_admin']);
@@ -2711,15 +2715,17 @@ t('custom access: the owner ticks what each person may do, and the server holds 
         $team(['do' => 'create', 'username' => 'acc_keeper', 'password' => 'Longenough-123', 'access' => ['stock', 'prices', 'team', 'owner']]);
         $k = $row('acc_keeper');
         ok($k && $k['access'] === 'stock,prices' && $k['role'] === 'delivery', 'the stock keeper was not saved with just stock and prices: ' . json_encode($k));
+        ownPasswordSet($pdo, 'acc_keeper');
         $keeper = adminLogin($BASE, 'acc_keeper', 'Longenough-123');
         foreach (['/admin/inventory.php', '/admin/vegetables.php', '/admin/security.php'] as $p) { [$s] = $keeper->req('GET', $p); ok($s === 200, "$p HTTP $s for the stock keeper"); }
         foreach (['/admin/orders.php', '/admin/delivery.php', '/admin/customers.php', '/admin/settings.php', '/admin/reports.php', '/admin/team.php', '/admin/activity.php', '/admin/offers.php', '/admin/carts.php'] as $p) { [$s] = $keeper->req('GET', $p); ok($s === 403, "$p HTTP $s for the stock keeper"); }
         [$s, , , $home] = $keeper->req('GET', '/admin/index.php');
-        ok($s === 200 && strpos($home, 'Update stock') !== false && strpos($home, 'href="orders.php') === false && strpos($home, 'Latest orders') === false && strpos($home, 'Delivered sales') === false && strpos($home, 'href="settings.php') === false, 'the home screen shows things the stock keeper may not use');
+        ok($s === 200 && strpos($home, 'Prices and stock') !== false && strpos($home, 'href="orders.php') === false && strpos($home, 'Latest orders') === false && strpos($home, 'Delivered sales') === false && strpos($home, 'href="settings.php') === false, 'the home screen shows things the stock keeper may not use');
         foreach (['list', 'dashboard_stats', 'export_csv'] as $act) { [$s] = $keeper->req('GET', '/api/admin-orders.php?action=' . $act); ok($s === 403, "admin-orders $act HTTP $s for the stock keeper"); }
 
         // prices without stock: the count cannot be changed
         $team(['do' => 'create', 'username' => 'acc_price', 'password' => 'Longenough-123', 'access' => ['prices']]);
+        ownPasswordSet($pdo, 'acc_price');
         $pricer = adminLogin($BASE, 'acc_price', 'Longenough-123');
         [, , $r] = $pricer->req('POST', '/api/vegetables.php?action=update', ['id' => (int)$veg['id'], 'name' => $veg['name'], 'price' => (float)$veg['price'], 'unit' => $veg['unit'], 'image_url' => (string)$veg['image_url'], 'stock_qty' => 777]);
         ok(!empty($r['success']) && (string)$pdo->query('SELECT stock_qty FROM vegetables WHERE id=' . (int)$veg['id'])->fetchColumn() === (string)$veg['stock_qty'], 'someone without stock access changed a stock count');
@@ -2734,6 +2740,7 @@ t('custom access: the owner ticks what each person may do, and the server holds 
 
         // refunds and revenue are separate permissions
         $team(['do' => 'create', 'username' => 'acc_desk', 'password' => 'Longenough-123', 'role' => 'order_manager']);
+        ownPasswordSet($pdo, 'acc_desk');
         $desk = adminLogin($BASE, 'acc_desk', 'Longenough-123');
         [$s] = $desk->req('POST', '/api/admin-orders.php?action=refund', ['order_id' => 'ORD-NONE', 'amount' => 1, 'reason' => 'x', 'method' => 'cash']); ok($s === 403, "an order manager reached refunds (HTTP $s)");
         [, , $st] = $desk->req('GET', '/api/admin-orders.php?action=dashboard_stats'); ok(array_key_exists('total_revenue', $st) && $st['total_revenue'] === null, 'revenue is shown without the reports permission');
@@ -2758,6 +2765,91 @@ t('my account: each person can change their own password, only with the current 
         ok(adminLogin($BASE, 'pw_admin', 'Newer#Test-12345')->req('GET', '/admin/index.php')[0] === 200, 'the new password does not work');
     } finally {
         $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['pw_admin']);
+    }
+});
+
+t('team: a new or reset password must be replaced by the person, a reset signs them out, and only admins reset by email', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'first_boss', 'First#Test-12345');
+    $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['first_staff']);
+    try {
+        $boss = adminLogin($BASE, 'first_boss', 'First#Test-12345');
+        adminForm($boss, '/admin/team.php', ['do' => 'create', 'username' => 'first_staff', 'password' => 'Given-pass-123', 'role' => 'order_manager']);
+        $row = fn() => $pdo->query("SELECT id, role, access, must_change, password_hash, reset_hash FROM admins WHERE username='first_staff'")->fetch(PDO::FETCH_ASSOC);
+        ok($row() && (int)$row()['must_change'] === 1 && $row()['access'] === null, 'a new person was not asked to set a password: ' . json_encode($row()));
+        $staff = adminLogin($BASE, 'first_staff', 'Given-pass-123');
+        foreach (['/admin/orders.php', '/admin/index.php', '/admin/security.php', '/admin/phone-order.php'] as $path) {
+            [$s, $h] = $staff->req('GET', $path);
+            ok($s === 302 && stripos($h, 'new-password.php') !== false, "$path opened before the password was set (HTTP $s)");
+        }
+        [$s] = $staff->req('GET', '/api/admin-orders.php?action=list'); ok($s === 403, "the orders API answered before the password was set (HTTP $s)");
+        $set = fn(string $a, string $b) => adminForm($staff, '/admin/new-password.php', ['password' => $a, 'confirm' => $b]);
+        $set('Given-pass-123', 'Given-pass-123'); ok((int)$row()['must_change'] === 1, 'the given password was accepted again');
+        $set('My-own-pass-123', 'My-own-pass-124'); ok((int)$row()['must_change'] === 1, 'two different passwords were accepted');
+        [$s, $h] = $set('My-own-pass-123', 'My-own-pass-123');
+        ok($s === 302 && stripos($h, 'index.php') !== false && (int)$row()['must_change'] === 0, "the new password was not saved (HTTP $s)");
+        [$s] = $staff->req('GET', '/admin/orders.php'); ok($s === 200, "orders HTTP $s after setting the password");
+        fs_admin_request_reset('first_staff');
+        ok($row()['reset_hash'] === null, 'a staff account got a reset link by email');
+        adminForm($boss, '/admin/team.php', ['do' => 'password', 'id' => (int)$row()['id'], 'password' => 'Reset-pass-123']);
+        ok((int)$row()['must_change'] === 1 && password_verify('Reset-pass-123', $row()['password_hash']), 'the admin reset did not work');
+        [$s, $h] = $staff->req('GET', '/admin/orders.php');
+        ok($s === 302 && stripos($h, 'login.php') !== false, "the old sign-in survived a password reset (HTTP $s)");
+        adminForm($boss, '/admin/team.php', ['do' => 'access', 'id' => (int)$row()['id'], 'role' => 'full_admin']);
+        ok($row()['role'] === 'full_admin' && $row()['access'] === null, 'a person could not be made an admin');
+    } finally {
+        $pdo->prepare('DELETE FROM admins WHERE username IN (?,?)')->execute(['first_boss', 'first_staff']);
+    }
+});
+t('phone order: needs an admin sign-in with orders, is never put on a customer account, and is logged', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'phone_boss', 'Phone#Test-12345');
+    try {
+        $body = order(['customer_phone' => '9000000093', 'phone_order' => true]);
+        [$s, , $j] = (new Client($BASE))->withCsrf()->req('POST', '/api/place-order.php', $body);
+        ok($s === 403 && empty($j['success']), "a visitor placed a phone order (HTTP $s)");
+        publicUser($pdo, 'phone_both@example.test', 'Phone#Own-12345');
+        $admin = adminLogin($BASE, 'phone_boss', 'Phone#Test-12345');
+        $admin->req('POST', '/api/public-auth.php', 'action=public_login&email=phone_both%40example.test&password=Phone%23Own-12345', ['Content-Type: application/x-www-form-urlencoded'], false);
+        [, , $j] = $admin->req('POST', '/api/place-order.php', $body);
+        ok(!empty($j['success']), 'the phone order failed: ' . json_encode($j));
+        ok(strpos(orderOwner($pdo, $j['order_id']), 'GUEST-') === 0, 'the phone order went to a customer account');
+        $q = $pdo->prepare("SELECT actor FROM audit_log WHERE action='order.phone' AND target=?"); $q->execute([$j['order_id']]);
+        ok($q->fetchColumn() === 'phone_boss', 'the phone order was not logged under the staff name');
+        [, , , $html] = $admin->req('GET', '/admin/phone-order.php');
+        ok(strpos($html, 'id="poForm"') !== false, 'the phone order screen is missing');
+        [, , $who] = $admin->req('GET', '/admin/phone-order.php?lookup=9000000093');
+        ok(!empty($who['found']) && $who['name'] === 'Sec Test' && $who['area'] === 'Tilak Nagar', 'a returning caller was not found: ' . json_encode($who));
+        $pdo->prepare("UPDATE admins SET role='delivery' WHERE username=?")->execute(['phone_boss']);
+        [$s] = $admin->req('POST', '/api/place-order.php', $body);
+        ok($s === 403, "a delivery person placed a phone order (HTTP $s)");
+    } finally {
+        $pdo->exec("DELETE FROM orders WHERE contact='9000000093'");
+        $pdo->exec("DELETE FROM public_users WHERE email='phone_both@example.test'");
+        $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['phone_boss']);
+    }
+});
+t('vegetables: the price saves on its own and the admin sets the order customers see', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'order_boss', 'Order#Test-12345');
+    $before = $pdo->query('SELECT id, price, sort_order, name FROM vegetables ORDER BY sort_order, id')->fetchAll(PDO::FETCH_ASSOC);
+    try {
+        $admin = adminLogin($BASE, 'order_boss', 'Order#Test-12345');
+        $first = $before[0];
+        [, , $r] = $admin->req('POST', '/api/vegetables.php?action=price', ['id' => (int)$first['id'], 'price' => 47.5]);
+        $now = $pdo->query('SELECT price, name FROM vegetables WHERE id=' . (int)$first['id'])->fetch(PDO::FETCH_ASSOC);
+        ok(!empty($r['success']) && (float)$now['price'] === 47.5 && $now['name'] === $first['name'], 'the price was not saved: ' . json_encode($r));
+        [, , $r] = $admin->req('POST', '/api/vegetables.php?action=price', ['id' => (int)$first['id'], 'price' => 0]);
+        ok(empty($r['success']), 'a price of zero was accepted');
+        $ids = array_reverse(array_map(fn($v) => (int)$v['id'], $before));
+        $order = array_map(fn($id, $i) => ['id' => $id, 'sort_order' => $i + 1], $ids, array_keys($ids));
+        [, , $r] = $admin->req('POST', '/api/vegetables.php?action=reorder', ['order' => $order]);
+        [, , $list] = (new Client($BASE))->req('GET', '/api/vegetables.php?action=list');
+        ok(!empty($r['success']) && array_map(fn($v) => (int)$v['id'], $list['vegetables']) === $ids, 'the shop does not show the new order');
+        [$s] = (new Client($BASE))->withCsrf()->req('POST', '/api/vegetables.php?action=reorder', ['order' => $order]);
+        ok($s === 403, "a visitor reordered the shop (HTTP $s)");
+        [, , , $html] = $admin->req('GET', '/admin/vegetables.php');
+        ok(strpos($html, 'id="arrList"') !== false && strpos($html, 'data-price-form') !== false, 'the screen has no arrange list or price boxes');
+    } finally {
+        foreach ($before as $v) $pdo->prepare('UPDATE vegetables SET price=?, sort_order=? WHERE id=?')->execute([$v['price'], $v['sort_order'], $v['id']]);
+        $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['order_boss']);
     }
 });
 

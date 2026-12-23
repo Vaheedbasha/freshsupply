@@ -28,10 +28,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 adminAuthTop('Forgot password');
 ?>
       <?php if ($sent): ?>
-        <div class="ok-msg" role="status">If that username exists, a reset link has been emailed to its recovery address. It works for <?= FS_ADMIN_RESET_MINUTES ?> minutes. Check your spam folder too.</div>
+        <div class="ok-msg" role="status">If that username belongs to an admin, a reset link has been emailed to its recovery address. It works for <?= FS_ADMIN_RESET_MINUTES ?> minutes. Check your spam folder too.</div>
       <?php else: ?>
         <?php if ($error): ?><div class="error-msg" role="alert"><?= htmlspecialchars($error) ?></div><?php endif; ?>
-        <p class="login-help">Enter your admin username. We will email a reset link to your recovery address, or to the shop's email if you have not set one.</p>
+        <p class="login-help">For admins: enter your username and we will email a reset link to your recovery address, or to the shop's email if you have not set one.</p>
+        <p class="login-help">Staff: ask your admin to reset your password.</p>
         <form method="POST">
           <div class="form-group">
             <label for="username">Username</label>
