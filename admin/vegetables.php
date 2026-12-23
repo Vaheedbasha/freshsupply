@@ -135,18 +135,12 @@ function stockState(v) {
   const q = parseFloat(v.stock_qty), line = (v.low_stock_at === null || v.low_stock_at === undefined || v.low_stock_at === '') ? LOW_DEFAULT : parseFloat(v.low_stock_at);
   return q <= 0 ? 'out' : (q <= line ? 'low' : 'ok');
 }
-function stockNote(v) { const s = stockState(v); return s === 'out' ? '<div class="stock-note out">Out of stock. Switched off until you add stock.</div>' : (s === 'low' ? '<div class="stock-note low">Running low</div>' : ''); }
-function stockCell(v, p) {
-  const s = stockState(v);
-  return '<input type="number" inputmode="decimal" min="0" step="0.25" id="' + p + 'stock-' + v.id + '" class="vt-stock-in ' + s + '" placeholder="Not counted" aria-label="Stock count" value="' + (v.stock_qty === null || v.stock_qty === undefined ? '' : v.stock_qty) + '">'
-    + '<input type="number" inputmode="decimal" min="0" step="0.25" id="' + p + 'alert-' + v.id + '" class="vt-stock-in alert" placeholder="Alert ' + LOW_DEFAULT + '" aria-label="Alert when stock reaches" value="' + (v.low_stock_at === null || v.low_stock_at === undefined ? '' : v.low_stock_at) + '">'
-    + (s === 'out' ? '<span class="stock-note out">Out</span>' : (s === 'low' ? '<span class="stock-note low">Low</span>' : ''));
-}
+function stockNote(v) { const s = stockState(v); return s === 'out' ? '<div class="stock-note out">Sold out until you add stock.</div>' : (s === 'low' ? '<div class="stock-note low">Running low</div>' : ''); }
 function renderStockAlerts() {
   const box = document.getElementById('stockAlerts'); if (!box) return;
   const rows = vegData.filter(v => stockState(v) === 'out' || stockState(v) === 'low').sort((a, b) => parseFloat(a.stock_qty) - parseFloat(b.stock_qty));
   box.hidden = !rows.length;
-  box.innerHTML = rows.length ? '<strong>Stock alerts (' + rows.length + ')</strong><ul>' + rows.map(v => '<li class="' + stockState(v) + '"><span>' + esc(v.name) + '</span><b>' + (stockState(v) === 'out' ? 'Out of stock' : v.stock_qty + ' ' + esc(v.unit).toLowerCase() + ' left') + '</b></li>').join('') + '</ul>' : '';
+  box.innerHTML = rows.length ? '<strong>Stock alerts (' + rows.length + ')</strong><ul>' + rows.map(v => '<li class="' + stockState(v) + '"><span>' + esc(v.name) + '</span><b>' + (stockState(v) === 'out' ? 'Sold out' : v.stock_qty + ' ' + esc(v.unit).toLowerCase() + ' left') + '</b></li>').join('') + '</ul>' : '';
 }
 function maxOf(v) { const n = parseInt(v.max_qty, 10); return n > 0 ? n : 10; }
 function unitOptions(sel) { return UNITS.map(u => '<option value="' + u + '"' + (sel === u ? ' selected' : '') + '>' + u + '</option>').join(''); }
@@ -160,7 +154,7 @@ function renderCards() {
       ${vegThumb(v)}
       <div class="veg-card-info">
         <div class="veg-card-name">${esc(v.name)}</div>
-        <div class="veg-card-meta">per ${esc(v.unit)} <button type="button" onclick="toggleVeg(${v.id})" id="vtoggle-${v.id}" class="badge badge-toggle ${v.is_available ? 'status-confirmed' : 'status-failed'}" aria-label="${v.is_available ? 'Active, tap to turn off' : 'Off, tap to turn on'}">${v.is_available ? 'Active' : 'Off'}</button></div>
+        <div class="veg-card-meta">per ${esc(v.unit)} <button type="button" onclick="toggleVeg(${v.id})" id="vtoggle-${v.id}" class="badge badge-toggle ${v.is_available ? 'status-confirmed' : 'status-failed'}" aria-label="${v.is_available ? 'Selling, tap to mark sold out' : 'Sold out, tap to sell again'}">${v.is_available ? 'Selling' : 'Sold out'}</button></div>
       </div>
       <div class="veg-price">
         <label>&#8377;<input type="number" inputmode="decimal" value="${v.price}" id="vprice-${v.id}" min="0" step="0.5" aria-label="Price of ${esc(v.name)}"></label>
@@ -177,8 +171,8 @@ function renderCards() {
         <div class="veg-card-field"><label for="vmax-${v.id}">Max per order</label><input type="number" value="${maxOf(v)}" id="vmax-${v.id}" min="1" max="100" step="1"></div>
       </div>
       <div class="veg-card-two">
-        <div class="veg-card-field vt-stock"><label for="vstock-${v.id}">Stock (${esc(v.unit)})</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${num(v.stock_qty)}" id="vstock-${v.id}" placeholder="Not counted"></div>
-        <div class="veg-card-field vt-stock"><label for="valert-${v.id}">Alert at</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${num(v.low_stock_at)}" id="valert-${v.id}" placeholder="${LOW_DEFAULT}"></div>
+        <div class="veg-card-field vt-stock"><label for="vstock-${v.id}">Limit (${esc(v.unit)})</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${num(v.stock_qty)}" id="vstock-${v.id}" placeholder="No limit"></div>
+        <div class="veg-card-field vt-stock"><label for="valert-${v.id}">Warn at</label><input type="number" inputmode="decimal" min="0" step="0.25" value="${num(v.low_stock_at)}" id="valert-${v.id}" placeholder="${LOW_DEFAULT}"></div>
       </div>
       <div class="veg-card-field"><label for="vimg-${v.id}">Photo link</label>
         <div class="vt-img">

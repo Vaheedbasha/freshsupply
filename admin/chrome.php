@@ -92,7 +92,7 @@ function adminHelp(string $key): void
         'orders'     => 'Confirm new orders. Open one to see it, change it or give a refund.',
         'delivery'   => 'Your stops, area by area. Start a delivery, then mark it delivered.',
         'carts'      => 'Customers who filled a cart but did not order. Send a reminder.',
-        'inventory'  => 'Tap a vegetable to add, remove or set its stock.',
+        'inventory'  => 'Switch off what you cannot sell. Tap a vegetable to limit how much can be ordered.',
         'vegetables' => 'Type a new price and press Save. "Edit details" has the rest.',
         'offers'     => 'Make a banner or coupon. Customers see it in the shop.',
         'broadcast'  => 'Send one message to many customers.',

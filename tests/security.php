@@ -1829,7 +1829,7 @@ t('stock: a counted vegetable is taken off the count when ordered, refused when 
         $alerts = fs_stock_alerts();
         ok(in_array($tid, array_map('intval', array_column($alerts, 'id')), true), 'a vegetable at zero is not in the alerts');
         $dash = $admin->req('GET', '/admin/index.php')[3];
-        ok(strpos($dash, 'Out of stock') !== false && strpos($dash, 'stock-panel') !== false, 'the dashboard does not show the stock alert');
+        ok(strpos($dash, 'Sold out') !== false && strpos($dash, 'stock-panel') !== false, 'the dashboard does not show the stock alert');
         $vp = $admin->req('GET', '/admin/vegetables.php')[3];
         ok(strpos($vp, 'sidebar-nav-badge') !== false && strpos($vp, 'stock-badge') !== false, 'the red stock badge is missing from the menu');
         // cancelling gives the quantity back and switches it on again
@@ -1841,7 +1841,7 @@ t('stock: a counted vegetable is taken off the count when ordered, refused when 
         $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $oid1, 'status' => 'failed', 'failure_reason' => 'x']);
         ok((float)stockRow($pdo, $tid)['stock_qty'] === 10.0, 'moving a cancelled order to failed gave stock back twice');
         $upd(['stock_qty' => '']);
-        ok(stockRow($pdo, $tid)['stock_qty'] === null, 'a blank count did not mean "not counted"');
+        ok(stockRow($pdo, $tid)['stock_qty'] === null, 'a blank quantity did not mean "no limit"');
         $upd(['stock_qty' => -4]);
         $neg = stockRow($pdo, $tid)['stock_qty'];
         ok($neg === null || (float)$neg >= 0, 'a negative count was stored');
@@ -2672,8 +2672,11 @@ t('inventory: add, remove, total, minimum and in/out work, for full admins only'
         $form($admin, 'add', 7);
         ok((float)stockRow($pdo, $tid)['stock_qty'] === 20.0, 'a visitor or an order manager changed the stock');
         $pdo->prepare("UPDATE admins SET role='full_admin' WHERE username=?")->execute(['invpage_admin']);
+        $page = $admin->req('GET', '/admin/inventory.php')[3];
+        ok(strpos($page, 'role="switch"') !== false && strpos($page, 'data-unlimit checked') !== false, 'a limited vegetable has no switch or no ticked limit');
+        ok(strpos($page, 'Not counted') === false && strpos($page, 'To buy for tomorrow') !== false, 'the old wording is back, or the buying list is gone');
         $form($admin, 'uncount');
-        ok(stockRow($pdo, $tid)['stock_qty'] === null, 'stop counting did not work');
+        ok(stockRow($pdo, $tid)['stock_qty'] === null, 'removing the limit did not work');
     } finally {
         $pdo->exec("UPDATE vegetables SET stock_qty=NULL, low_stock_at=NULL, stock_off=0, is_available=" . (int)$orig['is_available'] . ", max_qty=" . (int)$orig['max_qty'] . " WHERE id=$tid");
         $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['invpage_admin']);
@@ -2712,7 +2715,7 @@ t('custom access: the owner ticks what each person may do, and the server holds 
         foreach (['/admin/inventory.php', '/admin/vegetables.php', '/admin/security.php'] as $p) { [$s] = $keeper->req('GET', $p); ok($s === 200, "$p HTTP $s for the stock keeper"); }
         foreach (['/admin/orders.php', '/admin/delivery.php', '/admin/customers.php', '/admin/settings.php', '/admin/reports.php', '/admin/team.php', '/admin/activity.php', '/admin/offers.php', '/admin/carts.php'] as $p) { [$s] = $keeper->req('GET', $p); ok($s === 403, "$p HTTP $s for the stock keeper"); }
         [$s, , , $home] = $keeper->req('GET', '/admin/index.php');
-        ok($s === 200 && strpos($home, 'Count stock') !== false && strpos($home, 'href="orders.php') === false && strpos($home, 'Latest orders') === false && strpos($home, 'Delivered sales') === false && strpos($home, 'href="settings.php') === false, 'the home screen shows things the stock keeper may not use');
+        ok($s === 200 && strpos($home, 'Update stock') !== false && strpos($home, 'href="orders.php') === false && strpos($home, 'Latest orders') === false && strpos($home, 'Delivered sales') === false && strpos($home, 'href="settings.php') === false, 'the home screen shows things the stock keeper may not use');
         foreach (['list', 'dashboard_stats', 'export_csv'] as $act) { [$s] = $keeper->req('GET', '/api/admin-orders.php?action=' . $act); ok($s === 403, "admin-orders $act HTTP $s for the stock keeper"); }
 
         // prices without stock: the count cannot be changed

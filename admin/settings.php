@@ -77,7 +77,7 @@ $settingMeta = [
     'store_open_time'        => ['label' => 'Store Open Time', 'type' => 'time', 'default' => '06:00', 'hint' => 'When ordering becomes available'],
     'store_close_time'       => ['label' => 'Store Close Time', 'type' => 'time', 'default' => '22:00', 'hint' => 'When ordering closes'],
     'store_closed_reason'    => ['label' => 'Reason shown when closed', 'type' => 'text', 'default' => '', 'hint' => 'Optional. Customers see it in the closed notice, for example: Closed for the festival, back on Monday.'],
-    'low_stock_default'      => ['label' => 'Low-stock alert at', 'type' => 'number', 'default' => '5', 'hint' => 'Vegetables with a stock count raise an alert at this level (kg or pieces). You can set a different level for one vegetable.'],
+    'low_stock_default'      => ['label' => 'Warn when stock reaches', 'type' => 'number', 'default' => '5', 'hint' => 'For vegetables you limit by quantity: a warning shows at this level (kg or pieces). You can set a different level for one vegetable.'],
     'store_open'             => ['label' => 'Store Open', 'type' => 'select', 'options' => ['1'=>'Open','0'=>'Closed'], 'default' => '1'],
     'cod_enabled'            => ['label' => 'Cash or UPI on delivery', 'type' => 'select', 'options' => ['1'=>'Enabled','0'=>'Disabled'], 'default' => '1'],
     'supplier_phone'         => ['label' => 'Supplier Phone Number', 'type' => 'text', 'default' => '9999999999', 'hint' => 'Displayed to customers for calling'],

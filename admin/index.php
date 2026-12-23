@@ -67,7 +67,8 @@ $stockRows = [];
 if (adminCan('stock')) {
     require_once BASEPATH . '/includes/stock.php';
     try { $stockRows = fs_stock_alerts(); } catch (Throwable $e) {}
-    $todo[] = ['inventory.php?show=low', count($stockRows), 'Vegetables low or out', 'Add stock when it arrives', count($stockRows) > 0];
+    $show = in_array(true, array_column($stockRows, 'out'), true) ? 'out' : 'low';
+    $todo[] = [$stockRows ? 'inventory.php?show=' . $show : 'inventory.php', count($stockRows), 'Running low or sold out', 'Add stock when it arrives', count($stockRows) > 0];
 }
 if (adminCan('orders')) {
     require_once BASEPATH . '/includes/saved_carts.php';
@@ -79,7 +80,7 @@ if (adminCan('orders')) {
 $quick = [];   // [access needed, href, icon, label]
 foreach ([
     ['prices',   'vegetables.php',  'vegetables', 'Change prices'],
-    ['stock',    'inventory.php',   'inventory',  'Count stock'],
+    ['stock',    'inventory.php',   'inventory',  'Update stock'],
     ['orders',   '../index.php',    'phone',      'Take a phone order'],
     ['delivery', 'delivery.php',    'truck',      'Route list'],
     ['offers',   'offers.php',      'offers',     'New offer'],
@@ -177,7 +178,7 @@ $shopOpen = isStoreOpen();
         <div class="stock-panel-head"><strong><?= count($stockRows) ?> <?= count($stockRows) === 1 ? 'vegetable needs' : 'vegetables need' ?> stock</strong><a href="inventory.php">Update stock</a></div>
         <ul>
           <?php foreach ($stockRows as $r): ?>
-          <li class="<?= !empty($r['out']) ? 'out' : 'low' ?>"><span><?= $h($r['name']) ?></span><b><?= !empty($r['out']) ? 'Out of stock' : $h(fs_stock_text((float)$r['stock_qty'], (string)$r['unit']) . ' left') ?></b></li>
+          <li class="<?= !empty($r['out']) ? 'out' : 'low' ?>"><span><?= $h($r['name']) ?></span><b><?= !empty($r['out']) ? 'Sold out' : $h(fs_stock_text((float)$r['stock_qty'], (string)$r['unit']) . ' left') ?></b></li>
           <?php endforeach; ?>
         </ul>
       </section>
