@@ -106,14 +106,12 @@ if (adminCan('orders')) {
     try { $recent = db()->query('SELECT order_id, hotel_name, contact, total, status, delivery_date FROM orders ORDER BY created_at DESC LIMIT 5')->fetchAll(); }
     catch (Throwable $e) {}
 }
-// New orders can be confirmed right here: the ones due today first, then later days, then any left over.
+// New orders can be confirmed right here, the latest one first.
 $queue = []; $queueTotal = 0;
 if (adminCan('orders')) {
     try {
         $queueTotal = $count("SELECT COUNT(*) FROM orders WHERE status='pending'");
-        $next = db()->prepare("SELECT * FROM orders WHERE status='pending' ORDER BY (delivery_date < ?), delivery_date, created_at LIMIT 3");
-        $next->execute([$today]);
-        $queue = $next->fetchAll();
+        $queue = db()->query("SELECT * FROM orders WHERE status='pending' ORDER BY created_at DESC LIMIT 3")->fetchAll();
     } catch (Throwable $e) { error_log('[FreshSupply] home queue failed: ' . $e->getMessage()); }
 }
 $shopOpen = isStoreOpen();
@@ -145,7 +143,7 @@ $shopOpen = isStoreOpen();
   <div class="home-cols">
     <div>
       <?php if ($queue): ?>
-      <h2 class="home-h"><span>New orders (<span id="queueCount"><?= $queueTotal ?></span>)</span> <a href="orders.php?status=pending&amp;sort=old">See all</a></h2>
+      <h2 class="home-h"><span>New orders (<span id="queueCount"><?= $queueTotal ?></span>)</span> <a href="orders.php?status=pending">See all</a></h2>
       <ul class="home-queue">
         <?php foreach ($queue as $q):
           $lines = implode(', ', array_map(fn($i) => ($i['name'] ?? '') . ' ' . fsQtyText($i['qty'] ?? 0, (string)($i['unit'] ?? 'Kg')), json_decode((string)$q['items'], true) ?: []));

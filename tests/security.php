@@ -2927,6 +2927,20 @@ t('10 kg is the most of one Kg vegetable in an order: new, renamed lines, change
     }
 });
 
+t('admin Home shows the newest unconfirmed order first', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'sectest_admin', 'Sec#Test-12345');
+    ownPasswordSet($pdo, 'sectest_admin');
+    $guest = (new Client($BASE))->withCsrf();
+    [, , $older] = $guest->req('POST', '/api/place-order.php', order());
+    sleep(1);
+    [, , $newer] = $guest->req('POST', '/api/place-order.php', order());
+    ok(!empty($older['success']) && !empty($newer['success']), 'setup orders failed: ' . json_encode([$older, $newer]));
+    [, , , $html] = adminLogin($BASE, 'sectest_admin', 'Sec#Test-12345')->req('GET', '/admin/index.php');
+    preg_match_all('/<li data-order="([^"]+)"/', $html, $cards);
+    ok(($cards[1][0] ?? '') === $newer['order_id'] && ($cards[1][1] ?? '') === $older['order_id'], 'Home starts with ' . json_encode($cards[1] ?? []));
+    $pdo->prepare('DELETE FROM orders WHERE order_id IN (?, ?)')->execute([$older['order_id'], $newer['order_id']]);
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);
