@@ -125,5 +125,7 @@ function fs_confirm_delivery(string $orderId, string $mode, string $ref, ?array 
         if ($proof !== null) db()->prepare('DELETE FROM order_proofs WHERE name = ?')->execute([$proof]);
         return [false, 'This order changed while you were saving. Please refresh and try again.'];
     }
+    require_once __DIR__ . '/costing.php';
+    fs_record_order_costs($orderId);   // what these vegetables cost is fixed now, for the profit report
     return [true, 'Delivered. ' . fs_pay_mode_label($mode) . ' payment recorded.'];
 }

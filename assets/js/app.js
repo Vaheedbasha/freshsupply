@@ -78,6 +78,14 @@ let searchShown = '';   // the same, as the customer typed it
 document.addEventListener('DOMContentLoaded', async () => {
   showSkeletons();
   initViewMenus();
+  // arriving from the search box on another page (index.php?q=onion)
+  const asked = (new URLSearchParams(location.search).get('q') || '').slice(0, 60);
+  if (asked.trim()) {
+    const box = document.getElementById('vegSearch');
+    if (box) box.value = asked;
+    searchShown = asked.trim();
+    searchQuery = searchText(asked);
+  }
   await loadVegetables();
   hideSkeletons();
   renderMobileList();

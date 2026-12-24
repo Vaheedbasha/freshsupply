@@ -24,7 +24,7 @@ $navItems = [
 ];
 ?>
 <?php $hasSearch = !empty($headerSearch); $logoSrc = htmlspecialchars(assetUrl('assets/images/brand/logo-full.png', true)); ?>
-<header class="app-header<?= $hasSearch ? ' has-search' : '' ?>">
+<header class="app-header<?= $hasSearch ? ' has-search' : ' has-search-wide' ?>">
   <div class="header-inner">
     <!-- On phones the bottom bar already has Order, so the logo is only a link on larger screens -->
     <a href="index.php" class="header-logo d-none d-md-flex" aria-label="FreshSupply Home">
@@ -42,6 +42,11 @@ $navItems = [
       <svg class="veg-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       <input type="text" class="veg-search-input" id="vegSearch" placeholder="Search vegetables…" oninput="filterVegetables()" aria-label="Search vegetables" autocomplete="off">
     </div>
+    <?php else: /* every other page keeps the box on larger screens: Enter shows the results in the shop */ ?>
+    <form class="header-search veg-search-wrap d-none d-md-block" action="index.php" method="get" role="search">
+      <svg class="veg-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" class="veg-search-input" name="q" maxlength="60" placeholder="Search vegetables…" aria-label="Search vegetables" autocomplete="off" enterkeyhint="search">
+    </form>
     <?php endif; ?>
     <div class="header-actions">
       <!-- Contact: one button, two ways to reach the supplier -->

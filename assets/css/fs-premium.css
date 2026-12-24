@@ -665,6 +665,18 @@ button.acc-row { width: 100%; border: 0; background: none; font-family: inherit;
   .app-header.has-search .header-title { display: none !important; }
   .header-search { order: 0; flex: 0 1 460px; margin: 0 20px; }
 }
+/* the same box on every other page, larger screens only */
+@media (min-width: 768px) {
+  .app-header.has-search-wide .header-search { order: 0; flex: 0 1 460px; margin: 0 20px; min-width: 150px; }
+  .app-header.has-search-wide .header-search .veg-search-input { height: 40px; }
+  .app-header.has-search-wide .header-title { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+/* tablets: the box gives way, never the logo or the buttons beside it */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .app-header .header-logo, .app-header .header-actions { flex-shrink: 0; }
+  .app-header .header-login-btn, .app-header .header-user-pill { white-space: nowrap; }
+  .app-header.has-search .header-search, .app-header.has-search-wide .header-search { flex: 1 1 0; min-width: 0; margin: 0 12px; }
+}
 /* the hero is now just the free-delivery line */
 .fs-hero-wrap { padding-top: 6px; }
 .fs-hero-wrap .fs-delivery { margin-top: 0; }
@@ -1131,6 +1143,13 @@ html[lang="te"] .veggie-card:not(.in-cart) .qty-btn.plus::after, html[lang="te"]
 
 
 .fs-title-actions { display: flex; align-items: center; gap: 8px; }
+/* on larger screens Sort and Refresh Prices are one matching pair */
+@media (min-width: 768px) {
+  .split-products-header .fs-view-btn, .split-products-header .refresh-prices-btn {
+    height: 36px; min-height: 36px; padding: 0 14px !important; font: 700 13px/1 var(--fs-font-body);
+    border: 1px solid var(--fs-line) !important; box-shadow: var(--fs-shadow-1) !important; }
+  .split-products-header .fs-view-btn:hover, .split-products-header .fs-view-btn.is-active, .split-products-header .fs-view-btn[aria-expanded="true"] { border-color: var(--fs-leaf) !important; }
+}
 .fs-view-btn {
   position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: var(--fs-r-pill);
   border: 1px solid var(--fs-line-strong); background: var(--fs-surface); color: var(--fs-ink); font: 700 12.5px/1 var(--fs-font-body); cursor: pointer; white-space: nowrap;
@@ -1612,7 +1631,7 @@ div.acc-push { padding-top: 12px; padding-bottom: 12px; }
   .app-header .header-logo { flex-shrink: 0; }
   .app-header .header-actions { flex-shrink: 0; }
   .app-header .header-login-btn, .app-header .header-user-pill { white-space: nowrap; }
-  .app-header.has-search .header-search { margin: 0 12px; min-width: 150px; }
+  .app-header.has-search .header-search, .app-header.has-search-wide .header-search { margin: 0 12px; min-width: 150px; }
   .header-nav-dot { width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #FFE07A; flex: none; }
   /* the page name is now shown by the active menu item; keep it for screen readers */
   .app-header .header-title { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; left: auto; transform: none; }

@@ -12,6 +12,7 @@ require_once BASEPATH . '/includes/format.php';
 require_once BASEPATH . '/includes/order_events.php';
 require_once BASEPATH . '/includes/delivery.php';
 require_once BASEPATH . '/includes/refunds.php';
+require_once BASEPATH . '/includes/costing.php';
 require_once __DIR__ . '/chrome.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -73,6 +74,16 @@ krsort($buckets);
 $sales = array_sum(array_column($buckets, 'sales')); $refunds = array_sum(array_column($buckets, 'refunds')); $net = $sales - $refunds;
 $byRev = $items; uasort($byRev, fn($a, $b) => $b['rev'] <=> $a['rev']); $byRev = array_slice($byRev, 0, 10, true);
 $byQty = $items; uasort($byQty, fn($a, $b) => $b['qty'] <=> $a['qty']); $byQty = array_slice($byQty, 0, 10, true);
+$pl = null;
+try { if (!$dbError) $pl = fs_profit($from, $to, (float)$refunds); } catch (Throwable $e) { error_log('[FreshSupply] profit failed: ' . $e->getMessage()); }
+$plRows = !$pl ? [] : [
+    ['Vegetables sold (with a buying price)', $pl['costed']],
+    ['Less: what they cost to buy', -$pl['cost']],
+    ['Delivery fees', $pl['fees']],
+    ['Less: thrown away', -$pl['wasted']],
+    [$pl['short'] < 0 ? 'Extra found when counting' : 'Less: missing when counting', -$pl['short']],
+    ['Less: refunds', -$pl['refunds']],
+];
 $label = function (string $k) use ($view) { return $view === 'month' ? date('M Y', strtotime($k . '-01')) : date('D, j M Y', strtotime($k)); };
 
 if (isset($_GET['csv'])) {
@@ -87,6 +98,13 @@ if (isset($_GET['csv'])) {
     fputcsv($out, []);
     fputcsv($out, ['Top items', 'Quantity', 'Sales']);
     foreach ($byRev as $nm => $i) fputcsv($out, [$safe($nm), rtrim(rtrim(number_format($i['qty'], 2, '.', ''), '0'), '.') . ' ' . $i['unit'], number_format($i['rev'], 2, '.', '')]);
+    if ($pl && ($pl['costed'] > 0 || $pl['uncosted'] <= 0)) {
+        fputcsv($out, []);
+        fputcsv($out, ['Profit', 'Rs']);
+        foreach ($plRows as [$what, $amount]) fputcsv($out, [$what, number_format($amount, 2, '.', '')]);
+        fputcsv($out, ['Profit', number_format($pl['profit'], 2, '.', '')]);
+        fputcsv($out, ['Sales with no buying price (not counted)', number_format($pl['uncosted'], 2, '.', '')]);
+    }
     fclose($out);
     exit;
 }
@@ -131,6 +149,33 @@ $self = fn(array $x = []) => 'reports.php?' . http_build_query(array_filter(arra
     <p style="margin:12px 0 0"><a class="rp-dl btn-outline" href="<?= $h($self(['csv' => '1'])) ?>">Download CSV</a></p>
     <?php endif; endif; ?>
   </div>
+
+  <?php if ($pl): $signed = fn($n) => ($n < -0.004 ? '-' : '') . '&#8377;' . $h(fs_money(abs($n))); ?>
+  <div class="card">
+    <h2>Profit</h2>
+    <?php if ($pl['costed'] <= 0 && $pl['uncosted'] > 0): /* fees minus refunds alone would read as a profit */ ?>
+    <p class="st-note">No sale in this period has a buying price yet, so there is no profit to show. Record what you buy under <a href="stock.php">Stock</a>; orders delivered after that are counted.</p>
+    <?php else: ?>
+    <table class="rp-table"><tbody>
+      <?php foreach ($plRows as [$what, $amount]): ?><tr><td><?= $h($what) ?></td><td class="n"><?= $signed($amount) ?></td></tr><?php endforeach; ?>
+    </tbody><tfoot><tr><td>Profit</td><td class="n"><?= $signed($pl['profit']) ?></td></tr></tfoot></table>
+    <?php if ($pl['uncosted'] > 0): ?><p class="st-note" style="margin:10px 0 0">&#8377;<?= $h(fs_money($pl['uncosted'])) ?> of sales had no buying price when delivered, so it is not in this profit. <a href="stock.php">Add buying prices</a></p><?php endif; ?>
+    <p class="st-note" style="margin:6px 0 0">Spent on stock in this period: &#8377;<?= $h(fs_money($pl['bought'])) ?>. Running costs such as fuel, wages and rent are not included.</p>
+    <?php endif; ?>
+  </div>
+  <?php $sold = array_filter($pl['veg'], fn($v) => $v['costed'] > 0); if ($sold): ?>
+  <div class="card">
+    <h2>Profit by vegetable</h2>
+    <div style="overflow-x:auto"><table class="rp-table">
+      <thead><tr><th>Vegetable</th><th class="n">Sold</th><th class="n">Profit</th><th class="n">Margin</th></tr></thead>
+      <tbody>
+        <?php foreach ($sold as $nm => $v): $made = $v['costed'] - $v['cost']; ?>
+        <tr><td><?= $h($nm) ?></td><td class="n"><?= $h(fsQtyText($v['qty'], $v['unit'])) ?></td><td class="n"><?= $signed($made) ?></td><td class="n"><?= (int)round($made / $v['costed'] * 100) ?>%</td></tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table></div>
+  </div>
+  <?php endif; endif; ?>
 
   <?php if (!$dbError && $items): ?>
   <div class="rp-two">

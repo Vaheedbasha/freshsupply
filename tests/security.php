@@ -2993,6 +2993,66 @@ t('the admin installs as its own app, apart from the shop', function () use ($BA
     ok((new Client($BASE))->req('GET', '/admin/manifest.json')[0] === 200, 'the admin manifest is not served');
 });
 
+t('stock book: buying prices give the average, wastage, counts, undo and the profit', function () use ($BASE, $pdo) {
+    require_once BASEPATH_T . '/includes/costing.php';
+    require_once BASEPATH_T . '/includes/delivery.php';
+    // vegetable codes are 10 letters at most
+    $id = 'zz' . bin2hex(random_bytes(3)); $name = 'Cost Test ' . substr($id, -6); $oid = 'ORD-COST-' . strtoupper(bin2hex(random_bytes(3)));
+    $pdo->prepare("INSERT INTO vegetables (veg_id, name, price, unit, is_available, sort_order) VALUES (?, ?, 40, 'Kg', 1, 999)")->execute([$id, $name]);
+    $veg = fn() => $pdo->query("SELECT price, stock_qty FROM vegetables WHERE veg_id = " . $pdo->quote($id))->fetch();
+    $rec = fn(string $kind, ?float $qty, ?float $cost = null, ?float $price = null) => fs_stock_record($id, $kind, $qty, $cost, $price, true, '', 'tester');
+    $today = fs_today_ist();
+    try {
+        ok(!$rec('bought', 5.0)[0], 'a purchase without a buying price was accepted');
+        $first = $rec('bought', 10.0, 30.0, 45.0);
+        ok($first[0] && (float)$veg()['stock_qty'] === 10.0 && (float)$veg()['price'] === 45.0, 'the first purchase did not set stock and selling price: ' . json_encode([$first, $veg()]));
+        ok($rec('bought', 10.0, 20.0)[0] && abs(fs_cost_map()[$id] - 25.0) < 0.001, 'the average buying price is wrong');
+        $before = fs_profit($today, $today);
+        $rec('wasted', 2.0); $rec('counted', 17.0);
+        $after = fs_profit($today, $today);
+        ok(abs(($after['wasted'] - $before['wasted']) - 50.0) < 0.001 && abs(($after['short'] - $before['short']) - 25.0) < 0.001, 'wastage or the shortage is valued wrong');
+        $ids = $pdo->query("SELECT id FROM stock_entries WHERE veg_id = " . $pdo->quote($id) . " ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+        ok(!fs_stock_undo((int)$ids[0])[0], 'an older entry was undone out of order');
+        ok(fs_stock_undo((int)end($ids))[0] && (float)$veg()['stock_qty'] === 18.0, 'undo did not put the stock back');
+
+        $pdo->prepare("INSERT INTO orders (order_id,hotel_id,hotel_name,contact,delivery_date,delivery_address,items,items_text,subtotal,transport,total,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,'out_for_delivery')")
+            ->execute([$oid, 'GUEST-COST', 'Cost Test', '9000000098', $today, 'x', json_encode([['id' => $id, 'name' => $name, 'qty' => 2, 'unit' => 'Kg', 'price' => 45]]), 'x', 90, 10, 100]);
+        ok(fs_confirm_delivery($oid, 'cash', '', null, 'tester')[0], 'the order could not be delivered');
+        $p = fs_profit($today, $today);
+        ok(isset($p['veg'][$name]) && abs($p['veg'][$name]['costed'] - 90) < 0.001 && abs($p['veg'][$name]['cost'] - 50) < 0.001, 'the profit on a delivered order is wrong: ' . json_encode($p['veg'][$name] ?? null));
+
+        $id2 = 'zy' . substr($id, 2);
+        $pdo->prepare("INSERT INTO vegetables (veg_id, name, price, unit, is_available, sort_order) VALUES (?, ?, 40, 'Kg', 1, 999)")->execute([$id2, 'Undo ' . $name]);
+        $state = fn() => $pdo->query('SELECT stock_qty, is_available FROM vegetables WHERE veg_id = ' . $pdo->quote($id2))->fetch(PDO::FETCH_NUM);
+        fs_stock_record($id2, 'counted', 0.0, null, null, true, '', 'tester');
+        $off = $state();
+        fs_stock_undo((int)$pdo->query('SELECT MAX(id) FROM stock_entries WHERE veg_id = ' . $pdo->quote($id2))->fetchColumn());
+        ok(!(int)$off[1] && $state()[0] === null && (int)$state()[1] === 1, 'undoing the entry that started a count left the vegetable sold out: ' . json_encode([$off, $state()]));
+        foreach (['vegetables', 'veg_costs', 'stock_entries'] as $t) $pdo->prepare("DELETE FROM $t WHERE veg_id = ?")->execute([$id2]);
+
+        [, , , $public] = (new Client($BASE))->req('GET', '/api/vegetables.php?action=list');
+        // field names only: the vegetable's own name begins with "Cost"
+        ok(strpos($public, $name) !== false && !preg_match('/"[a-z_]*cost[a-z_]*"\s*:/i', $public), 'the public price list carries a buying price');
+        [$st] = (new Client($BASE))->req('GET', '/admin/stock.php');
+        ok($st === 302, "the stock book opened without signing in (HTTP $st)");
+        ensureAdmin($pdo, 'stock_om', 'Sec#Test-12345');
+        $pdo->exec("UPDATE admins SET role='order_manager', access=NULL WHERE username='stock_om'"); ownPasswordSet($pdo, 'stock_om');
+        [$st2] = adminLogin($BASE, 'stock_om', 'Sec#Test-12345')->req('GET', '/admin/stock.php');
+        ok($st2 === 403, "an order manager opened the stock book (HTTP $st2)");
+        ensureAdmin($pdo, 'stock_boss', 'Sec#Test-12345'); ownPasswordSet($pdo, 'stock_boss');
+        $boss = adminLogin($BASE, 'stock_boss', 'Sec#Test-12345');
+        [$s3, , , $page] = $boss->req('GET', '/admin/stock.php');
+        ok($s3 === 200 && strpos($page, $name) !== false && strpos($page, 'id="stForm"') !== false, "the stock book did not load (HTTP $s3)");
+        [$s4, , , $rep] = $boss->req('GET', '/admin/reports.php');
+        ok($s4 === 200 && strpos($rep, 'Profit by vegetable') !== false, "the report has no profit (HTTP $s4)");
+    } finally {
+        foreach (['vegetables', 'veg_costs', 'stock_entries'] as $t) $pdo->prepare("DELETE FROM $t WHERE veg_id = ?")->execute([$id]);
+        $pdo->prepare('DELETE FROM order_costs WHERE order_id = ?')->execute([$oid]);
+        $pdo->prepare('DELETE FROM orders WHERE order_id = ?')->execute([$oid]);
+        $pdo->exec("DELETE FROM admins WHERE username IN ('stock_om','stock_boss')");
+    }
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);

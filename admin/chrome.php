@@ -55,6 +55,7 @@ function adminNavItems(): array
         ['delivery',   'Route list',            'truck',      'Daily work', 'delivery',  'Route'],
         ['carts',      'Unfinished carts',      'cart',       'Daily work', 'orders',    ''],
         ['vegetables', 'Vegetables',            'vegetables', 'Shop',       'vegetables', 'Vegetables'],
+        ['stock',      'Stock',                 'inventory',  'Shop',       'stock',      ''],
         ['offers',     'Offers',                'offers',     'Shop',       'offers',    'Offers'],
         ['broadcast',  'Messages',              'megaphone',  'Shop',       'offers',    ''],
         ['customers',  'Customers',             'users',      'People',     'customers', 'Customers'],
@@ -89,6 +90,7 @@ function adminTabItems(array $items): array
 function adminHelp(string $key): void
 {
     $help = [
+        'stock'      => 'Record what you buy, throw away or count. Profit under Reports is worked out from this.',
         'orders'     => 'Confirm new orders. Open one to see it, change it or give a refund.',
         'delivery'   => 'Your stops, area by area. Start a delivery, then mark it delivered.',
         'carts'      => 'Customers who filled a cart but did not order. Send a reminder.',
