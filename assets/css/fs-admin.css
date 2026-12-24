@@ -757,3 +757,8 @@ body.admin-login { padding: 0; min-height: 100vh; display: flex; align-items: ce
 .staff-alert-bar[hidden] { display: none; }
 .staff-alert-bar p { flex: 1 1 100%; margin: 0; font-size: 14px; font-weight: 600; }
 @media (min-width: 992px) { .staff-alert-bar { left: auto; right: 16px; bottom: 16px; width: 380px; } }
+
+/* "Install admin app" */
+.admin-install[hidden] { display: none !important; }
+.login-install { text-align: center; margin-top: 14px; }
+.login-install p { max-width: 320px; margin: 8px auto 0; font-size: 13px; color: var(--fs-ink-2, inherit); }

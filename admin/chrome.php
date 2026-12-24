@@ -120,7 +120,7 @@ function adminHead(string $title): void
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#ffffff">
   <title>FreshSupply Admin: <?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></title>
-  <?= fs_brand_icons() ?>
+  <?= fs_brand_icons(true) ?>
   <script>try{if(localStorage.getItem('fs_dark_mode')==='1')document.documentElement.setAttribute('data-bs-theme','dark');}catch(e){}</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.5/dist/css/tabler.min.css" integrity="sha256-uNj6NW97d4rpywd1zEkzwBWNRWIV/pLHw2cXlAM4MQY=" crossorigin="anonymous">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
@@ -161,7 +161,7 @@ function adminChrome(string $active, string $title, array $admin, ?int $pendingC
 
 <header class="app-bar">
   <div class="app-bar-left">
-    <div class="app-bar-logo" aria-hidden="true"><img src="<?= $h(assetUrl('assets/images/icons/icon-192.png', true)) ?>" alt="" width="28" height="28"></div>
+    <div class="app-bar-logo" aria-hidden="true"><img src="<?= $h(assetUrl('assets/images/icons/admin-icon-192.png', true)) ?>" alt="" width="28" height="28"></div>
     <div class="app-bar-title"><?= $h($title) ?></div>
   </div>
   <div class="app-bar-actions">
@@ -175,7 +175,7 @@ function adminChrome(string $active, string $title, array $admin, ?int $pendingC
 
 <aside class="sidebar-drawer" id="sidebarDrawer" aria-label="Admin menu">
   <div class="sidebar-header">
-    <img src="<?= $h(assetUrl('assets/images/icons/icon-192.png', true)) ?>" alt="" width="32" height="32">
+    <img src="<?= $h(assetUrl('assets/images/icons/admin-icon-192.png', true)) ?>" alt="" width="32" height="32">
     <div class="sidebar-user-info">
       <div class="sidebar-user-name"><?= $h($admin['username']) ?></div>
       <div class="sidebar-user-role"><?= $h($role) ?></div>

@@ -177,12 +177,22 @@ function fs_wants_json(): bool {
         || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';
 }
 
-/** The favicon and home-screen icons, for the <head> of every page (customer and admin). */
-function fs_brand_icons(): string {
+/**
+ * The favicon and home-screen icons, for the <head> of every page (customer and admin).
+ * Admin pages also get what makes them installable as a second app, with its own name and icon.
+ */
+function fs_brand_icons(bool $admin = false): string {
     $u = fn(string $p) => htmlspecialchars(assetUrl($p, true), ENT_QUOTES);
-    return '<link rel="icon" href="' . $u('favicon.ico') . '" sizes="48x48">' . "\n"
-         . '  <link rel="icon" href="' . $u('favicon.svg') . '" type="image/svg+xml">' . "\n"
-         . '  <link rel="apple-touch-icon" href="' . $u('assets/images/icons/apple-touch-icon.png') . '">' . "\n";
+    $html = '<link rel="icon" href="' . $u('favicon.ico') . '" sizes="48x48">' . "\n"
+          . '  <link rel="icon" href="' . $u('favicon.svg') . '" type="image/svg+xml">' . "\n"
+          . '  <link rel="apple-touch-icon" href="' . $u('assets/images/icons/' . ($admin ? 'admin-' : '') . 'apple-touch-icon.png') . '">' . "\n";
+    if ($admin) {
+        $html .= '  <link rel="manifest" href="' . $u('admin/manifest.json') . '">' . "\n"
+               . '  <meta name="apple-mobile-web-app-capable" content="yes">' . "\n"
+               . '  <meta name="apple-mobile-web-app-title" content="FS Admin">' . "\n"
+               . '  <script src="' . $u('assets/js/admin-install.js') . '" defer></script>' . "\n";
+    }
+    return $html;
 }
 
 // ── 6. CSRF enforcement for every state-changing request ───────────────────

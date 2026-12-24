@@ -5,7 +5,7 @@
  * Images and fonts are cache-first (they rarely change).
  */
 
-const CACHE_NAME = 'freshsupply-v54';
+const CACHE_NAME = 'freshsupply-v55';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/cart.js',
@@ -87,6 +87,8 @@ self.addEventListener('fetch', (event) => {
 // Push: a notification from the shop (order update, offer, announcement).
 // The system notification always shows (banner + the phone's own sound), even when the shop is open; an open page just refreshes its orders.
 // Staff alerts are the one exception to the sound: an open admin page that plays its own tone says so, and the banner comes quietly.
+// This file is registered twice: for the shop (scope /) and for the admin app (scope /admin/). Addresses are therefore
+// taken from where the file is, not from the scope.
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
@@ -106,7 +108,7 @@ self.addEventListener('push', (event) => {
     const buzz = d.kind === 'staff-delivery' ? [300, 120, 300, 120, 300] : staff ? [200, 80, 200, 80, 200, 80, 200] : [140, 70, 140];
     await self.registration.showNotification(d.title || 'FreshSupply', {
       body: d.body || '',
-      icon: './assets/images/icons/icon-192.png?v=4',
+      icon: staff ? './assets/images/icons/admin-icon-192.png?v=1' : './assets/images/icons/icon-192.png?v=4',
       badge: './assets/images/icons/icon-192.png?v=4',
       tag: d.tag || undefined,
       renotify: !!d.tag,
@@ -119,11 +121,14 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || 'index.php', self.registration.scope).href;
+  const target = new URL((event.notification.data && event.notification.data.url) || 'index.php', self.location.href).href;
+  // a shop notification reuses a shop window and a staff one an admin window: neither takes over the other app
+  const adminRoot = new URL('admin/', self.location.href).href;
+  const isAdmin = (u) => u.startsWith(adminRoot);
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of wins) {
-      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { await c.focus(); if ('navigate' in c) { try { await c.navigate(target); } catch (e) {} } return; }
+      if (c.url.startsWith(self.registration.scope) && isAdmin(c.url) === isAdmin(target) && 'focus' in c) { await c.focus(); if ('navigate' in c) { try { await c.navigate(target); } catch (e) {} } return; }
     }
     await self.clients.openWindow(target);
   })());

@@ -100,6 +100,12 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
   <form method="post"><input type="hidden" name="act" value="start"><button class="btn-green">Set up two-step sign-in</button></form>
 <?php endif; ?>
 </div>
+<div class="card sec-card admin-install" data-admin-install hidden>
+<h2>Admin app</h2>
+<p>Put the admin on this phone as its own app, with its own icon, next to the shop.</p>
+<p><button type="button" class="btn-green" data-admin-install-btn>Install admin app</button></p>
+<p data-admin-install-help hidden></p>
+</div>
 <?php if (adminCan('orders') || adminCan('delivery')): ?>
 <div class="card sec-card">
 <h2>Alerts on this phone</h2>

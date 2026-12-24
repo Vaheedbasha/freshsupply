@@ -34,7 +34,16 @@
   var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var installed = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   if (!me.kind) return;
-  if (supported) navigator.serviceWorker.register('../service-worker.js').catch(function () {});
+  // The admin has a registration of its own (scope /admin/), so its alerts belong to the admin app
+  // and are kept apart from the shop's on the same phone.
+  var worker = !supported ? null : navigator.serviceWorker.register('../service-worker.js', { scope: './' }).then(function (reg) {
+    if (reg.active) return reg;
+    return new Promise(function (done) {
+      var w = reg.installing || reg.waiting;
+      w.addEventListener('statechange', function () { if (w.state === 'activated') done(reg); });
+    });
+  });
+  if (worker) worker.catch(function () {});
 
   // ── The two tones ──
   var ctx = null;
@@ -94,9 +103,9 @@
   function post(action, body) {
     return fetch('../api/push.php?action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
   }
-  function current() { return navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription(); }); }
+  function current() { return worker.then(function (r) { return r.pushManager.getSubscription(); }); }
   function subscription() {
-    return navigator.serviceWorker.ready.then(function (reg) {
+    return worker.then(function (reg) {
       return reg.pushManager.getSubscription().then(function (s) {
         return s || fetch('../api/push.php?action=key').then(function (r) { return r.json(); }).then(function (k) {
           return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(k.key) });
@@ -109,16 +118,27 @@
       var body = s.toJSON(); body.staff = true;
       return post('subscribe', body);
     }).then(function (d) {
-      if (d.success) { try { localStorage.setItem('fs_staff_sync', me.id + ':' + Date.now()); } catch (e) {} }
+      if (d.success) { try { localStorage.setItem('fs_staff_sync', me.id + ':' + Date.now()); } catch (e) {} dropShopLink(); }
       return !!d.success;
     }).catch(function () { return false; });
+  }
+  // Phones signed up before the admin had its own registration used the shop's: stop staff alerts there,
+  // or every alert would arrive twice.
+  function dropShopLink() {
+    try { if (localStorage.getItem('fs_staff_moved')) return; } catch (e) { return; }
+    var shop = new URL('../', location.href).href;
+    navigator.serviceWorker.getRegistration(shop).then(function (r) {
+      return r && r.scope === shop ? r.pushManager.getSubscription() : null;
+    }).then(function (s) { return s ? post('staff_off', { endpoint: s.endpoint }) : { success: true }; })
+      .then(function (d) { if (d.success) localStorage.setItem('fs_staff_moved', '1'); })
+      .catch(function () {});
   }
   function sync() {
     if (Notification.permission !== 'granted') return;
     var last = []; try { last = String(localStorage.getItem('fs_staff_sync') || '').split(':'); } catch (e) {}
     current().then(function (s) {
       if (!s || last[0] !== String(me.id) || Date.now() - Number(last[1] || 0) > 30 * 60000) link();
-    });
+    }).catch(function () {});
   }
 
   // ── The bar that asks ──

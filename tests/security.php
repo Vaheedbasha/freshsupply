@@ -2977,6 +2977,22 @@ t('staff alerts: only a signed-in admin can sign a phone up, and each role gets 
     }
 });
 
+t('the admin installs as its own app, apart from the shop', function () use ($BASE) {
+    $shop = json_decode(file_get_contents(BASEPATH_T . '/manifest.json'), true);
+    $app = json_decode(file_get_contents(BASEPATH_T . '/admin/manifest.json'), true);
+    ok($app && $app['id'] === '/admin/' && $app['scope'] === './' && $app['name'] !== $shop['name'] && $app['short_name'] !== $shop['short_name'], 'the admin app is not told apart from the shop');
+    foreach ($app['icons'] as $i) {
+        $file = BASEPATH_T . '/admin/' . strtok($i['src'], '?');
+        $size = is_file($file) ? getimagesize($file) : false;
+        ok($size && $size[0] . 'x' . $size[1] === $i['sizes'] && strpos($i['src'], 'admin-') !== false, 'an admin icon is missing or the wrong size: ' . $i['src']);
+    }
+    [$st, , , $login] = (new Client($BASE))->req('GET', '/admin/login.php');
+    ok($st === 200 && strpos($login, 'admin/manifest.json') !== false && strpos($login, 'data-admin-install-btn') !== false && strpos($login, 'admin-apple-touch-icon.png') !== false, 'the sign-in page does not offer the admin app');
+    [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
+    ok(strpos($home, 'admin/manifest.json') === false, 'the shop page points at the admin app');
+    ok((new Client($BASE))->req('GET', '/admin/manifest.json')[0] === 200, 'the admin manifest is not served');
+});
+
 echo "\n$passed passed, $failed failed\n";
 if ($failed) { echo "Failing: " . implode('; ', $failures) . "\n"; }
 exit($failed);
