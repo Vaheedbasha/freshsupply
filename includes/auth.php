@@ -88,6 +88,16 @@ function logoutPublicUser(): void {
     if (!headers_sent()) setcookie(REMEMBER_COOKIE,'',['expires'=>time()-86400,'path'=>'/','httponly'=>true,'samesite'=>'Lax']);
 }
 
+/**
+ * The customer's "Log out": everything about the customer goes, but someone signed in to the admin in the same
+ * browser stays signed in there (the two share one session).
+ */
+function fs_end_customer_session(): void {
+    logoutPublicUser();
+    $_SESSION = array_intersect_key($_SESSION, array_flip(['admin_auth', 'admin_id', 'admin_username', 'admin_role', 'admin_access', 'admin_must_change', 'admin_pwmark']));
+    session_regenerate_id(true);
+}
+
 // ── SHARED ────────────────────────────────────────────────────
 function isAnyUserLoggedIn(): bool { return isPublicLoggedIn(); }
 function requirePublicLogin(): void {

@@ -2753,43 +2753,41 @@ t('inventory: add, remove, total, minimum and in/out work, for full admins only'
     $form = fn(Client $c, string $do, $amount = '') => $c->req('POST', '/admin/vegetables.php', http_build_query(['do' => $do, 'id' => $orig['veg_id'], 'amount' => $amount]), ['Content-Type: application/x-www-form-urlencoded'], false);
     try {
         $pdo->exec("UPDATE vegetables SET stock_qty=NULL, low_stock_at=NULL, stock_off=0, is_available=1 WHERE id=$tid");
-        $form($admin, 'remove', 2);
-        ok(stockRow($pdo, $tid)['stock_qty'] === null, 'removing started a count');
-        $form($admin, 'add', 10);
-        ok((float)stockRow($pdo, $tid)['stock_qty'] === 10.0, 'adding did not set the count');
-        $form($admin, 'remove', 4);
-        ok((float)stockRow($pdo, $tid)['stock_qty'] === 6.0, 'removing did not take off');
-        $form($admin, 'add', -3);
-        ok((float)stockRow($pdo, $tid)['stock_qty'] === 6.0, 'a negative quantity was accepted');
-        $form($admin, 'remove', 100);
-        $row = stockRow($pdo, $tid);
-        ok((float)$row['stock_qty'] === 0.0 && (int)$row['is_available'] === 0, 'zero did not switch it off: ' . json_encode($row));
-        $form($admin, 'on');
-        ok((int)stockRow($pdo, $tid)['is_available'] === 0, 'a vegetable with no stock was marked in stock');
-        $form($admin, 'add', 5);
-        ok((int)stockRow($pdo, $tid)['is_available'] === 1, 'adding stock did not switch it back on');
+        // quantities change under Stock only, so that profit sees them: this page refuses
+        foreach (['add', 'count', 'remove'] as $do) $form($admin, $do, 10);
+        ok(stockRow($pdo, $tid)['stock_qty'] === null, 'the Vegetables page still changes quantities');
+        $page = $admin->req('GET', '/admin/vegetables.php')[3];
+        ok(strpos($page, 'stock.php?kind=counted&amp;veg=' . $orig['veg_id']) !== false, 'no way to Stock from a vegetable with no limit');
+        ok(strpos($page, 'value="add"') === false && strpos($page, 'value="remove"') === false && strpos($page, 'value="count"') === false, 'the old quantity buttons are still there');
+        fs_stock_set($orig['veg_id'], 5, '');
         $form($admin, 'min', 8);
         $row = stockRow($pdo, $tid);
         ok((float)$row['low_stock_at'] === 8.0 && (float)$row['stock_qty'] === 5.0, 'the minimum was not saved on its own');
         $page = $admin->req('GET', '/admin/vegetables.php?show=low')[3];
         ok(strpos($page, 'id="v-' . $orig['veg_id'] . '"') !== false && strpos($page, 'class="inv low"') !== false, 'a vegetable under its minimum is not listed as low');
-        ok(strpos($page, 'Added 5 kg') !== false, 'the change is not in the history');
+        ok(strpos($page, 'stock.php?veg=' . $orig['veg_id']) !== false, 'no Change stock link on a limited vegetable');
+        $st = $admin->req('GET', '/admin/stock.php?kind=wasted&veg=' . $orig['veg_id'])[3];
+        ok(strpos($st, 'value="' . $orig['veg_id'] . '" selected') !== false && strpos($st, 'value="wasted" checked') !== false, 'Stock does not open on the vegetable that was tapped');
+        fs_stock_set($orig['veg_id'], 0, 8);
+        $form($admin, 'on');
+        ok((int)stockRow($pdo, $tid)['is_available'] === 0, 'a vegetable with no stock was marked in stock');
+        fs_stock_set($orig['veg_id'], 5, 8);
+        ok((int)stockRow($pdo, $tid)['is_available'] === 1, 'adding stock did not switch it back on');
         $form($admin, 'off');
-        $form($admin, 'add', 1);
+        fs_stock_set($orig['veg_id'], 6, 8);
         ok((int)stockRow($pdo, $tid)['is_available'] === 0, 'adding stock overrode "out of stock" set by hand');
         $form($admin, 'on');
         ok((int)stockRow($pdo, $tid)['is_available'] === 1, 'could not mark it in stock again');
-        $form($admin, 'count', 20);
-        ok((float)stockRow($pdo, $tid)['stock_qty'] === 20.0, 'set total did not work');
+        fs_stock_set($orig['veg_id'], 20, 8);
         // saving the price, or only the minimum, leaves the count alone
         $save = fn(array $b) => $admin->req('POST', '/api/vegetables.php?action=update', array_merge(['id' => $tid, 'name' => 'Tomato', 'price' => (float)$GLOBALS['tomato']['price'], 'unit' => 'Kg'], $b));
         $save([]);
         $save(['low_stock_at' => 2]);
         $row = stockRow($pdo, $tid);
         ok((float)$row['stock_qty'] === 20.0 && (float)$row['low_stock_at'] === 2.0, 'saving the vegetable changed the count: ' . json_encode($row));
-        $form((new Client($BASE))->withCsrf(), 'add', 7);
+        $form((new Client($BASE))->withCsrf(), 'uncount');
         $pdo->prepare("UPDATE admins SET role='order_manager' WHERE username=?")->execute(['invpage_admin']);
-        $form($admin, 'add', 7);
+        $form($admin, 'uncount');
         ok((float)stockRow($pdo, $tid)['stock_qty'] === 20.0, 'a visitor or an order manager changed the stock');
         $pdo->prepare("UPDATE admins SET role='full_admin' WHERE username=?")->execute(['invpage_admin']);
         $page = $admin->req('GET', '/admin/vegetables.php')[3];
@@ -2800,6 +2798,30 @@ t('inventory: add, remove, total, minimum and in/out work, for full admins only'
     } finally {
         $pdo->exec("UPDATE vegetables SET stock_qty=NULL, low_stock_at=NULL, stock_off=0, is_available=" . (int)$orig['is_available'] . ", max_qty=" . (int)$orig['max_qty'] . " WHERE id=$tid");
         $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['invpage_admin']);
+    }
+});
+
+t('customer log out: the customer is signed out, an admin in the same browser stays signed in', function () use ($BASE, $pdo) {
+    ensureAdmin($pdo, 'both_admin', 'Both#Test-12345');
+    publicUser($pdo, 'both_u@example.test', 'Both#Pass1');
+    try {
+        $c = adminLogin($BASE, 'both_admin', 'Both#Test-12345')->withCsrf();
+        $login = fn() => $c->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => 'both_u@example.test', 'password' => 'Both#Pass1']), ['Content-Type: application/x-www-form-urlencoded'], false);
+        $login();
+        // My Account opens for guests too: a member's page is the one carrying their details
+        $member = fn(Client $x) => strpos($x->req('GET', '/my-account.php')[3], 'both_u@example.test') !== false;
+        ok($member($c) && $c->req('GET', '/admin/stock.php')[0] === 200, 'setup: not signed in to both');
+        $c->req('GET', '/api/public-auth.php?action=logout');
+        ok(!$member($c), 'the customer is still signed in after Log out');
+        ok($c->req('GET', '/admin/stock.php')[0] === 200, 'signing out as a customer also signed the admin out');
+        // and someone who is only a customer is left with nothing
+        $u = (new Client($BASE))->withCsrf();
+        $u->req('POST', '/api/public-auth.php', http_build_query(['action' => 'public_login', 'email' => 'both_u@example.test', 'password' => 'Both#Pass1']), ['Content-Type: application/x-www-form-urlencoded'], false);
+        $u->req('GET', '/api/public-auth.php?action=logout');
+        ok(!$member($u) && $u->req('GET', '/admin/index.php')[0] === 302, 'a customer who logged out is still let in somewhere');
+    } finally {
+        $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['both_admin']);
+        $pdo->prepare('DELETE FROM public_users WHERE email=?')->execute(['both_u@example.test']);
     }
 });
 

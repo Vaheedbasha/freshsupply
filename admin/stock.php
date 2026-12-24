@@ -34,7 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         [$ok, $msg] = fs_stock_record($vid, $kind, $num('qty'), $canPrice ? $num('cost') : null, $canPrice ? $num('price') : null,
                                       !empty($_POST['limit']), (string)($_POST['note'] ?? ''), (string)($admin['username'] ?? ''));
     }
-    if ($ok) fs_audit(($_POST['do'] ?? '') === 'undo' ? 'stock.undo' : 'stock.' . $kind, $vid, $msg);
+    // the message starts with the vegetable's name, which is what the history lists the change under
+    if ($ok) { [$who, $what] = array_pad(explode(': ', $msg, 2), 2, ''); fs_audit(($_POST['do'] ?? '') === 'undo' ? 'stock.undo' : 'stock.' . $kind, $who, ucfirst($what)); }
     $_SESSION['stock_flash'] = [$ok ? 'ok' : 'err', $msg];
     if (!$ok && ($_POST['do'] ?? '') !== 'undo') $_SESSION['stock_typed'] = array_intersect_key($_POST, array_flip(['id', 'kind', 'qty', 'cost', 'price', 'note']));
     header('Location: stock.php');
@@ -54,8 +55,10 @@ $entries = db()->query('SELECT * FROM stock_entries WHERE undone = 0 ORDER BY id
 $newest = [];
 foreach (db()->query('SELECT MAX(id) AS id FROM stock_entries WHERE undone = 0 GROUP BY veg_id')->fetchAll() as $r) $newest[(int)$r['id']] = true;
 
-$pick = (string)($typed['id'] ?? '');
-$kindNow = (string)($typed['kind'] ?? ($canPrice ? 'bought' : 'wasted'));
+// the Vegetables page links here with the vegetable (and sometimes the kind of entry) already chosen
+$pick = (string)($typed['id'] ?? $_GET['veg'] ?? '');
+$kindNow = (string)($typed['kind'] ?? $_GET['kind'] ?? '');
+if (!in_array($kindNow, FS_STOCK_KINDS, true) || ($kindNow === 'bought' && !$canPrice)) $kindNow = $canPrice ? 'bought' : 'wasted';
 $money = fn($n) => '&#8377;' . $h(fs_plain($n));
 ?><?php adminHead('Stock'); ?>
 <?php adminThemeInit(); ?>

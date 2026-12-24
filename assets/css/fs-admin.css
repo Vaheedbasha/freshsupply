@@ -444,9 +444,7 @@ body.dark-mode .app-toast { background: #e9eef5; color: #182433; }
 .inv-check { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; font-weight: 600; }
 .inv-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--fs-leaf); }
 .inv-sub { font-size: 12px; color: var(--fs-ink-3); margin: 0 0 8px; }
-.inv-set { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.inv-limit-form:not(:has(.inv-limit:checked)) .inv-set { display: none; }
-.inv-limit-form:has(.inv-limit:checked) .inv-free { display: none; }
+.inv-body a.inv-stock { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; margin: 0 0 8px; text-decoration: none; }
 .inv-body form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
 .inv-body form.inv-limit-form { display: block; }
 .inv .amount { flex: 1 1 120px; min-width: 0; max-width: 170px; }
@@ -742,8 +740,6 @@ body.admin-login { padding: 0; min-height: 100vh; display: flex; align-items: ce
   .of-row select, .of-row .btn-export { flex: 1 1 40%; }
   .orders-toolbar h2, .orders-toolbar .carts-link { font-size: 13px; }
   .list-summary small { display: none; }
-  .inv .inv-change .amount { flex-basis: 100%; max-width: none; }
-  .inv-change button { flex: 1; }
   .cust-av { display: none; }
   .detail-info-grid { gap: 8px; }
   .home-top h1 { font-size: 17px; }

@@ -14,7 +14,8 @@
 
   function hint() {
     var el = $('stHint'), d = chosen(), k = kind(), text = '', bad = false;
-    if (d && k === 'wasted') text = d.stock === '' ? 'This vegetable is not counted.' : d.stock + ' ' + d.unit + ' in stock.';
+    // a sale off the website is money taken, not waste: it belongs in an order
+    if (d && k === 'wasted') text = (d.stock === '' ? 'This vegetable is not counted.' : d.stock + ' ' + d.unit + ' in stock.') + ' Sold it outside the website? Enter a phone order instead, so the money is counted.';
     else if (d && cost && price) {
       var c = parseFloat(cost.value), p = parseFloat(price.value);
       if (p > 0 && c >= 0) {

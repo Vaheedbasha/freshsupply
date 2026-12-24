@@ -55,25 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $text = fn($n) => $n === null ? 'no limit' : fs_stock_text($n, $unit);
             $done = null;
 
-            if ($do === 'add' || $do === 'remove') {
-                if ($num === null || $num <= 0) {
-                    $flash = ['err', 'Type a quantity above zero for ' . $name . ' first.'];
-                } elseif ($do === 'remove' && $was === null) {
-                    $flash = ['err', $name . ' has no limit yet. Turn on "Limit by quantity" first.'];
-                } elseif ($r = fs_stock_adjust($vid, $do === 'add' ? $num : -$num)) {
-                    [$old, $new] = $r;
-                    $moved = fs_stock_text(abs($new - (float)$old), $unit);
-                    $done = ($do === 'add' ? 'Added ' : 'Removed ') . $moved . '. Stock ' . $text($old) . ' to ' . $text($new) . '.';
-                    fs_audit('stock.' . $do, $name, $done);
-                }
-            } elseif ($do === 'count') {
-                if ($num === null) {
-                    $flash = ['err', 'Type how much ' . $name . ' you have first.'];
-                } else {
-                    $new = fs_stock_set($vid, $num, $line);
-                    $done = $was === null ? 'Limit on. ' . $text($new) . ' to sell.' : 'Stock ' . $text($was) . ' to ' . $text($new) . '.';
-                    fs_audit('stock.set', $name, $done);
-                }
+            if (in_array($do, ['add', 'remove', 'count'], true)) {
+                // every quantity goes through the stock book, so that profit sees it
+                $flash = ['err', 'Change the quantity of ' . $name . ' under Stock.'];
             } elseif ($do === 'min') {
                 if ($raw !== '' && $num === null) {
                     $flash = ['err', 'The warning level for ' . $name . ' must be a number, zero or more.'];
@@ -88,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 fs_audit('stock.set', $name, $done);
             } elseif ($do === 'on' || $do === 'off') {
                 if ($do === 'on' && $was !== null && $was <= 0) {
-                    $flash = ['err', 'Type the new quantity for ' . $name . ' first. It is at zero.'];
+                    $flash = ['err', 'Add ' . $name . ' under Stock first. It is at zero.'];
                 } else {
                     fs_stock_available($vid, $do === 'on');
                     $done = $do === 'on' ? 'Selling. Customers can order it.' : 'Sold out. Customers cannot order it.';
@@ -268,15 +252,8 @@ function vegAdminThumb(array $v): string {
           <div class="inv-body">
           <?php if ($canStock): ?>
             <?php if ($qty === null): ?>
-            <form method="post" action="<?= $h($self) ?>" class="inv-limit-form">
-              <input type="hidden" name="id" value="<?= $h($key) ?>">
-              <label class="inv-check"><input type="checkbox" class="inv-limit"> Limit by quantity</label>
-              <p class="inv-sub inv-free">No limit: customers can order any amount.</p>
-              <div class="inv-set">
-                <input type="number" class="amount" name="amount" min="0" max="100000" step="0.01" inputmode="decimal" placeholder="You have (<?= $h($short) ?>)" aria-label="How much <?= $h($v['name']) ?> you have, in <?= $h($short) ?>" required>
-                <button type="submit" name="do" value="count" class="btn-green">Save</button>
-              </div>
-            </form>
+            <p class="inv-sub">No limit: customers can order any amount.</p>
+            <a class="btn-outline inv-stock" href="stock.php?kind=counted&amp;veg=<?= $h(rawurlencode($key)) ?>">Limit by quantity</a>
             <?php else: ?>
             <form method="post" action="<?= $h($self) ?>" class="inv-limit-form">
               <input type="hidden" name="id" value="<?= $h($key) ?>">
@@ -284,13 +261,7 @@ function vegAdminThumb(array $v): string {
               <button type="submit" name="do" value="uncount" hidden>Remove the limit</button>
             </form>
             <p class="inv-sub">Orders for any day take from this. Sold out at zero.</p>
-            <form method="post" action="<?= $h($self) ?>" class="inv-change">
-              <input type="hidden" name="id" value="<?= $h($key) ?>">
-              <input type="number" class="amount" name="amount" min="0" max="100000" step="0.01" inputmode="decimal" placeholder="Quantity (<?= $h($short) ?>)" aria-label="Quantity of <?= $h($v['name']) ?> in <?= $h($short) ?>" required>
-              <button type="submit" name="do" value="add" class="btn-green">Add</button>
-              <button type="submit" name="do" value="remove" class="btn-outline" title="Spoiled, damaged or sold outside the website">Remove</button>
-              <button type="submit" name="do" value="count" class="btn-outline" title="You counted the stock: this is the new total">Set total</button>
-            </form>
+            <a class="btn-green inv-stock" href="stock.php?veg=<?= $h(rawurlencode($key)) ?>">Change stock</a>
             <form method="post" action="<?= $h($self) ?>" class="inv-warn">
               <input type="hidden" name="id" value="<?= $h($key) ?>">
               <label for="min-<?= $h($key) ?>">Warn at</label>

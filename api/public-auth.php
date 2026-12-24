@@ -336,8 +336,7 @@ if ($action === 'reset_password' && $method === 'POST') {
 // ── LOGOUT ────────────────────────────────────────────────────
 if ($action === 'logout') {
     header_remove('Content-Type');
-    logoutPublicUser();
-    session_destroy();
+    fs_end_customer_session();
     header('Location: ' . $siteUrl . '/login.php');
     exit;
 }
