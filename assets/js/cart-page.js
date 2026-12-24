@@ -1110,6 +1110,7 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId, server)
 
   const displayOrderId = orderId || payload.order_id || '';
   const isLoggedIn = window.CUSTOMER_TYPE === 'public';
+  if (isLoggedIn && window.fsPush && window.fsPush.ask) window.fsPush.ask();   // offer updates about this order
   const waNumber = window.SUPPLIER_WHATSAPP || '9999999999';
   const waMsg = encodeURIComponent('Hi! I just placed order ' + displayOrderId + ' on FreshSupply.');
   const when = new Date((deliveryDate || payload.delivery_date) + 'T00:00:00');

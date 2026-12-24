@@ -21,10 +21,12 @@ $accLinks += [
   <p class="acc-install-help" id="pwaInstallHelp" hidden>Tap the <strong>Share</strong> button in your browser, then <strong>Add to Home Screen</strong>.</p>
 </div>
 <div class="acc-list" data-push-row>
-  <button type="button" class="acc-row acc-push" data-push-toggle aria-pressed="false">
-    <span>Notifications<small class="acc-push-sub">Order updates, offers and announcements</small></span>
-    <span class="acc-push-state" data-push-state>Off</span>
+  <button type="button" class="acc-row acc-push" data-push-allow hidden>
+    <span>Allow notifications<small class="acc-push-sub">Order updates, offers and announcements</small></span>
   </button>
+  <div class="acc-row acc-push" data-push-blocked hidden>
+    <span>Notifications are blocked<small class="acc-push-sub">Allow them for this site in your browser settings.</small></span>
+  </div>
   <button type="button" class="acc-row acc-push-test" data-push-test hidden>Send a test notification</button>
 </div>
 <h2 class="acc-section-title acc-appearance">Appearance</h2>

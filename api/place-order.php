@@ -189,7 +189,10 @@ try {
     }
 
     // After the customer has their answer: the sheet row and the owners' email
-    fs_after_response(function () use ($orderId) {
+    $staffActor = $phoneOrder ? (int)($_SESSION['admin_id'] ?? 0) : 0;   // whoever took a phone order needs no alert about it
+    fs_after_response(function () use ($orderId, $staffActor) {
+        require_once BASEPATH . '/includes/staff_push.php';
+        fs_push_staff_order($orderId, 'new', $staffActor);
         fs_push_order($orderId, 'new');
         fs_notify_owners($orderId, 'new');
         require_once BASEPATH . '/includes/push.php';

@@ -1551,8 +1551,9 @@ button.veg-size::after { content: none !important; }
 @media (min-width: 768px) { .fs-pushcard { left: auto; right: 24px; bottom: 24px; width: 380px; } }
 .acc-push { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; }
 .acc-push-sub { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--fs-ink-3); }
-.acc-push-state { flex: none; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: var(--fs-surface-2); color: var(--fs-ink-2); }
-.acc-push[aria-pressed="true"] .acc-push-state { background: var(--fs-leaf); color: #fff; }
+.acc-push[hidden], .acc-list[data-push-row][hidden] { display: none; }
+div.acc-push { padding-top: 12px; padding-bottom: 12px; }
+
 .dash-refunds { display: grid; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--fs-line); }
 .dash-refunds a { min-height: 40px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px; font-size: 13px; font-weight: 700; color: var(--fs-leaf); text-decoration: none; }
 

@@ -222,15 +222,19 @@ const FS_ROLES = [
     'delivery'      => ['Delivery person', 'Only their route list', ['delivery']],
 ];
 
+/** What an account may do, read from its row in the admins table. */
+function fs_admin_row_access(array $row): array {
+    if (!empty($row['must_change'])) return [];   // nothing until they set their own password
+    if (($row['role'] ?? '') === 'full_admin') return array_keys(FS_ACCESS);
+    if (($row['access'] ?? null) === null) return FS_ROLES[$row['role'] ?? ''][2] ?? [];
+    return array_values(array_intersect(array_keys(FS_ACCESS), explode(',', (string)$row['access'])));
+}
+
 /** The areas the signed-in person may use. Nothing ticked by hand means the usual set for their role. */
 function adminAccess(): array {
     if (empty($_SESSION['admin_auth'])) return [];
     _adminAccountState((int)($_SESSION['admin_id'] ?? 0));   // picks up a change made since the last page
-    if (fs_admin_must_change()) return [];                    // nothing until they set their own password
-    if (isFullAdmin()) return array_keys(FS_ACCESS);
-    $own = $_SESSION['admin_access'] ?? null;
-    if ($own === null) return FS_ROLES[adminRole()][2] ?? [];
-    return array_values(array_intersect(array_keys(FS_ACCESS), explode(',', (string)$own)));
+    return fs_admin_row_access(['role' => adminRole(), 'access' => $_SESSION['admin_access'] ?? null, 'must_change' => fs_admin_must_change()]);
 }
 
 /** May the signed-in person use this area? */

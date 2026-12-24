@@ -2,7 +2,7 @@
  * FreshSupply - push.js
  * Order updates, offers and announcements as notifications.
  *  - a small card asks once (after the page has settled, never on first sight of an unsupported browser)
- *  - Account has a switch to turn them on or off
+ *  - once the phone has allowed them they are on: Account only offers "Allow", never an on/off switch
  *  - the notification always shows as a system banner, with the phone's own sound, even while the shop is open
  * The tone of a notification when the app is closed is the phone's own: a web page cannot choose it.
  */
@@ -39,13 +39,6 @@
       });
     }).catch(function () { return { ok: false, why: 'server' }; });
   }
-  function disable() {
-    return current().then(function (s) {
-      if (!s) return true;
-      var ep = s.endpoint;
-      return s.unsubscribe().then(function () { return post('unsubscribe', { endpoint: ep }); }).then(function () { return true; });
-    }).catch(function () { return false; });
-  }
   function isOn() { return Notification.permission === 'granted' ? current().then(function (s) { return !!s; }) : Promise.resolve(false); }
 
   function toast(m) { if (typeof window.showToast === 'function') window.showToast(m); }
@@ -54,53 +47,56 @@
     else if (why === 'server') toast('Could not turn notifications on. Please try again.');
   }
 
-  // Keep the server's copy fresh once a day (links the device to the customer after sign-in)
+  // Allowed means on: there is no second switch. A signed-in customer's phone is signed up by itself,
+  // and the server's copy is kept fresh (this also links the phone to the customer after sign-in).
   function sync() {
     if (Notification.permission !== 'granted') return;
-    var last = 0, who = ''; try { last = Number(localStorage.getItem(KEY_SYNC) || 0); who = localStorage.getItem('fs_push_user') || ''; } catch (e) {}
-    var now = String(window.FS_PUSH_USER || 0);
-    // a different person signed in since the last sync: link at once, not tomorrow
-    var p = location.pathname.replace(/^.*\//, '');
-    var always = ['my-account.php', 'order-success.php', 'track-order.php', 'public-dashboard.php'].indexOf(p) >= 0;
-    if (!always && Date.now() - last < 30 * 60000 && who === now) return;
-    try { localStorage.setItem('fs_push_user', now); } catch (e) {}
-    current().then(function (s) { if (s) post('subscribe', s.toJSON()).then(function () { try { localStorage.setItem(KEY_SYNC, String(Date.now())); } catch (e) {} }); });
+    var who = String(window.FS_PUSH_USER || 0), last = 0, was = '';
+    try { last = Number(localStorage.getItem(KEY_SYNC) || 0); was = localStorage.getItem('fs_push_user') || ''; } catch (e) {}
+    current().then(function (s) {
+      if (!s) { if (who !== '0') enable().then(paint); return; }
+      // a different person signed in since the last sync: link at once, not tomorrow
+      var p = location.pathname.replace(/^.*\//, '');
+      var always = ['my-account.php', 'order-success.php', 'track-order.php', 'public-dashboard.php'].indexOf(p) >= 0;
+      if (!always && Date.now() - last < 30 * 60000 && was === who) return;
+      try { localStorage.setItem('fs_push_user', who); } catch (e) {}
+      post('subscribe', s.toJSON()).then(function () { try { localStorage.setItem(KEY_SYNC, String(Date.now())); } catch (e) {} });
+    }).catch(function () {});
   }
 
   // ── the asking card ──
-  function wantPrompt() {
+  function wantPrompt(anyPage) {
     if (Notification.permission !== 'default') return false;
     var p = location.pathname.replace(/^.*\//, '');
-    if (['', 'index.php', 'public-dashboard.php', 'order-success.php'].indexOf(p) < 0) return false;
+    if (!anyPage && ['', 'index.php', 'public-dashboard.php', 'order-success.php'].indexOf(p) < 0) return false;
     try { if (Date.now() - Number(localStorage.getItem(KEY_DISMISS) || 0) < 14 * DAY) return false; } catch (e) {}
     return true;
   }
-  function showCard() {
+  function showCard(anyPage) {
     var card = document.getElementById('fsPushCard');
-    if (!card || !wantPrompt()) return;
+    if (!card || !card.hidden || !wantPrompt(anyPage)) return;
     card.hidden = false;
     requestAnimationFrame(function () { card.classList.add('show'); });
     function close(remember) { card.classList.remove('show'); setTimeout(function () { card.hidden = true; }, 300); if (remember) { try { localStorage.setItem(KEY_DISMISS, String(Date.now())); } catch (e) {} } }
-    card.querySelector('[data-push-yes]').addEventListener('click', function () { close(false); enable().then(function (r) { if (r.ok) { toast('Notifications are on.'); paint(); } else { if (r.why !== 'dismissed') sayWhy(r.why); try { localStorage.setItem(KEY_DISMISS, String(Date.now())); } catch (e) {} } }); });
-    card.querySelector('[data-push-no]').addEventListener('click', function () { close(true); });
+    card.querySelector('[data-push-yes]').onclick = function () { close(false); enable().then(function (r) { if (r.ok) { toast('Notifications are on.'); paint(); } else { if (r.why !== 'dismissed') sayWhy(r.why); try { localStorage.setItem(KEY_DISMISS, String(Date.now())); } catch (e) {} } }); };
+    card.querySelector('[data-push-no]').onclick = function () { close(true); };
   }
 
-  // ── the switch in Account ──
+  // ── in Account: "Allow notifications" until the phone allows them, then nothing to switch ──
   function paint() {
+    var perm = Notification.permission;
     isOn().then(function (on) {
       document.querySelectorAll('[data-push-test]').forEach(function (b) { b.hidden = !on; });
-      document.querySelectorAll('[data-push-toggle]').forEach(function (b) {
-        b.setAttribute('aria-pressed', String(on));
-        var t = b.querySelector('[data-push-state]'); if (t) t.textContent = Notification.permission === 'denied' ? 'Blocked in browser settings' : (on ? 'On' : 'Off');
-      });
+      document.querySelectorAll('[data-push-allow]').forEach(function (b) { b.hidden = perm !== 'default'; });
+      document.querySelectorAll('[data-push-blocked]').forEach(function (b) { b.hidden = perm !== 'denied'; });
+      document.querySelectorAll('[data-push-row]').forEach(function (r) { r.hidden = perm === 'granted' && !on; });
     });
   }
   document.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('[data-push-toggle]') : null;
+    var b = e.target.closest ? e.target.closest('[data-push-allow]') : null;
     if (!b) return;
     b.disabled = true;
-    isOn().then(function (on) { return on ? disable().then(function () { toast('Notifications are off.'); }) : enable().then(function (r) { if (r.ok) toast('Notifications are on.'); else sayWhy(r.why); }); })
-      .then(function () { b.disabled = false; paint(); });
+    enable().then(function (r) { if (r.ok) toast('Notifications are on.'); else if (r.why !== 'dismissed') sayWhy(r.why); b.disabled = false; paint(); });
   });
 
   // ── "Send a test notification": one message to this phone, shown as a real notification even with the shop open ──
@@ -109,9 +105,13 @@
     if (!b) return;
     b.disabled = true;
     current().then(function (s) {
-      if (!s) { toast('Notifications are off on this phone. Turn them on first.'); return; }
+      if (!s) { toast('Notifications are off on this phone. Allow them first.'); return; }
       return post('test', { endpoint: s.endpoint }).then(function (d) {
-        if (!d.success) { toast(d.message || 'The test could not be sent.'); return; }
+        if (!d.success) {
+          toast(d.message || 'The test could not be sent.');
+          if (d.renew) return s.unsubscribe().then(enable).then(paint);   // a registration that stopped working is replaced
+          return;
+        }
         toast(d.signed_in ? 'Test sent. A banner appears in a few seconds with your phone\'s own sound. Order updates will reach this phone.'
                           : 'Test sent. But you are not signed in, so order updates cannot reach this phone. Please log in first.');
       });
@@ -121,10 +121,12 @@
   // ── a message arrives while the shop is open: refresh My Orders ──
   navigator.serviceWorker.addEventListener('message', function (e) {
     var m = e.data; if (!m || m.type !== 'fs-push') return;
+    if (e.ports && e.ports[0]) e.ports[0].postMessage(false);   // a staff alert: a shop page leaves the sound to the phone
     // the system banner and sound come from the notification itself; the open page only refreshes its orders
     if (m.data && m.data.kind === 'order' && typeof window.loadOrders === 'function') { try { window.loadOrders(); } catch (x) {} }
   });
 
   document.addEventListener('DOMContentLoaded', function () { paint(); sync(); setTimeout(showCard, 5000); });
-  window.fsPush = { enable: enable, disable: disable, isOn: isOn };
+  // ask() is for the moment an order has just been placed, the best time to offer updates about it
+  window.fsPush = { enable: enable, isOn: isOn, ask: function () { if (window.FS_PUSH_USER) setTimeout(function () { showCard(true); }, 1500); } };
 })();

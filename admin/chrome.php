@@ -125,6 +125,7 @@ function adminHead(string $title): void
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.5/dist/css/tabler.min.css" integrity="sha256-uNj6NW97d4rpywd1zEkzwBWNRWIV/pLHw2cXlAM4MQY=" crossorigin="anonymous">
   <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('assets/css/fs-admin.css', true)) ?>">
   <script src="<?= htmlspecialchars(assetUrl('assets/js/admin-ui.js', true)) ?>" defer></script>
+  <script src="<?= htmlspecialchars(assetUrl('assets/js/admin-push.js', true)) ?>" defer></script>
 </head>
 <body>
     <?php
@@ -209,6 +210,13 @@ function adminChrome(string $active, string $title, array $admin, ?int $pendingC
     <span class="tab-label">More</span>
   </button>
 </nav>
+<?php /* Alerts: who this is, and the bar that asks for permission (admin-push.js shows it) */ ?>
+<script>window.FS_STAFF = <?= json_encode(['id' => (int)($admin['id'] ?? 0), 'kind' => adminCan('orders') ? 'orders' : (adminCan('delivery') ? 'delivery' : '')]) ?>;</script>
+<div class="staff-alert-bar" id="staffAlertBar" role="region" aria-label="Alerts" hidden>
+  <p id="staffAlertText"></p>
+  <button type="button" class="btn-green" data-staff-on>Turn on</button>
+  <button type="button" class="btn-outline" data-staff-later>Not now</button>
+</div>
     <?php
 }
 

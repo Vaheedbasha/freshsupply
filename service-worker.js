@@ -5,7 +5,7 @@
  * Images and fonts are cache-first (they rarely change).
  */
 
-const CACHE_NAME = 'freshsupply-v53';
+const CACHE_NAME = 'freshsupply-v54';
 const STATIC_ASSETS = [
   './assets/css/style.css',
   './assets/js/cart.js',
@@ -86,20 +86,32 @@ self.addEventListener('fetch', (event) => {
 
 // Push: a notification from the shop (order update, offer, announcement).
 // The system notification always shows (banner + the phone's own sound), even when the shop is open; an open page just refreshes its orders.
+// Staff alerts are the one exception to the sound: an open admin page that plays its own tone says so, and the banner comes quietly.
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (!d.force) wins.forEach((c) => c.postMessage({ type: 'fs-push', data: d }));
+    const staff = String(d.kind || '').indexOf('staff-') === 0;
+    let heard = false;
+    if (staff) {
+      const answers = wins.map((c) => new Promise((done) => {
+        const line = new MessageChannel();
+        line.port1.onmessage = (m) => done(!!m.data);
+        setTimeout(() => done(false), 700);
+        c.postMessage({ type: 'fs-push', data: d }, [line.port2]);
+      }));
+      heard = (await Promise.all(answers)).some(Boolean);
+    } else if (!d.force) wins.forEach((c) => c.postMessage({ type: 'fs-push', data: d }));
+    const buzz = d.kind === 'staff-delivery' ? [300, 120, 300, 120, 300] : staff ? [200, 80, 200, 80, 200, 80, 200] : [140, 70, 140];
     await self.registration.showNotification(d.title || 'FreshSupply', {
       body: d.body || '',
       icon: './assets/images/icons/icon-192.png?v=4',
       badge: './assets/images/icons/icon-192.png?v=4',
       tag: d.tag || undefined,
       renotify: !!d.tag,
-      vibrate: [140, 70, 140],
-      silent: false,
+      ...(heard ? {} : { vibrate: buzz }),   // a silent notification may not ask to vibrate
+      silent: heard,
       data: { url: d.url || 'index.php' },
     });
   })());

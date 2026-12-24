@@ -2133,7 +2133,7 @@ t('push: the key is served, only real browser push services are accepted, the me
     [, , , $home] = (new Client($BASE))->req('GET', '/index.php');
     ok(strpos($home, 'assets/js/push.js') !== false && strpos($home, 'id="fsPushCard"') !== false && strpos($home, 'data-push-yes') !== false, 'the notification card or script is not on the shop page');
     $acc = file_get_contents(BASEPATH_T . '/components/account-links.php');
-    ok(strpos($acc, 'data-push-toggle') !== false, 'the Account page has no notifications switch');
+    ok(strpos($acc, 'data-push-allow') !== false && strpos($acc, 'data-push-toggle') === false, 'Account should offer to allow notifications, with no on/off switch');
     require_once BASEPATH_T . '/includes/push.php';
     $msg = fs_push_order_message('ORD-1', 'out_for_delivery');
     ok($msg && stripos($msg['title'], 'out for delivery') !== false, 'the out-for-delivery message is missing');
@@ -2939,6 +2939,42 @@ t('admin Home shows the newest unconfirmed order first', function () use ($BASE,
     preg_match_all('/<li data-order="([^"]+)"/', $html, $cards);
     ok(($cards[1][0] ?? '') === $newer['order_id'] && ($cards[1][1] ?? '') === $older['order_id'], 'Home starts with ' . json_encode($cards[1] ?? []));
     $pdo->prepare('DELETE FROM orders WHERE order_id IN (?, ?)')->execute([$older['order_id'], $newer['order_id']]);
+});
+
+t('staff alerts: only a signed-in admin can sign a phone up, and each role gets its own alerts', function () use ($BASE, $pdo) {
+    require_once BASEPATH_T . '/includes/staff_push.php';
+    $key = ['p256dh' => 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', 'auth' => 'BTBZMqHH6r4Tts7J_aSIgg'];
+    $ends = [];
+    foreach (['boss', 'rider', 'guest'] as $who) $ends[$who] = 'https://fcm.googleapis.com/fcm/send/staff-' . $who . '-' . bin2hex(random_bytes(4));
+    $sub = fn(Client $c, string $who) => $c->req('POST', '/api/push.php?action=subscribe', ['endpoint' => $ends[$who], 'keys' => $key, 'staff' => true]);
+    $phones = function (string $kind, int $except = 0) use ($ends) {
+        $mine = array_values(array_filter(array_column(fs_staff_phones(fs_staff_wants($kind), $except), 'endpoint'), fn($e) => in_array($e, $ends, true)));
+        return array_map(fn($e) => array_search($e, $ends, true), $mine);
+    };
+    try {
+        ensureAdmin($pdo, 'push_boss', 'Sec#Test-12345'); ensureAdmin($pdo, 'push_rider', 'Sec#Test-12345');
+        $pdo->exec("UPDATE admins SET role='delivery', access=NULL WHERE username='push_rider'");
+        ownPasswordSet($pdo, 'push_boss', 'push_rider');
+        [$s] = $sub((new Client($BASE))->withCsrf(), 'guest'); ok($s === 403, "a visitor signed up for staff alerts (HTTP $s)");
+        $boss = adminLogin($BASE, 'push_boss', 'Sec#Test-12345'); $rider = adminLogin($BASE, 'push_rider', 'Sec#Test-12345');
+        [$s1, , $j1] = $sub($boss, 'boss'); [$s2, , $j2] = $sub($rider, 'rider');
+        ok(!empty($j1['success']) && !empty($j2['success']), "staff could not sign up (HTTP $s1, $s2)");
+        ok($phones('staff-order') === ['boss'], 'order alerts went to ' . json_encode($phones('staff-order')));
+        ok($phones('staff-delivery') === ['rider'], 'stop alerts went to ' . json_encode($phones('staff-delivery')));
+        $bossId = (int)$pdo->query("SELECT id FROM admins WHERE username='push_boss'")->fetchColumn();
+        ok($phones('staff-order', $bossId) === [], 'the person who did it was alerted about it');
+        $pdo->prepare('UPDATE admins SET password_hash=? WHERE username=?')->execute([password_hash('Changed#Pass-1', PASSWORD_BCRYPT), 'push_rider']);
+        ok($phones('staff-delivery') === [], 'a phone kept getting alerts after its password was reset');
+        $boss->req('POST', '/api/push.php?action=staff_off', ['endpoint' => $ends['boss']]);
+        ok($phones('staff-order') === [], 'a signed-out phone still gets alerts');
+        $msg = fs_staff_message(['order_id' => 'ORD-1', 'hotel_name' => 'A', 'contact' => '1', 'delivery_area' => 'Tilak Nagar', 'total' => '265.00', 'delivery_date' => '2026-12-24', 'items_text' => 'Onion 7kg'], 'new');
+        ok($msg['title'] === 'New order Rs 265' && $msg['kind'] === 'staff-order' && strpos($msg['body'], 'Onion 7kg') !== false, 'the new order alert reads ' . json_encode($msg));
+        [, , , $home] = $boss->req('GET', '/admin/index.php');
+        ok(strpos($home, 'assets/js/admin-push.js') !== false && strpos($home, 'id="staffAlertBar"') !== false && strpos($home, '"kind":"orders"') !== false, 'admin Home does not offer alerts');
+    } finally {
+        foreach ($ends as $e) $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint_hash=?')->execute([hash('sha256', $e)]);
+        $pdo->prepare("DELETE FROM admins WHERE username IN ('push_boss','push_rider')")->execute();
+    }
 });
 
 echo "\n$passed passed, $failed failed\n";

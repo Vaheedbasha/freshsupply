@@ -150,6 +150,8 @@ if ($method === 'POST' && $action === 'cancel') {
 
         // The sheet row and the owners hear about it after the customer has their answer
         fs_after_response(function () use ($orderId) {
+            require_once BASEPATH . '/includes/staff_push.php';
+            fs_push_staff_order($orderId, 'customer_cancelled');
             fs_push_order($orderId, 'cancel');
             fs_notify_owners($orderId, 'cancelled');
             require_once BASEPATH . '/includes/push.php';

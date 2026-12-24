@@ -220,7 +220,7 @@ $shopOpen = isStoreOpen();
 
 <script>
 // Fresh numbers each minute while the screen is being looked at.
-setInterval(function () { if (!document.hidden && !document.querySelector('.sidebar-drawer.open, .ui-dialog-back, .home-queue .is-busy')) location.reload(); }, 60000);
+setInterval(function () { if (!document.hidden && window.fsStaffRefresh) window.fsStaffRefresh(); }, 60000);
 
 // One tap confirms a new order, without leaving Home.
 document.addEventListener('click', async function (e) {

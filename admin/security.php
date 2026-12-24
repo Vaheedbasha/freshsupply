@@ -100,6 +100,14 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
   <form method="post"><input type="hidden" name="act" value="start"><button class="btn-green">Set up two-step sign-in</button></form>
 <?php endif; ?>
 </div>
+<?php if (adminCan('orders') || adminCan('delivery')): ?>
+<div class="card sec-card">
+<h2>Alerts on this phone</h2>
+<p><?= adminCan('orders') ? 'You are told about every new order, and about an order a customer cancels.' : 'You are told when a delivery stop is added, changed or cancelled.' ?> They are on as soon as this phone allows notifications.</p>
+<p><button type="button" class="btn-green" data-staff-test>Send a test alert</button> <button type="button" class="btn-outline" data-staff-tone>Play my tone</button></p>
+<p>With the app closed, the phone plays its own notification sound.</p>
+</div>
+<?php endif; ?>
 <div class="card sec-card">
 <h2>Change my password</h2>
 <form method="post"><input type="hidden" name="act" value="password">

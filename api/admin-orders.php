@@ -208,7 +208,10 @@ if ($method === 'POST' && $action === 'change_items') {
         fs_stock_give($less);
         fs_audit('order.edit', $orderId, 'Vegetables changed: ' . fs_items_text($lines) . '. Total ' . fs_money($order['total']) . ' to ' . fs_money($total) . '.');
 
-        fs_after_response(function () use ($orderId, $total) {
+        $actor = (int)($_SESSION['admin_id'] ?? 0);
+        fs_after_response(function () use ($orderId, $total, $actor) {
+            require_once BASEPATH . '/includes/staff_push.php';
+            fs_push_staff_order($orderId, 'stop_changed', $actor);
             fs_push_order($orderId, 'update');   // the sheet row follows the change
             fs_push_order_update($orderId, 'changed', ['title' => 'Order updated', 'body' => 'Order ' . $orderId . ' was changed. New total Rs ' . fs_money($total) . '.',
                                                       'url' => 'my-account.php#acc-orders', 'tag' => 'order-' . $orderId, 'kind' => 'order']);
@@ -293,7 +296,11 @@ if ($method === 'POST' && $action === 'update') {
         }
         fs_audit('order.edit', $orderId, 'Order edited' . ($newStatus !== $oldStatus ? ': ' . $oldStatus . ' to ' . $newStatus : '') . '. Total now ' . fs_money($total) . '.');
 
-        fs_after_response(function () use ($orderId, $oldStatus, $newStatus) {
+        $actor = (int)($_SESSION['admin_id'] ?? 0);
+        fs_after_response(function () use ($orderId, $oldStatus, $newStatus, $actor) {
+            require_once BASEPATH . '/includes/staff_push.php';
+            if ($newStatus !== $oldStatus) fs_staff_on_status($orderId, (string)$oldStatus, (string)$newStatus, $actor);
+            else fs_push_staff_order($orderId, 'stop_changed', $actor);
             fs_push_order($orderId, 'update');   // the sheet row follows the edit
             if ($newStatus !== $oldStatus) fs_push_order_update($orderId, $newStatus);
         });
@@ -359,7 +366,11 @@ if ($method === 'POST' && $action === 'status') {
         $stmt->execute([$status, $failureReason ?: null, $orderId]);
         fs_stock_on_status($prev, (string)$prev['status'], $status);
         fs_audit('order.status', $orderId, ucfirst(str_replace('_', ' ', (string)$prev['status'])) . ' to ' . str_replace('_', ' ', $status) . ($failureReason ? '. Reason: ' . $failureReason : ''));
-        fs_after_response(function () use ($orderId, $status) {
+        $actor = (int)($_SESSION['admin_id'] ?? 0);
+        $was = (string)$prev['status'];
+        fs_after_response(function () use ($orderId, $status, $was, $actor) {
+            require_once BASEPATH . '/includes/staff_push.php';
+            fs_staff_on_status($orderId, $was, $status, $actor);
             fs_push_order($orderId, 'status');   // the Status column follows
             fs_push_order_update($orderId, $status);
         });

@@ -27,6 +27,10 @@ function fs_ensure_push(): bool {
             last_ok TIMESTAMP NULL DEFAULT NULL,
             UNIQUE KEY uq_endpoint (endpoint_hash), KEY idx_user (user_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+        // a phone can belong to a customer, to a signed-in staff member, or both
+        if (!db()->query("SHOW COLUMNS FROM push_subscriptions LIKE 'admin_id'")->fetch()) {
+            db()->exec('ALTER TABLE push_subscriptions ADD COLUMN admin_id INT UNSIGNED NULL, ADD COLUMN admin_mark VARCHAR(24) NULL');
+        }
         return $ok = true;
     } catch (Throwable $e) {
         error_log('[FreshSupply] push table failed: ' . $e->getMessage());
