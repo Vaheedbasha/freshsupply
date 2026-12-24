@@ -31,6 +31,13 @@ function fs_ensure_push(): bool {
         if (!db()->query("SHOW COLUMNS FROM push_subscriptions LIKE 'admin_id'")->fetch()) {
             db()->exec('ALTER TABLE push_subscriptions ADD COLUMN admin_id INT UNSIGNED NULL, ADD COLUMN admin_mark VARCHAR(24) NULL');
         }
+        // a guest has no account: their phone follows the order number instead (no joins with orders)
+        db()->exec('CREATE TABLE IF NOT EXISTS push_orders (
+            order_id VARCHAR(30) NOT NULL,
+            endpoint_hash CHAR(64) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (order_id, endpoint_hash)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
         return $ok = true;
     } catch (Throwable $e) {
         error_log('[FreshSupply] push table failed: ' . $e->getMessage());
@@ -155,6 +162,11 @@ function fs_push_notify(array $message, ?array $userIds = null, int $limit = 200
             $q->execute($userIds); $rows = $q->fetchAll();
         }
     } catch (Throwable $e) { return [0, 0]; }
+    return fs_push_send_rows($rows, $message);
+}
+
+/** Send one message to these subscription rows. Dead subscriptions are removed. Returns [sent, failed]. */
+function fs_push_send_rows(array $rows, array $message): array {
     $sent = 0; $failed = 0;
     foreach ($rows as $r) {
         $code = fs_webpush_send($r, $message);
@@ -184,18 +196,42 @@ function fs_push_refund_message(string $orderId, float $amount): array {
     return ['title' => 'Refund issued', 'body' => 'A refund of Rs ' . rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.') . ' for order ' . $orderId . ' has been issued.', 'url' => 'my-account.php#acc-orders', 'tag' => 'refund-' . $orderId, 'kind' => 'order'];
 }
 
-/** Tell the customer who owns this order (signed-in customers who allowed notifications). Safe to call after the response. */
+/** The phones to tell about one order: the owner's account, and any phone that asked to follow it. */
+function fs_push_order_phones(string $orderId, int $userId): array {
+    if (!fs_ensure_push()) return [];
+    $q = db()->prepare('SELECT endpoint_hash FROM push_orders WHERE order_id = ? LIMIT 20');
+    $q->execute([$orderId]);
+    $hashes = $q->fetchAll(PDO::FETCH_COLUMN);
+    $where = []; $args = [];
+    if ($userId > 0) { $where[] = 'user_id = ?'; $args[] = $userId; }
+    if ($hashes) { $where[] = 'endpoint_hash IN (' . implode(',', array_fill(0, count($hashes), '?')) . ')'; $args = array_merge($args, $hashes); }
+    if (!$where) return [];
+    $q = db()->prepare('SELECT id, endpoint, p256dh, auth, user_id FROM push_subscriptions WHERE ' . implode(' OR ', $where) . ' LIMIT 50');
+    $q->execute($args);
+    return $q->fetchAll();
+}
+
+/** Tell the customer about this order: the account that owns it, or the guest phones following it. Safe to call after the response. */
 function fs_push_order_update(string $orderId, string $status, ?array $custom = null): void {
     try {
         $msg = $custom ?: fs_push_order_message($orderId, $status);
         if (!$msg) return;
         $q = db()->prepare('SELECT hotel_id FROM orders WHERE order_id = ?'); $q->execute([$orderId]);
-        $hid = (string)$q->fetchColumn();
+        $owner = preg_match('/^PUB(\d+)$/', (string)$q->fetchColumn(), $m) ? (int)$m[1] : 0;
+        $phones = fs_push_order_phones($orderId, $owner);
         // The result is written to Admin > Activity so "no notification came" can be traced to its reason
-        if (!preg_match('/^PUB(\d+)$/', $hid, $m)) { fs_push_note($orderId, $msg, 'not sent: a guest order has no account to notify'); return; }
-        $n = fs_ensure_push() ? (int)db()->query('SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ' . (int)$m[1])->fetchColumn() : 0;
-        if ($n === 0) { fs_push_note($orderId, $msg, 'not sent: the customer has no phone with notifications on that is linked to the account'); return; }
-        [$sent, $failed] = fs_push_notify($msg, [(int)$m[1]]);
+        if (!$phones) {
+            fs_push_note($orderId, $msg, $owner ? 'not sent: the customer has no phone with notifications on that is linked to the account'
+                                                : 'not sent: a guest order with notifications not turned on');
+            return;
+        }
+        $sent = 0; $failed = 0;
+        foreach ($phones as $p) {
+            // a guest has no account page: their phone opens Track Order
+            $mine = $owner > 0 && (int)$p['user_id'] === $owner;
+            [$ok, $bad] = fs_push_send_rows([$p], $mine ? $msg : ['url' => 'track-order.php?order_id=' . rawurlencode($orderId)] + $msg);
+            $sent += $ok; $failed += $bad;
+        }
         fs_push_note($orderId, $msg, 'sent to ' . $sent . ' phone' . ($sent === 1 ? '' : 's') . ($failed ? ', ' . $failed . ' refused or gone' : ''));
     } catch (Throwable $e) {
         error_log('[FreshSupply] order push failed: ' . $e->getMessage());

@@ -22,6 +22,9 @@
     return f(base('api/push.php?action=' + action), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
   }
   function reg() { return navigator.serviceWorker.ready; }
+  // a guest following one order: the phone is tied to that order number, there is no account to tie it to
+  var following = null, linked = false;
+  function details(s) { var b = s.toJSON(); if (following) b.order = following; return b; }
   function current() { return reg().then(function (r) { return r.pushManager.getSubscription(); }); }
 
   function enable() {
@@ -35,7 +38,7 @@
         });
       }).then(function (s) {
         if (!s || !s.endpoint) return { ok: false, why: 'server' };
-        return post('subscribe', s.toJSON()).then(function (d) { try { localStorage.setItem(KEY_SYNC, String(Date.now())); } catch (e) {} return { ok: !!d.success, why: d.success ? '' : 'server' }; });
+        return post('subscribe', details(s)).then(function (d) { if (d.following) linked = true; try { localStorage.setItem(KEY_SYNC, String(Date.now())); } catch (e) {} return { ok: !!d.success, why: d.success ? '' : 'server' }; });
       });
     }).catch(function () { return { ok: false, why: 'server' }; });
   }
@@ -60,7 +63,7 @@
       var always = ['my-account.php', 'order-success.php', 'track-order.php', 'public-dashboard.php'].indexOf(p) >= 0;
       if (!always && Date.now() - last < 30 * 60000 && was === who) return;
       try { localStorage.setItem('fs_push_user', who); } catch (e) {}
-      post('subscribe', s.toJSON()).then(function () { try { localStorage.setItem(KEY_SYNC, String(Date.now())); } catch (e) {} });
+      post('subscribe', details(s)).then(function () { try { localStorage.setItem(KEY_SYNC, String(Date.now())); } catch (e) {} });
     }).catch(function () {});
   }
 
@@ -90,7 +93,31 @@
       document.querySelectorAll('[data-push-allow]').forEach(function (b) { b.hidden = perm !== 'default'; });
       document.querySelectorAll('[data-push-blocked]').forEach(function (b) { b.hidden = perm !== 'denied'; });
       document.querySelectorAll('[data-push-row]').forEach(function (r) { r.hidden = perm === 'granted' && !on; });
+      // the guest's box: a button until this phone follows the order, then one line saying so
+      var box = document.getElementById('fsFollow');
+      if (!box) return;
+      box.hidden = perm === 'denied';
+      box.querySelector('[data-follow-ask]').hidden = linked;
+      box.querySelector('[data-push-allow]').hidden = linked;
+      box.querySelector('[data-follow-on]').hidden = !linked;
     });
+  }
+
+  function follow(order, before) {
+    if (Number(window.FS_PUSH_USER || 0) || !before || !order || !order.id || !order.phone) return;
+    following = { id: String(order.id), phone: String(order.phone) };
+    linked = false;
+    var old = document.getElementById('fsFollow');
+    if (old) old.remove();
+    var box = document.createElement('div');
+    box.id = 'fsFollow';
+    box.className = 'fs-follow';
+    box.hidden = true;
+    box.innerHTML = '<span data-follow-ask>Get updates about this order, and offers, as notifications on this phone.</span>' +
+      '<button type="button" data-push-allow>Turn on</button>' +
+      '<span data-follow-on hidden>This phone will be told when your order moves.</span>';
+    before.parentNode.insertBefore(box, before);
+    if (Notification.permission === 'granted') enable().then(paint); else paint();
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-push-allow]') : null;
@@ -126,7 +153,11 @@
     if (m.data && m.data.kind === 'order' && typeof window.loadOrders === 'function') { try { window.loadOrders(); } catch (x) {} }
   });
 
-  document.addEventListener('DOMContentLoaded', function () { paint(); sync(); setTimeout(showCard, 5000); });
+  document.addEventListener('DOMContentLoaded', function () {
+    var mark = document.querySelector('[data-follow-order]');   // Track Order, for a guest
+    if (mark) { try { follow(JSON.parse(mark.getAttribute('data-follow-order')), mark); } catch (e) {} }
+    paint(); sync(); setTimeout(showCard, 5000);
+  });
   // ask() is for the moment an order has just been placed, the best time to offer updates about it
-  window.fsPush = { enable: enable, isOn: isOn, ask: function () { if (window.FS_PUSH_USER) setTimeout(function () { showCard(true); }, 1500); } };
+  window.fsPush = { enable: enable, isOn: isOn, follow: follow, ask: function () { if (window.FS_PUSH_USER) setTimeout(function () { showCard(true); }, 1500); } };
 })();

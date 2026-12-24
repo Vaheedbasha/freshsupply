@@ -1158,6 +1158,8 @@ function showSuccessScreen(payload, items, total, deliveryDate, orderId, server)
 
   const details = document.getElementById('successDetails');
   if (byUpi) details.insertAdjacentHTML('beforebegin', fsUpiBox(server.upi, payload.customer_phone));
+  // a guest has no account to notify: offer this phone updates for this order
+  if (!isLoggedIn && window.fsPush && window.fsPush.follow) window.fsPush.follow({ id: displayOrderId, phone: payload.customer_phone || '' }, details);
   details.insertAdjacentHTML('afterend',
     '<div class="success-next"><div class="success-section-title">What happens next</div><ol>' +
     '<li>The supplier confirms your order.</li>' +

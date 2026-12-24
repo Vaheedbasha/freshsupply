@@ -27,7 +27,7 @@ const TEAM_TICKS = [
     'refunds'   => ['Refunds', 'Give money back on a delivered order'],
     'veg'       => ['Vegetables', 'Prices, stock, photos and shop order'],
     'customers' => ['Customers', 'Customer details, switch accounts off'],
-    'offers'    => ['Offers and messages', 'Banners, coupons, messages'],
+    'offers'    => ['Offers and messages', 'Banners and messages'],
     'reports'   => ['Sales and money', 'Reports and totals'],
     'settings'  => ['Shop settings', 'Fees, times, areas, open or closed'],
 ];

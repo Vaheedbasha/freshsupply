@@ -8,6 +8,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/areas.php';
 require_once BASEPATH . '/includes/upi.php';
+require_once BASEPATH . '/includes/auth.php';
 $pageScripts = ['assets/js/fs-upi.js'];
 
 $pageTitle = "Track Order";
@@ -61,7 +62,7 @@ ob_start();
   <?php endif; ?>
 
   <!-- Search form -->
-  <form method="POST" style="background:var(--card-bg);border-radius:16px;padding:20px;max-width:480px;">
+  <form method="POST" id="trackForm"<?= !$order && !$error && $inputOrderId !== '' && $inputPhone === '' ? ' data-open' : '' ?> style="background:var(--card-bg);border-radius:16px;padding:20px;max-width:480px;">
     <div style="margin-bottom:14px;">
       <label style="display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:5px;" for="trackOrderId">Order ID</label>
       <input type="text" id="trackOrderId" name="order_id" value="<?= htmlspecialchars($inputOrderId) ?>" placeholder="e.g. ORD-XXXXXXXX" style="width:100%;height:46px;padding:0 14px;border:1.5px solid var(--border-input);border-radius:10px;font-family:inherit;font-size:14px;outline:none;background:var(--card-bg);color:var(--text-primary);" required>
@@ -119,6 +120,9 @@ ob_start();
 
     <?php if (in_array($status, ['pending', 'confirmed', 'processing', 'out_for_delivery'], true) && fs_eta_label($order['eta_at'] ?? null) !== ''): ?>
     <div class="dash-eta"><span>Arriving by</span> <strong><?= htmlspecialchars(fs_eta_label($order['eta_at'])) ?></strong></div>
+    <?php endif; ?>
+    <?php if (!isPublicLoggedIn() && !in_array($status, ['delivered', 'cancelled', 'failed'], true)): ?>
+    <div data-follow-order="<?= htmlspecialchars(json_encode(['id' => (string)$order['order_id'], 'phone' => $inputPhone])) ?>"></div>
     <?php endif; ?>
     <?php if (($upi = fs_upi_for_order($order)) !== null): ?>
     <div data-upi="<?= htmlspecialchars(json_encode($upi)) ?>" data-phone="<?= htmlspecialchars($inputPhone) ?>"></div>
@@ -208,6 +212,9 @@ ob_start();
     var phEl = document.querySelector('input[name="phone"]');
     if (idEl && !idEl.value) idEl.value = last.id || '';
     if (phEl && !phEl.value && idEl && idEl.value === last.id) phEl.value = last.phone || '';
+    // opened from a notification on the phone that placed the order: show it straight away (not again on Back)
+    var form = document.getElementById('trackForm'), nav = performance.getEntriesByType('navigation')[0];
+    if (form.hasAttribute('data-open') && phEl.value && !(nav && nav.type === 'back_forward')) form.requestSubmit();
   } catch (e) {}
 })();
 </script>

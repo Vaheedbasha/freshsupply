@@ -211,7 +211,7 @@ const FS_ACCESS = [
     'stock'     => ['Stock', 'Switch vegetables on or off and limit quantities'],
     'prices'    => ['Vegetables and prices', 'Change prices, add, hide or remove vegetables'],
     'customers' => ['Customers', 'See customer details and switch accounts off'],
-    'offers'    => ['Offers and messages', 'Banners, coupons and messages to customers'],
+    'offers'    => ['Offers and messages', 'Banners and messages to customers'],
     'reports'   => ['Sales and money', 'Reports, revenue and totals'],
     'settings'  => ['Shop settings', 'Fees, delivery times, areas, UPI, open or closed'],
 ];

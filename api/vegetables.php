@@ -19,6 +19,7 @@ require_once BASEPATH . '/includes/veg_photos.php';
 require_once BASEPATH . '/includes/veg_limits.php';
 require_once BASEPATH . '/includes/stock.php';
 require_once BASEPATH . '/includes/audit.php';
+require_once BASEPATH . '/includes/costing.php';
 require_once BASEPATH . '/includes/offers.php';
 
 if (session_status() === PHP_SESSION_NONE) session_start();
@@ -109,7 +110,7 @@ if ($method === 'POST' && $action === 'add') {
     try {
         fs_ensure_veg_limit_column();
         // Auto-generate veg_id
-        $maxId = db()->query("SELECT MAX(CAST(SUBSTRING(veg_id,2) AS UNSIGNED)) FROM vegetables")->fetchColumn();
+        $maxId = max((int)db()->query("SELECT MAX(CAST(SUBSTRING(veg_id,2) AS UNSIGNED)) FROM vegetables")->fetchColumn(), fs_costing_last_veg_number());
         $newNum = str_pad((int)$maxId + 1, 2, '0', STR_PAD_LEFT);
         $vegId  = 'v' . $newNum;
 
@@ -158,6 +159,9 @@ if ($method === 'POST' && $action === 'update') {
             'UPDATE vegetables SET name=?, price=?, unit=?, image_url=? WHERE id=?'
         );
         $stmt->execute([$name, $price, $unit, $imageUrl, $id]);
+        if ($old && strcasecmp((string)$old['unit'], $unit) !== 0 && fs_cost_forget((string)$old['veg_id'])) {
+            fs_audit('stock.cost', $name, 'The buying price was cleared because the unit changed. Record a new one under Stock.');
+        }
         if (array_key_exists('max_qty', $data)) {   // older screens do not send it; leave the limit alone then
             db()->prepare('UPDATE vegetables SET max_qty=? WHERE id=?')->execute([fs_clean_max_qty($data['max_qty'], $unit), $id]);
         }

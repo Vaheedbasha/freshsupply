@@ -2389,6 +2389,20 @@ t('order notifications: the customer is notified at every stage (placed, confirm
         usleep(1500000);
         $gl = $pdo->prepare("SELECT detail FROM audit_log WHERE action='push.order' AND target=?"); $gl->execute([$g['order_id'] ?? '']);
         ok(strpos((string)$gl->fetchColumn(), 'guest order') !== false, 'a guest order should log why no notification went out');
+        // a guest's phone may follow that order, only with the phone number it was placed with
+        $gk = (new Client($BASE))->withCsrf(); $ep = 'https://fcm.googleapis.com/fcm/send/guest-follow-' . bin2hex(random_bytes(4));
+        $gp = fs_ec_raw(fs_ec_new());
+        $ask = fn(string $phone) => $gk->req('POST', '/api/push.php?action=subscribe', ['endpoint' => $ep, 'keys' => ['p256dh' => fs_b64u($gp['pub']), 'auth' => fs_b64u(random_bytes(16))], 'order' => ['id' => $g['order_id'], 'phone' => $phone]])[2];
+        $wrong = $ask('9111111111'); $right = $ask('9000000096');
+        ok(!empty($wrong['success']) && empty($wrong['following']), 'a wrong phone number could follow a guest order: ' . json_encode($wrong));
+        ok(!empty($right['following']), 'the guest could not follow their order: ' . json_encode($right));
+        $pdo->prepare('UPDATE push_subscriptions SET endpoint = ? WHERE endpoint_hash = ?')->execute(["http://localhost:$port/guest", hash('sha256', $ep)]);
+        $before = $hits();
+        $admin->req('POST', '/api/admin-orders.php?action=status', ['order_id' => $g['order_id'], 'status' => 'confirmed']);
+        ok($waitFor($before + 1) === $before + 1, 'a following guest was not notified (' . $hits() . ' after ' . $before . ')');
+        [, , , $tr] = $gk->req('GET', '/track-order.php?order_id=' . $g['order_id'] . '&phone=9000000096');
+        ok(strpos($tr, 'data-follow-order=') !== false, 'Track Order does not offer a guest updates');
+        $pdo->prepare('DELETE FROM push_orders WHERE order_id = ?')->execute([$g['order_id']]);
         $ap = file_get_contents(BASEPATH_T . '/api/push.php');
         ok(strpos($ap, 'UPDATE push_subscriptions SET user_id') !== false && strpos($ap, "'signed_in' => $signedIn") !== false, 'the test button does not link the phone to the signed-in customer or say when nobody is signed in');
     } finally {
@@ -2614,6 +2628,62 @@ t('UPI: offered only with a UPI ID, the link carries the server total, and "I ha
     ok(strpos($orders, 'UPI: check payment') !== false && strpos($orders, '123456789012') !== false, 'staff are not told to check the payment');
     $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$j['order_id']]);
     $set('');
+});
+
+t('staff alerts: "I have paid" and contact messages reach whoever handles orders, and the Inbox lists the messages', function () use ($BASE, $pdo) {
+    require_once BASEPATH_T . '/includes/staff_push.php';
+    $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fssink' . bin2hex(random_bytes(3)); mkdir($dir);
+    $log = $dir . DIRECTORY_SEPARATOR . 'hits.log';
+    file_put_contents($dir . DIRECTORY_SEPARATOR . 'router.php', '<?php file_put_contents(' . var_export($log, true) . ', "hit\n", FILE_APPEND); http_response_code(201);');
+    $port = 8094;
+    $proc = proc_open([PHP_BINARY, '-S', "localhost:$port", $dir . DIRECTORY_SEPARATOR . 'router.php'], [0 => ['pipe', 'r'], 1 => ['file', $dir . DIRECTORY_SEPARATOR . 'o.txt', 'w'], 2 => ['file', $dir . DIRECTORY_SEPARATOR . 'e.txt', 'w']], $pipes);
+    usleep(1200000);
+    $hits = fn() => is_file($log) ? substr_count((string)file_get_contents($log), 'hit') : 0;
+    $waitFor = function (int $n) use ($hits) { for ($i = 0; $i < 40 && $hits() < $n; $i++) usleep(250000); return $hits(); };
+    $set = fn(string $v) => $pdo->prepare('INSERT INTO admin_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)')->execute(['upi_id', $v]);
+    $oid = null;
+    try {
+        ensureAdmin($pdo, 'alert_admin', 'Alert#Test-12345');
+        $a = $pdo->query("SELECT id, password_hash FROM admins WHERE username = 'alert_admin'")->fetch(PDO::FETCH_ASSOC);
+        fs_ensure_push();
+        $raw = fs_ec_raw(fs_ec_new());
+        $pdo->prepare('INSERT INTO push_subscriptions (endpoint_hash, endpoint, p256dh, auth, admin_id, admin_mark) VALUES (?,?,?,?,?,?)')
+            ->execute([hash('sha256', "http://localhost:$port/staff"), "http://localhost:$port/staff", fs_b64u($raw['pub']), fs_b64u(random_bytes(16)), $a['id'], fs_admin_password_mark($a['password_hash'])]);
+        $set('shop.test@okbank');
+        $g = (new Client($BASE))->withCsrf();
+        [, , $j] = $g->req('POST', '/api/place-order.php', order(['customer_phone' => '9000000083', 'payment_method' => 'upi']));
+        ok(!empty($j['success']), 'setup order failed: ' . json_encode($j));
+        $oid = $j['order_id'];
+        ok($waitFor(1) === 1, 'the new order did not alert staff (' . $hits() . ')');
+        $claim = fn(string $ref = '') => $g->req('POST', '/api/upi-paid.php', ['order_id' => $oid, 'phone' => '9000000083', 'ref' => $ref])[2];
+        ok(!empty($claim()['success']) && $waitFor(2) === 2, '"I have paid" did not alert staff (' . $hits() . ')');
+        $claim(); usleep(1500000);
+        ok($hits() === 2, 'pressing "I have paid" again rang the staff again');
+        $claim('987654321012');
+        ok($waitFor(3) === 3, 'a new transaction ID did not alert staff (' . $hits() . ')');
+        fs_push_staff_contact('Ravi Kumar', 'Question', str_repeat('Do you deliver on Sunday? ', 20));
+        ok($waitFor(4) === 4, 'a contact message did not alert staff (' . $hits() . ')');
+        ok(strpos((string)file_get_contents(BASEPATH_T . '/customer-support.php'), 'fs_push_staff_contact($name, $subject, $message)') !== false, 'the support form does not alert staff');
+
+        (new Client($BASE))->req('GET', '/customer-support.php');   // makes the table
+        $pdo->exec("DELETE FROM feedback WHERE email = 'inbox_t@example.test'");
+        $pdo->exec("INSERT INTO feedback (name, email, phone, subject, message) VALUES ('Inbox <b>Tester</b>', 'inbox_t@example.test', '9000000083', 'Hello', 'Please call me')");
+        $mid = (int)$pdo->lastInsertId();
+        [$st] = (new Client($BASE))->req('GET', '/admin/inbox.php');
+        ok($st === 302, "the inbox is open without signing in (HTTP $st)");
+        $admin = adminLogin($BASE, 'alert_admin', 'Alert#Test-12345')->withCsrf();
+        [$st, , , $html] = $admin->req('GET', '/admin/inbox.php');
+        ok($st === 200 && strpos($html, 'Please call me') !== false && strpos($html, 'Inbox &lt;b&gt;Tester') !== false, "the inbox does not show the message safely (HTTP $st)");
+        $admin->req('POST', '/admin/inbox.php', http_build_query(['do' => 'done', 'id' => $mid]), ['Content-Type: application/x-www-form-urlencoded'], false);
+        ok($pdo->query("SELECT status FROM feedback WHERE id = $mid")->fetchColumn() === 'replied', 'Done did not mark the message');
+    } finally {
+        $pdo->prepare('DELETE FROM push_subscriptions WHERE endpoint LIKE ?')->execute(["http://localhost:$port/%"]);
+        $pdo->exec("DELETE FROM feedback WHERE email = 'inbox_t@example.test'");
+        $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['alert_admin']);
+        if ($oid) $pdo->prepare('DELETE FROM orders WHERE order_id=?')->execute([$oid]);
+        $set('');
+        if (is_resource($proc)) { @proc_terminate($proc); proc_close($proc); }
+    }
 });
 
 t('admin can change the vegetables on an order; money is worked out on the server', function () use ($BASE, $pdo) {
@@ -3020,6 +3090,24 @@ t('stock book: buying prices give the average, wastage, counts, undo and the pro
         ok(fs_confirm_delivery($oid, 'cash', '', null, 'tester')[0], 'the order could not be delivered');
         $p = fs_profit($today, $today);
         ok(isset($p['veg'][$name]) && abs($p['veg'][$name]['costed'] - 90) < 0.001 && abs($p['veg'][$name]['cost'] - 50) < 0.001, 'the profit on a delivered order is wrong: ' . json_encode($p['veg'][$name] ?? null));
+
+        // a deleted vegetable's code is not handed to a new one, and a new unit drops the old buying price
+        ensureAdmin($pdo, 'code_admin', 'Code#Test-12345');
+        $boss = adminLogin($BASE, 'code_admin', 'Code#Test-12345')->withCsrf();
+        $make = fn(string $n) => $boss->req('POST', '/api/vegetables.php?action=add', ['name' => $n, 'price' => 40, 'unit' => 'Kg'])[2];
+        $one = $make('Code One ' . $id);
+        ok(!empty($one['veg_id']), 'could not add a vegetable: ' . json_encode($one));
+        fs_stock_record($one['veg_id'], 'bought', 5.0, 30.0, null, false, '', 'tester');
+        $boss->req('POST', '/api/vegetables.php?action=update', ['id' => $one['id'], 'name' => 'Code One ' . $id, 'price' => 40, 'unit' => 'Piece', 'image_url' => '']);
+        ok(!isset(fs_cost_map()[$one['veg_id']]), 'the price per kg stayed after the unit became Piece');
+        $last = (int)$pdo->query('SELECT MAX(id) FROM stock_entries WHERE veg_id = ' . $pdo->quote($one['veg_id']))->fetchColumn();
+        ok(!fs_stock_undo($last)[0], 'an entry in kg was undone after the unit changed');
+        $boss->req('POST', '/api/vegetables.php?action=delete', ['id' => $one['id']]);
+        $two = $make('Code Two ' . $id);
+        ok(!empty($two['veg_id']) && $two['veg_id'] !== $one['veg_id'], 'a new vegetable was given the deleted one\'s code and stock history');
+        $pdo->prepare('DELETE FROM vegetables WHERE id = ?')->execute([$two['id']]);
+        foreach (['veg_costs', 'stock_entries'] as $t) $pdo->prepare("DELETE FROM $t WHERE veg_id = ?")->execute([$one['veg_id']]);
+        $pdo->prepare('DELETE FROM admins WHERE username=?')->execute(['code_admin']);
 
         $id2 = 'zy' . substr($id, 2);
         $pdo->prepare("INSERT INTO vegetables (veg_id, name, price, unit, is_available, sort_order) VALUES (?, ?, 40, 'Kg', 1, 999)")->execute([$id2, 'Undo ' . $name]);

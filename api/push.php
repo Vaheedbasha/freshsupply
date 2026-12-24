@@ -93,7 +93,21 @@ if ($method === 'POST' && in_array($action, ['subscribe', 'unsubscribe', 'test',
                        ON DUPLICATE KEY UPDATE endpoint = VALUES(endpoint), p256dh = VALUES(p256dh), auth = VALUES(auth), user_id = COALESCE(VALUES(user_id), user_id),
                        admin_id = COALESCE(VALUES(admin_id), admin_id), admin_mark = COALESCE(VALUES(admin_mark), admin_mark)')
             ->execute([$hash, $endpoint, $p256, $auth, $uid, $staff['id'] ?? null, $staff['mark'] ?? null]);
-        fs_push_reply(['success' => true]);
+        // A guest may follow one order: the order number and the phone number it was placed with, as on Track Order
+        $following = false;
+        if (is_array($d['order'] ?? null)) {
+            $oid = preg_replace('/[^A-Za-z0-9\-]/', '', (string)($d['order']['id'] ?? ''));
+            $tel = trim((string)($d['order']['phone'] ?? ''));
+            if ($oid !== '' && $tel !== '') {
+                $q = db()->prepare('SELECT order_id FROM orders WHERE order_id = ? AND contact = ? LIMIT 1');
+                $q->execute([$oid, $tel]);
+                if (($real = $q->fetchColumn()) !== false) {
+                    db()->prepare('INSERT IGNORE INTO push_orders (order_id, endpoint_hash) VALUES (?, ?)')->execute([$real, $hash]);
+                    $following = true;
+                }
+            }
+        }
+        fs_push_reply(['success' => true, 'following' => $following]);
     } catch (Throwable $e) {
         error_log('[FreshSupply] push subscribe failed: ' . $e->getMessage());
         fs_push_reply(['success' => false, 'message' => 'Could not save that. Please try again.'], 500);

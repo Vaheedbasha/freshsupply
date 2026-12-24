@@ -1714,3 +1714,9 @@ html[lang="te"] .sticky-cart-btn::after { content: "కార్ట్ చూడ
 .upi-msg { margin: 8px 0 0; font-size: 12.5px; color: var(--fs-danger); }
 .upi-done { margin: 0; font-size: 13px; font-weight: 700; color: var(--fs-leaf); }
 .c3-opt.payment-option, .c3-opt.delivery-type-option { padding-right: 28px !important; }   /* room for the radio dot */
+
+/* a guest's offer of updates about one order */
+.fs-follow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 480px; margin: 12px auto; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); color: var(--text-primary); font-size: 13px; text-align: left; }
+.fs-follow [data-follow-ask], .fs-follow [data-follow-on] { flex: 1 1 200px; }
+.fs-follow button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--green-primary); color: #fff; font: 600 13px/1 inherit; cursor: pointer; }
+.fs-follow[hidden], .fs-follow [hidden] { display: none !important; }

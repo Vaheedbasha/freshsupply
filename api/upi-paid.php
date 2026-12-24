@@ -11,6 +11,7 @@ require_once BASEPATH . '/includes/db.php';
 require_once BASEPATH . '/includes/auth.php';
 require_once BASEPATH . '/includes/delivery.php';
 require_once BASEPATH . '/includes/upi.php';
+require_once BASEPATH . '/includes/order_events.php';
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
 
@@ -47,6 +48,10 @@ try {
     if (!fs_upi_for_order($order)) fs_upi_out(false, 'This order has nothing left to pay online.');
     db()->prepare('UPDATE orders SET upi_claimed_at = NOW(), upi_claim_ref = COALESCE(?, upi_claim_ref) WHERE order_id = ?')
         ->execute([$ref !== '' ? $ref : null, $orderId]);
+    // tell staff the first time, and again only when a new transaction ID arrives
+    if (empty($order['upi_claimed_at']) || ($ref !== '' && $ref !== (string)($order['upi_claim_ref'] ?? ''))) {
+        fs_after_response(function () use ($orderId) { require_once BASEPATH . '/includes/staff_push.php'; fs_push_staff_upi($orderId); });
+    }
     fs_upi_out(true, 'You told us you paid. We will check it before delivery.');
 } catch (Throwable $e) {
     error_log('[FreshSupply] UPI claim failed: ' . $e->getMessage());

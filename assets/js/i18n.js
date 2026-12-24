@@ -213,6 +213,8 @@
     'On': ['चालू', 'ఆన్'],
     'Off': ['बंद', 'ఆఫ్'],
     'Notifications are on.': ['सूचनाएँ चालू हैं।', 'నోటిఫికేషన్లు ఆన్ అయ్యాయి.'],
+    'Get updates about this order, and offers, as notifications on this phone.': ['इस ऑर्डर की जानकारी और ऑफ़र इस फ़ोन पर सूचना से पाएँ।', 'ఈ ఆర్డర్ సమాచారం, ఆఫర్లు ఈ ఫోన్‌లో నోటిఫికేషన్‌గా పొందండి.'],
+    'This phone will be told when your order moves.': ['ऑर्डर आगे बढ़ने पर इस फ़ोन पर बताया जाएगा।', 'మీ ఆర్డర్ కదిలినప్పుడు ఈ ఫోన్‌కు తెలియజేస్తాము.'],
     'This phone is not signed up for notifications on our server yet. Send the test once more.': ['यह फ़ोन अभी सूचनाओं के लिए दर्ज नहीं है। एक बार फिर टेस्ट भेजें।', 'ఈ ఫోన్ ఇంకా నోటిఫికేషన్లకు నమోదు కాలేదు. పరీక్షను మరోసారి పంపండి.'],
     'This phone had to be signed up again. Send the test once more.': ['इस फ़ोन को दोबारा दर्ज करना पड़ा। एक बार फिर टेस्ट भेजें।', 'ఈ ఫోన్‌ను మళ్లీ నమోదు చేయాల్సి వచ్చింది. పరీక్షను మరోసారి పంపండి.'],
     'Allow notifications': ['सूचनाओं की अनुमति दें', 'నోటిఫికేషన్లను అనుమతించండి'],

@@ -56,6 +56,20 @@ function fs_cost_map(): array {
     return $out;
 }
 
+/** The highest "v12" style number the stock book still knows, so a deleted vegetable's code is not given to a new one. */
+function fs_costing_last_veg_number(): int {
+    if (!fs_ensure_costing()) return 0;
+    return (int)db()->query('SELECT COALESCE(MAX(CAST(SUBSTRING(veg_id, 2) AS UNSIGNED)), 0) FROM stock_entries')->fetchColumn();
+}
+
+/** A buying price is per unit: once the unit changes (kg to piece) the old one would give a wrong profit. */
+function fs_cost_forget(string $vegId): bool {
+    if (!fs_ensure_costing()) return false;
+    $q = db()->prepare('DELETE FROM veg_costs WHERE veg_id = ?');
+    $q->execute([$vegId]);
+    return $q->rowCount() > 0;
+}
+
 /** How much of a vegetable is ordered for today or later and not delivered yet. */
 function fs_open_ordered(string $vegId): float {
     $q = db()->prepare("SELECT items FROM orders WHERE status IN ('pending','confirmed','processing','out_for_delivery') AND delivery_date >= ?");
@@ -171,9 +185,13 @@ function fs_stock_undo(int $id): array {
         $last = $e ? $pdo->prepare('SELECT MAX(id) FROM stock_entries WHERE veg_id = ? AND undone = 0') : null;
         if ($last) $last->execute([$e['veg_id']]);
         if (!$e || (int)$last->fetchColumn() !== $id) { $pdo->rollBack(); return [false, 'Only the newest entry of a vegetable can be undone.']; }
-        $f = $pdo->prepare('SELECT price, stock_qty FROM vegetables WHERE veg_id = ? FOR UPDATE');
+        $f = $pdo->prepare('SELECT price, stock_qty, unit FROM vegetables WHERE veg_id = ? FOR UPDATE');
         $f->execute([$e['veg_id']]);
         $v = $f->fetch();
+        if ($v && strcasecmp((string)$v['unit'], (string)$e['unit']) !== 0) {
+            $pdo->rollBack();
+            return [false, 'The unit of ' . $e['veg_name'] . ' has changed since. Record a new entry instead.'];
+        }
         if ($v) {
             if ((int)$e['counted'] && $v['stock_qty'] !== null) {
                 // if this entry started the count, the vegetable goes back to having none

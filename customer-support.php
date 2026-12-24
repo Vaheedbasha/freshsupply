@@ -70,7 +70,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_feedback'])) {
             }
             
             // The sheet gets it on its own "Messages" tab, after the customer has their answer
-            fs_after_response(function () use ($name, $email, $phone, $subject, $message) {
+            // a public form: one sender cannot make the staff's phones ring more than a few times
+            $alert = fs_rate_limit('contact_alert', fs_client_ip(), 3, 900);
+            fs_after_response(function () use ($name, $email, $phone, $subject, $message, $alert) {
+                if ($alert) { require_once BASEPATH . '/includes/staff_push.php'; fs_push_staff_contact($name, $subject, $message); }
                 fs_push_message(['name' => $name, 'email' => $email, 'phone' => $phone, 'subject' => $subject, 'message' => $message, 'source' => 'customer_support']);
             });
             

@@ -73,6 +73,7 @@ if (adminCan('stock')) {
 if (adminCan('orders')) {
     require_once BASEPATH . '/includes/saved_carts.php';
     try { fs_ensure_saved_carts_table(); } catch (Throwable $e) {}
+    $todo[] = ['inbox.php', $count("SELECT COUNT(*) FROM feedback WHERE status <> 'replied'"), 'Customer messages', 'Answer, then tap Done', false];
     $todo[] = ['carts.php', $count('SELECT COUNT(*) FROM saved_carts WHERE updated_at < NOW() - INTERVAL 30 MINUTE AND updated_at > NOW() - INTERVAL 7 DAY'), 'Unfinished carts', 'Remind them on WhatsApp', false];
 }
 

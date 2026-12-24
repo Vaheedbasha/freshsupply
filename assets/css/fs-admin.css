@@ -796,3 +796,9 @@ body.admin-login { padding: 0; min-height: 100vh; display: flex; align-items: ce
 .st-prices small.bad { color: #d63939; font-weight: 700; }
 .st-kpis { margin-bottom: 12px; }
 @media (min-width: 992px) { .st-grid { grid-template-columns: repeat(3, 1fr); } .st-save { width: auto; min-width: 180px; } }
+
+/* Inbox: customer messages */
+.inbox-subject { font-size: 13px; font-weight: 600; }
+.inbox-text { overflow-wrap: anywhere; }
+.inbox-item.done .cart-who, .inbox-item.done .inbox-subject, .inbox-item.done .inbox-text { color: var(--fs-ink-3); }
+.inbox-item .cart-acts { flex-wrap: wrap; }
